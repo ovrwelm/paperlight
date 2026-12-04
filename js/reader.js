@@ -309,6 +309,11 @@ function sentenceAround(t,i){const a=Math.max(t.lastIndexOf('.',i),t.lastIndexOf
 let sx=0,sy=0,st0=0,dx=0,drag=false,down=false,holdT=null,held=false;
 function bindTouch(){
   const tz=$('#panel');
+  /* scroll layout: press and hold a word for its definition */
+  let sh=null,shx=0,shy=0;
+  tz.addEventListener('pointerdown',e=>{if(!(S.layout==='scroll'&&!isPdf()&&S.lookup==='hold'))return;shx=e.clientX;shy=e.clientY;clearTimeout(sh);sh=setTimeout(()=>{held=true;tryLookup(shx,shy)},430)});
+  tz.addEventListener('pointermove',e=>{if(sh&&Math.hypot(e.clientX-shx,e.clientY-shy)>8){clearTimeout(sh);sh=null}});
+  ['pointerup','pointercancel'].forEach(t=>tz.addEventListener(t,()=>{clearTimeout(sh);sh=null}));
   tz.addEventListener('pointerdown',e=>{if(S.layout==='scroll'&&!isPdf())return;if(e.target.closest('#fl'))return;down=true;sx=e.clientX;sy=e.clientY;st0=performance.now();dx=0;drag=false;held=false;
     try{tz.setPointerCapture(e.pointerId)}catch(_){}
     if(S.lookup==='hold'&&!isPdf()){clearTimeout(holdT);holdT=setTimeout(()=>{if(!drag&&down){held=true;tryLookup(sx,sy)}},430)}});
@@ -331,6 +336,7 @@ function bindTouch(){
     if(x<0.3)prev();else if(x>0.7)next();else ui.toggleMenu(true)});
   tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(!isPdf())setX(-page*step,240)});
   $('#panel').addEventListener('click',e=>{if(S.layout==='scroll'&&!isPdf()&&e.target.closest('#view')){
+    if(held){held=false;return}
     if(S.lookup==='tap'&&tryLookup(e.clientX,e.clientY))return;ui.toggleMenu(!ui.isMenuOpen())}});
 }
 function tryLookup(x,y){
