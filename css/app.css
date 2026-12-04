@@ -471,3 +471,10 @@ body:not(.ink) .sortb.ib{background:linear-gradient(color-mix(in oklab,var(--bg)
 body[data-t=night] .sortb.ib{background:#151515;box-shadow:0 0 0 .5px rgb(255 255 255/.1)}
 body.ink .sortb.ib{border:1.5px solid var(--ink)}
 .flow figure{margin:1em 0;break-inside:avoid}
+
+/* no accidental text selection or callouts anywhere except fields */
+html,body,#app,.sheet,#dictPop,.bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* descenders were being clipped by the title box */
+.libtop h1 #libName{line-height:1.18;padding-bottom:.06em}
+.chips{padding:2px 4px 6px 2px;margin:-2px -4px -6px -2px}

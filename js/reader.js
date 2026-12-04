@@ -282,18 +282,17 @@ function caretAt(x,y){
   if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r&&r.startContainer.nodeType===3)return {node:r.startContainer,offset:r.startOffset}}
   return null;
 }
-/* find the whole word under a point, across bionic <b> pieces, using Intl.Segmenter */
+/* find the whole word under a point. Safari gives no caret position inside text that can't be selected,
+   so instead: find the paragraph under the finger, split it into words with Intl.Segmenter,
+   and measure each word's box until one contains the point. Works across bionic <b> pieces too. */
 function wordAt(x,y){
-  const c=caretAt(x,y);if(!c||!flow.contains(c.node))return null;
-  const block=c.node.parentElement.closest('p,li,div,h1,h2,h3,h4,blockquote,td')||c.node.parentElement;
-  const pre=document.createRange();pre.setStart(block,0);pre.setEnd(c.node,c.offset);const off=pre.toString().length;
-  const text=block.textContent;
-  const seg=new Intl.Segmenter('en',{granularity:'word'});let hit=null;
-  for(const s of seg.segment(text)){if(s.isWordLike&&off>=s.index&&off<=s.index+s.segment.length){hit=s;break}}
-  if(!hit)return null;
-  const range=rangeFor(block,hit.index,hit.index+hit.segment.length);
-  const rects=[...range.getClientRects()];if(!rects.some(r=>x>=r.left-3&&x<=r.right+3&&y>=r.top-3&&y<=r.bottom+3))return null;
-  return {word:hit.segment,range,sentence:sentenceAround(text,hit.index)};
+  let el=document.elementFromPoint(x,y);if(!el||!flow.contains(el))return null;
+  const block=el.closest('p,li,h1,h2,h3,h4,blockquote,td,figcaption,div')||el;if(!flow.contains(block))return null;
+  const text=block.textContent;const seg=new Intl.Segmenter('en',{granularity:'word'});
+  for(const s of seg.segment(text)){if(!s.isWordLike)continue;
+    const range=rangeFor(block,s.index,s.index+s.segment.length);
+    for(const r of range.getClientRects()){if(x>=r.left-2&&x<=r.right+2&&y>=r.top-3&&y<=r.bottom+3)return {word:s.segment,range,sentence:sentenceAround(text,s.index)}}}
+  return null;
 }
 function rangeFor(el,a,b){const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let pos=0,n,r=document.createRange(),set=false;
   while((n=tw.nextNode())){const L=n.nodeValue.length;if(!set&&a<=pos+L){r.setStart(n,a-pos);set=true}if(set&&b<=pos+L){r.setEnd(n,b-pos);break}pos+=L}return r}
