@@ -119,7 +119,7 @@ body:not(.ink) .cv{box-shadow:0 1px 2px rgb(0 0 0/.18),0 8px 22px -10px rgb(0 0 
 /* ---------- reader page ---------- */
 #panel{position:absolute;inset:0;background:var(--bg);color:var(--ink);overflow:hidden;timeline-scope:--read;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body[data-layout=scroll] #panel{touch-action:pan-y}
-#view{position:absolute;top:calc(var(--st) + var(--hd));bottom:calc(var(--sb) + var(--ft));left:calc(var(--sl) + var(--mx,26px));right:calc(var(--sr) + var(--mx,26px));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:absolute;top:calc(var(--st) + var(--hd) + var(--lift,0px));bottom:calc(var(--sb) + var(--ft));left:calc(var(--sl) + var(--mx,26px));right:calc(var(--sr) + var(--mx,26px));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body[data-layout=scroll] #view{overflow-y:auto;touch-action:pan-y;scroll-timeline:--read y;scrollbar-width:none}
 body[data-layout=scroll] #view::-webkit-scrollbar{display:none}
 .flow{height:100%;column-fill:auto;column-gap:var(--gap,52px);column-width:var(--colw,300px);

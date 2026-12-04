@@ -100,9 +100,15 @@ export function applyType(){
 }
 const pageOf=el=>{const r=el.getClientRects()[0];if(!r)return 0;return Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step))};
 function layout(){
+  root.style.setProperty('--lift','0px');
   if(isPdf())return;
   if(S.layout==='scroll'){perView=1;flow.style.transform='none';flow.style.width='';flow.style.transition='none';ghosts.innerHTML='';
     pages=Math.max(1,Math.round(flow.scrollHeight/Math.max(1,view.clientHeight)));return}
+  /* the page holds a whole number of lines; the leftover sliver goes above the text, not below it,
+     so the gap between the last line and the page number stays the same in portrait and landscape */
+  const lineH=parseFloat(getComputedStyle(flow).lineHeight)||0,H0=view.clientHeight;
+  const spare=lineH>8?H0-Math.floor(H0/lineH+0.001)*lineH:0;
+  root.style.setProperty('--lift',Math.max(0,spare-1).toFixed(2)+'px');
   view.scrollTop=0;W=view.clientWidth;H=view.clientHeight;
   const spread=S.layout==='spread';perView=spread?2:1;
   const gap=spread?Math.max(40,+S.margin*2):(+S.margin*3);
