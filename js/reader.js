@@ -92,7 +92,7 @@ export function applyType(){
   /* Kindle's typesetting falls back to ragged-right when lines get short */
   st.setProperty('--align',S.align==='justify'&&measure<34?'left':S.align);
   st.setProperty('--mx',(isPdf()?6:+S.margin)+'px');
-  B.dataset.layout=isPdf()?'single':S.layout;B.dataset.chrome=S.chrome;B.dataset.bionic=S.bionic;
+  B.dataset.layout=isPdf()?'single':S.layout;B.dataset.chrome=S.chrome;B.dataset.bars=S.bars||'page';B.dataset.bionic=S.bionic;
 }
 const pageOf=el=>{const r=el.getClientRects()[0];if(!r)return 0;return Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step))};
 function layout(){

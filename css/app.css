@@ -687,3 +687,8 @@ body[data-t=einkdark] #dictPop .wkt{mix-blend-mode:normal}
 #dictPop .wko button{color:var(--ink)}
 #dictPop .wks{display:flex;justify-content:space-between;gap:10px;border-top:1px solid color-mix(in oklab,var(--ink) 14%,transparent);padding-top:8px}
 #dictPop .wks a{color:var(--ink);font-size:12.5px}
+
+/* v8 hide clock / page number for more text */
+body[data-bars=page] #hd,body[data-bars=none] #hd,body[data-bars=none] #ft{display:none}
+body[data-bars=page],body[data-bars=none]{--hd:16px}
+body[data-bars=none]{--ft:18px}

@@ -1,6 +1,6 @@
 /* Paperlight look: settings, the e-paper light model, panel grain, refresh flashes, springs. */
 export const DEF={theme:'eink',device:'pw',ambient:'auto',light:35,warmth:20,font:'literata',size:18,bold:1,lh:'1.5',align:'justify',
-  layout:'single',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',
+  layout:'single',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',bars:'page',
   sort:'recent',view:'grid',pdfMode:'ask',sleep:0};
 export const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('paperlight')||'{}'))}catch(e){}

@@ -520,4 +520,5 @@ if(!S.nameAsked)setTimeout(askName,500);
 
 /* definitions now need a press and hold; move everyone over once */
 if(!S.lookupHold){S.lookup='hold';S.lookupHold=1;save()}
+if(!S.barsV){S.bars='page';S.barsV=1;save()}
 initCommunity({S,save,esc,toast,openSheet,closeSheets,importFile,Books,Files,coverFor,loadLib,uid,$});
