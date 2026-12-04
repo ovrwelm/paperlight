@@ -111,8 +111,20 @@ export async function pdfInfo(blob){
    Lines are rebuilt from positioned text, running heads and page numbers are removed,
    paragraphs are joined across lines and pages, end-of-line hyphens are mended,
    two-column pages are read left column first, and big type becomes headings. */
-export async function pdfToBook(pdf,{onProgress,title,author}={}){
-  const pages=[];
+/* pictures on a PDF page: follow the drawing operations, track the transform, and crop each image from a rendered page */
+async function pageImages(L,page,vp){
+  const ops=await page.getOperatorList();const O=L.OPS;const U=L.Util;
+  let m=[1,0,0,1,0,0];const st=[];const boxes=[];
+  for(let i=0;i<ops.fnArray.length;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+    if(fn===O.save)st.push(m.slice());else if(fn===O.restore)m=st.pop()||[1,0,0,1,0,0];
+    else if(fn===O.transform)m=U.transform(m,a);
+    else if(fn===O.paintImageXObject||fn===O.paintInlineImageXObject||fn===O.paintImageXObjectRepeat||fn===O.paintJpegXObject){
+      const t=U.transform(vp.transform,m);const pts=[[0,0],[1,0],[0,1],[1,1]].map(([x,y])=>[t[0]*x+t[2]*y+t[4],t[1]*x+t[3]*y+t[5]]);
+      const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);boxes.push({x:Math.max(0,Math.min(...xs)),y:Math.max(0,Math.min(...ys)),x2:Math.min(vp.width,Math.max(...xs)),y2:Math.min(vp.height,Math.max(...ys))})}}
+  return boxes.filter(b=>(b.x2-b.x)>vp.width*.08&&(b.y2-b.y)>vp.height*.05);
+}
+export async function pdfToBook(pdf,{onProgress,title,author,images=false}={}){
+  const pages=[];const L=images?await needPdf():null;
   for(let n=1;n<=pdf.numPages;n++){
     const page=await pdf.getPage(n);const vp=page.getViewport({scale:1});const tc=await page.getTextContent();
     const items=tc.items.filter(it=>it.str!==undefined&&it.transform).map(it=>{const [a,b,c,d,e,f]=it.transform;const size=Math.hypot(c,d)||Math.hypot(a,b)||10;
@@ -133,27 +145,42 @@ export async function pdfToBook(pdf,{onProgress,title,author}={}){
     if(left.length>6&&right.length>6&&left.length+right.length>ls.length*0.8){
       const span=ls.filter(l=>!left.includes(l)&&!right.includes(l));ls=[...span.filter(l=>l.y<Math.min(...left.map(x=>x.y))),...left.sort((a,b)=>a.y-b.y),...right.sort((a,b)=>a.y-b.y),...span.filter(l=>l.y>=Math.min(...left.map(x=>x.y)))]}
     else ls.sort((a,b)=>a.y-b.y);
+    /* pictures, cropped from the page rendered at twice its size */
+    if(images){try{
+      let boxes=await pageImages(L,page,vp);
+      const textArea=ls.length;boxes=boxes.filter(b=>!((b.x2-b.x)*(b.y2-b.y)>vp.width*vp.height*.8&&textArea>8));
+      if(boxes.length){const k=2,c=document.createElement('canvas');c.width=Math.round(vp.width*k);c.height=Math.round(vp.height*k);
+        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:page.getViewport({scale:k})}).promise;
+        for(const b of boxes){const w=Math.round((b.x2-b.x)*k),h=Math.round((b.y2-b.y)*k);if(w<8||h<8)continue;
+          const s2=Math.min(1,1100/w),cc=document.createElement('canvas');cc.width=Math.round(w*s2);cc.height=Math.round(h*s2);
+          cc.getContext('2d').drawImage(c,b.x*k,b.y*k,w,h,0,0,cc.width,cc.height);
+          ls.push({img:cc.toDataURL('image/jpeg',.82),y:b.y,x0:b.x,x1:b.x2,y2:b.y2,size:0,text:'',items:[]});
+          /* drop text that sits inside the picture (labels already in the image) */
+          ls=ls.filter(l=>l.img||!(l.y>b.y&&l.y<b.y2&&l.x0>=b.x-2&&l.x1<=b.x2+2))}
+        ls.sort((a,b)=>a.y-b.y)}
+    }catch(e){console.warn('pictures',e)}}
     pages.push({h:vp.height,w:vp.width,lines:ls});
-    onProgress?.(n/pdf.numPages*0.8);
+    onProgress?.(n/pdf.numPages*(images?0.9:0.8));
   }
   /* running heads, running feet and page numbers */
   const key=t=>t.toLowerCase().replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
   const freq=new Map();
-  for(const p of pages)for(const l of p.lines){if(l.y<p.h*0.1||l.y>p.h*0.9){const k=key(l.text);freq.set(k,(freq.get(k)||0)+1)}}
-  for(const p of pages)p.lines=p.lines.filter(l=>{const edge=l.y<p.h*0.1||l.y>p.h*0.9;if(!edge)return true;
+  for(const p of pages)for(const l of p.lines){if(l.img)continue;if(l.y<p.h*0.1||l.y>p.h*0.9){const k=key(l.text);freq.set(k,(freq.get(k)||0)+1)}}
+  for(const p of pages)p.lines=p.lines.filter(l=>{if(l.img)return true;const edge=l.y<p.h*0.1||l.y>p.h*0.9;if(!edge)return true;
     if(/^[\divxlc\s\-–—|.]+$/i.test(l.text))return false;return !((freq.get(key(l.text))||0)>=Math.max(3,pages.length*0.3))});
   /* body size and measure */
-  const sizes=new Map();for(const p of pages)for(const l of p.lines){const s=Math.round(l.size*2)/2;sizes.set(s,(sizes.get(s)||0)+l.text.length)}
+  const sizes=new Map();for(const p of pages)for(const l of p.lines){if(l.img)continue;const s=Math.round(l.size*2)/2;sizes.set(s,(sizes.get(s)||0)+l.text.length)}
   const body=[...sizes.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||10;
   const blocks=[];let para=null,prev=null;
   const flush=()=>{if(para){blocks.push(para);para=null}};
   for(const p of pages){
-    const bodyLines=p.lines.filter(l=>Math.abs(l.size-body)<body*0.15);
+    const bodyLines=p.lines.filter(l=>!l.img&&Math.abs(l.size-body)<body*0.15);
     const lm=bodyLines.length?Math.min(...bodyLines.map(l=>l.x0)):0,rm=bodyLines.length?Math.max(...bodyLines.map(l=>l.x1)):p.w;
     const gaps=[];for(let i=1;i<bodyLines.length;i++){const g=bodyLines[i].y-bodyLines[i-1].y;if(g>0&&g<body*3)gaps.push(g)}
     gaps.sort((a,b)=>a-b);const lead=gaps[Math.floor(gaps.length/2)]||body*1.25;
     let lastY=null;
     for(const l of p.lines){
+      if(l.img){flush();blocks.push({img:l.img});lastY=l.y2;prev=null;continue}
       const big=l.size>body*1.22,head=big||(l.bold&&l.text.length<70&&l.x1<rm-body*4&&!/[.,;]$/.test(l.text));
       if(head&&l.text.length<120){
         if(para?.head&&para.size===Math.round(l.size)&&lastY!==null&&l.y-lastY<l.size*1.8){para.text+=' '+l.text}
@@ -183,6 +210,7 @@ export async function pdfToBook(pdf,{onProgress,title,author}={}){
     if(b.head&&b.level===1){start(b.text);cur.parts.push(`<h2>${esc(b.text)}</h2>`);continue}
     if(!cur)start('');
     if(!b.head&&words>5000&&!blocks.some(x=>x.head&&x.level===1)){start('')}
+    if(b.img){cur.parts.push(`<figure><img src="${b.img}" alt=""></figure>`);continue}
     if(b.head)cur.parts.push(`<h3>${esc(b.text)}</h3>`);
     else{cur.parts.push(`<p${b.center?' class="ctr np"':''}>${esc(b.text)}</p>`);words+=b.text.split(' ').length}
   }

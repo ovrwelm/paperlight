@@ -1,5 +1,5 @@
 /* Paperlight offline: keep the app, fonts and dictionary on the phone after the first visit. */
-const V='paperlight-v2';
+const V='paperlight-v3';
 const CORE=['./','index.html','css/app.css','js/app.js','js/look.js','js/store.js','js/books.js','js/reader.js','js/dict.js','js/sounds.js','js/ink.js',
   'fonts/literata.woff2','fonts/literata-italic.woff2','fonts/fraunces.woff2','fonts/fraunces-italic.woff2','fonts/instrument.woff2','vendor/jszip.min.js','vendor/pdf.min.js','vendor/pdf.worker.min.js','dict/irregular.json','books/gatsby1.json',
   'manifest.webmanifest','icons/icon-180.png','icons/icon-512.png'];

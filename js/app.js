@@ -241,7 +241,7 @@ function bookMenu(id){
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
     if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
     if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
-    if(a==='convert'){closeSheets();const f=await Files.get(id);convertPdf(f,b)}
+    if(a==='convert'){const f=await Files.get(id);const {choice,images}=await askPdf(b.title,null);if(choice==='convert')convertPdf(f,b,null,{images});else closeSheets()}
   };
 }
 const safeName=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,80)||'book';
@@ -272,23 +272,26 @@ async function importFile(f){
       const info=await pdfInfo(f);
       if(info.scanned){const id=uid();await Files.put(id,f);await Books.put({id,kind:'pdf',scanned:true,title:info.title||name,author:info.author,cover:info.cover,added:Date.now(),opened:0,progress:{page:1,pct:0},marks:[],size:f.size});
         closeSheets();toast('This PDF is scanned pictures of pages, so it opens as original pages.',4200);return}
-      const choice=await askPdf(info.title||name,info.pages);
+      const {choice,images}=await askPdf(info.title||name,info.pages);
       const id=uid();const rec={id,title:info.title||name,author:info.author,cover:info.cover,added:Date.now(),opened:0,marks:[],size:f.size};
       if(choice==='pages'){await Files.put(id,f);await Books.put({...rec,kind:'pdf',progress:{page:1,pct:0}});closeSheets();toast(`Added “${rec.title}”`)}
-      else await convertPdf(f,rec,info.pdf);
+      else await convertPdf(f,rec,info.pdf,{images});
     }else toast(`${f.name} isn’t an EPUB or PDF.`);
   }catch(err){console.error(err);closeSheets();toast(`Couldn’t add ${name}: ${err.message||'unknown problem'}`,4200)}
 }
 function askPdf(title,n){return new Promise(res=>{
-  $('#importBody').innerHTML=`<h2 class="sh">${esc(title)}</h2><p class="note" style="margin-top:4px">${n} pages. How do you want to read it?</p>
-    <div class="btns"><button class="sbtn dark" data-c="convert">Convert to a resizable book<br><small style="font-weight:400">Text reflows to your size, font and theme</small></button>
-    <button class="sbtn" data-c="pages">Keep the original pages<br><small style="font-weight:400">Best for comics, charts and layouts</small></button></div>`;
+  let images=false;
+  $('#importBody').innerHTML=`<h2 class="sh">${esc(title)}</h2><p class="note" style="margin-top:4px">${n?n+' pages. ':''}How do you want to read it?</p>
+    <div class="btns"><button class="sbtn dark" data-c="convert">Convert to a resizable book<br><small style="font-weight:400">Text reflows to your size, font and theme</small></button></div>
+    <div class="snd" style="grid-template-columns:minmax(0,1fr) 52px"><div><div class="n">Include pictures</div><div class="d">Keeps the PDF’s images in the book. Takes longer to convert and uses more space.</div></div><button class="tog" type="button" data-pics aria-pressed="false" aria-label="Include pictures"></button></div>
+    <div class="btns"><button class="sbtn" data-c="pages">Keep the original pages<br><small style="font-weight:400">Best for comics, charts and layouts</small></button></div>`;
   if(!$('#importSheet').classList.contains('open'))openSheet('importSheet');
-  $('#importBody').onclick=e=>{const c=e.target.closest('[data-c]');if(c)res(c.dataset.c)}})}
-async function convertPdf(f,rec,pdf){
-  importUI('Converting '+rec.title,'Rebuilding paragraphs and chapters from the PDF…',0);
+  $('#importBody').onclick=e=>{const t=e.target.closest('[data-pics]');if(t){images=!images;t.setAttribute('aria-pressed',images);return}
+    const c=e.target.closest('[data-c]');if(c)res({choice:c.dataset.c,images})}})}
+async function convertPdf(f,rec,pdf,{images=false}={}){
+  importUI('Converting '+rec.title,images?'Rebuilding paragraphs and chapters, and cutting out the pictures. This takes a little longer…':'Rebuilding paragraphs and chapters from the PDF…',0);
   if(!pdf){const L=await needPdf();pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise}
-  const data=await pdfToBook(pdf,{title:rec.title,author:rec.author,onProgress:p=>{const i=$('#importBody .prog i');if(i)i.style.width=Math.round(p*100)+'%'}});
+  const data=await pdfToBook(pdf,{title:rec.title,author:rec.author,images,onProgress:p=>{const i=$('#importBody .prog i');if(i)i.style.width=Math.round(p*100)+'%'}});
   const id=rec.kind==='pdf'?uid():rec.id;
   await Files.put(id,new Blob([JSON.stringify(data)],{type:'application/json'}));await Files.put(id+':pdf',f);
   await Books.put({...rec,id,kind:'reflow',fromPdf:true,progress:{ch:0,frac:0,pct:0}});
