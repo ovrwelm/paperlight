@@ -118,7 +118,7 @@ export function relayout(){
 }
 let rt;function relayoutSoon(){clearTimeout(rt);rt=setTimeout(relayout,140)}
 /* page turns: one quick, smooth slide on every theme (no e-ink flash or ghosting) */
-const TURN=280;
+const TURN=280;let ghostT;
 function setX(x,anim){curX=x;flow.style.transition=anim?`transform ${anim}ms cubic-bezier(.22,.9,.3,1)`:'none';flow.style.transform=`translate3d(${x}px,0,0)`}
 function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Math.min(maxP,p));if(S.layout==='spread')p-=p%2;page=p;
   if(S.layout==='scroll'){view.scrollTop=p/Math.max(1,pages-1)*(view.scrollHeight-view.clientHeight);return}
@@ -149,7 +149,14 @@ async function turnTo(np){
   if(np>maxP){if(ch<chCount-1)return chapterJump(ch+1,{});return}
   if(np<0){if(ch>0)return chapterJump(ch-1,{last:true});return}
   if(np===page){setX(-page*step,200);return}
-  ghosts.innerHTML='';page=np;setX(-np*step,TURN);updateChrome();
+  const oldX=curX;page=np;setX(-np*step,TURN);updateChrome();
+  /* e-ink ghosting: once the slide settles, a faint trace of the page you left stays behind */
+  if(isInk()&&S.fx!=='off'&&!reduced()){clearTimeout(ghostT);ghostT=setTimeout(()=>{
+    const g=cloneAt(oldX,'ghost');g.style.opacity='0';g.style.transition='opacity .25s ease-out';
+    const gs=[...ghosts.querySelectorAll('.ghost')];while(gs.length>3)gs.shift().remove();
+    const base=DEV[S.device].ghost*(S.fx==='full'?1:0.5);
+    requestAnimationFrame(()=>[...ghosts.querySelectorAll('.ghost')].reverse().forEach((e,i)=>e.style.opacity=(base*(1-i*0.3)).toFixed(3)))},TURN)}
+  else ghosts.innerHTML='';
   savePosSoon();
 }
 async function chapterJump(i,opts){
