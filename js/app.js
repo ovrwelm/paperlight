@@ -7,7 +7,7 @@ import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
 import {initCommunity,openCommunity,shareBook} from './community.js';
-import {initFE,renderFE,wireFE,countWords,forgetFE} from './layout-fe.js';
+import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 
@@ -178,11 +178,12 @@ function sorted(){
   const by={recent:(a,b)=>(b.opened||b.added)-(a.opened||a.added),title:(a,b)=>a.title.localeCompare(b.title),author:(a,b)=>(a.author||'~').localeCompare(b.author||'~'),progress:(a,b)=>(b.progress?.pct||0)-(a.progress?.pct||0)}[S.sort];
   return list.sort(by);
 }
-let feReady=false;
+let altReady=false;
+function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,possessive,Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
-  if(!S.layout)S.layout='fe';
-  B.classList.toggle('lay-fe',S.layout!=='riso');B.classList.toggle('lay-riso',S.layout==='riso');
-  if(S.layout!=='riso'){if(!feReady){feReady=true;initFE({S,save,esc,$,coverFor,possessive,Books,Files,toast,open:id=>openBookById(id),rerender:()=>renderLib(),reload:()=>loadLib()});wireFE()}renderFE(books);setTitles();return}
+  if(!['riso','ridge','index'].includes(S.layout))S.layout='riso';
+  const alt=S.layout!=='riso';B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
+  if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
   const cont=[...books].filter(b=>status(b)==='reading').sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
@@ -208,9 +209,10 @@ function renderLib(){
 }
 let shelfShown=false;
 function movePill(){const a=$('#chips button[aria-pressed=true]');if(!a)return;const c=$('#chips');c.style.setProperty('--px',a.offsetLeft+'px');c.style.setProperty('--pw',a.offsetWidth+'px')}
-let wordsCounted=false;
+let measuring=false;
 async function loadLib(){books=await Books.all().catch(()=>[]);renderLib();
-  if(!wordsCounted){wordsCounted=true;countWords(books).then(ch=>{if(ch)renderLib()})}}
+  /* chapter lengths for the Ridgeline and Index layouts, counted once per book in the background */
+  setupAlt();if(!measuring&&books.some(b=>!b.chLens&&(b.kind==='reflow'||b.kind==='epub')&&!b.hiddenCopy)){measuring=true;measure(books).then(ch=>{measuring=false;if(ch)loadLib()}).catch(()=>measuring=false)}}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;renderLib()});
 $('#lSearch').onclick=()=>{const r=$('#searchRow');r.hidden=!r.hidden;if(!r.hidden)$('#q').focus();else{query='';$('#q').value='';renderLib()}};
 $('#q').addEventListener('input',e=>{query=e.target.value.trim();renderLib()});
@@ -259,7 +261,7 @@ function bookMenu(id){
     if(a==='open'){closeSheets();openBookById(id)}
     if(a==='share'){closeSheets();shareBook(b)}
     if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
-    if(a==='del'){if(e.target.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);forgetFE(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
+    if(a==='del'){if(e.target.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
     if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
     if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
@@ -331,7 +333,7 @@ async function openLibSettings(){
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="layout"><button data-v="fe">Fore-edge</button><button data-v="riso">Riso</button></div>
+    <div class="seg" data-ls="layout"><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>
