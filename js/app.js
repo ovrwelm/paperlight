@@ -1,0 +1,373 @@
+/* Paperlight: library, menus, settings, importing, backup, sounds, the opening screen. */
+import {S,save,DEF,FONTS,THEMES,DEV,AMB,isInk,ambientKey,applyTheme,initLook,themeColours,fullFlash,swapView,reduced,esc,wait} from './look.js';
+import {Books,Files,KV,uid,persist,usage} from './store.js';
+import {openEpub,pdfInfo,pdfToBook,bookToEpub,makeBackup,readBackup,needPdf} from './books.js';
+import * as R from './reader.js';
+import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
+import {downloadAll} from './dict.js';
+import {Ink,sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const B=document.body;
+const inSandbox=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+let books=[],filter='all',query='';
+S.inkfx=S.inkfx??'on';S.snd=S.snd||{};S.beat=S.beat||'calm';
+
+/* ---------- toast ---------- */
+let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+
+/* ---------- ink: menus are inked onto the page ---------- */
+let inkOK=null;
+function canInk(){if(inkOK===null){try{const c=document.createElement('canvas');inkOK=!!c.getContext('webgl2')}catch(e){inkOK=false}}return inkOK&&S.inkfx!=='off'&&!reduced()}
+const inkRuns=new Set();
+async function inkIn(el,{write=.55,dry=.45}={}){
+  if(!canInk())return;
+  await new Promise(r=>requestAnimationFrame(r));
+  const s=revealSource(el);if(s.W<4||s.H<4)return;
+  const cv=document.createElement('canvas');cv.className='inkcv';
+  Object.assign(cv.style,{left:s.left+'px',top:s.top+'px',width:s.W+'px',height:s.H+'px',zIndex:+getComputedStyle(el).zIndex+1||46});
+  document.body.appendChild(cv);
+  let ink;
+  try{
+    const c=themeColours();
+    ink=new Ink(cv,{mode:'reveal',scale:.75,write,dry,K:.04,pin:1.2,inj:.36,evap:.0065,fps:isInk()?11:0,levels:isInk()?10:0,crisp:0,halo:/night|einkdark/.test(S.theme)?.32:.6});
+    ink.colours(c.ink,getComputedStyle(el).backgroundColor.startsWith('rgba(0, 0, 0, 0)')?c.bg:c.bg);
+    ink.setup(s.W,s.H,s.c);ink.draw(1);
+    const job={ink,cv};inkRuns.add(job);
+    await ink.play({coverFade:.3});
+    inkRuns.delete(job);
+  }catch(e){console.warn('ink',e)}
+  ink?.destroy();cv.remove();
+}
+function stopInk(){inkRuns.forEach(j=>{j.ink.stop=true;j.cv.remove()});inkRuns.clear()}
+
+/* ---------- sheets ---------- */
+function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;inkIn(el);return el}
+function closeSheets(keepScrim){stopInk();$$('.sheet.open').forEach(s=>s.classList.remove('open'));if(!keepScrim)B.classList.remove('scrim')}
+$('#scrim').addEventListener('click',()=>{closeSheets();closeDict()});
+function toggleMenu(on){
+  if(on===B.classList.contains('menu'))return;
+  B.classList.toggle('menu',on);if(!on){closeSheets();return}
+  inkIn($('#top'),{write:.4,dry:.35});inkIn($('#bot'),{write:.45,dry:.35});
+}
+const isMenuOpen=()=>B.classList.contains('menu')||!!$('.sheet.open');
+function closeMenus(){B.classList.remove('menu');closeSheets();closeDict()}
+
+/* ---------- dictionary popup ---------- */
+async function showDict(word,rect,pending){
+  const pop=$('#dictPop'),body=$('#dictBody');pop.hidden=false;B.classList.add('scrim');
+  const below=rect.top<innerHeight*0.5;
+  pop.style.top=below?Math.min(innerHeight*0.5,rect.bottom+12)+'px':'auto';
+  pop.style.bottom=below?'auto':`calc(${innerHeight-rect.top+12}px)`;
+  body.innerHTML=`<div class="w"><b>${esc(word)}</b></div><p class="pos">Looking up…</p>`;
+  let r;try{r=await pending}catch(e){r=null}
+  if(pop.hidden)return;
+  if(!r){body.innerHTML=`<div class="w"><b>${esc(word)}</b></div><p class="pos">The dictionary isn’t available right now.</p>`}
+  else{
+    const head=`<div class="w"><b>${esc(r.word)}</b><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(r.word)}" target="_blank" rel="noopener">More online</a></div>`;
+    const senses=r.senses.length?r.senses.map(s=>`<p class="pos">${esc(s.pos)}</p><ol>${s.defs.map(d=>`<li>${esc(d[0])}${d[1]?` <span class="ex">“${esc(d[1])}”</span>`:''}</li>`).join('')}</ol>`).join('')
+      :`<p class="pos">No entry for this word in the offline dictionary.</p>`;
+    body.innerHTML=head+senses+`<p class="src">WordNet 3.1 · Princeton University · offline</p>`;
+  }
+  inkIn(pop,{write:.35,dry:.3});
+}
+function closeDict(){const p=$('#dictPop');if(p.hidden)return;p.hidden=true;R.clearHighlight();if(!$('.sheet.open'))B.classList.remove('scrim')}
+const dictOpen=()=>!$('#dictPop').hidden;
+
+/* ---------- display settings sheet ---------- */
+$('#swatches').innerHTML=Object.entries(THEMES).map(([k,[n]])=>`<button class="sw" data-theme="${k}" aria-pressed="false"><b>Aa</b>${n}</button>`).join('');
+$('.fonts').innerHTML=Object.entries(FONTS).map(([k,[n,f]])=>`<button data-v="${k}" style="font-family:${f.replace(/"/g,'&quot;')}">${n}</button>`).join('');
+$$('#sheet .tabs button').forEach(b=>b.onclick=()=>{$$('#sheet .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('#sheet .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===b.dataset.tab))});
+function swatchStyle(){const saved=S.theme;
+  $$('.sw').forEach(b=>{const c=themeColours(b.dataset.theme);b.style.background=c.bg;b.style.color=c.ink;b.setAttribute('aria-pressed',b.dataset.theme===saved)})}
+function syncSheet(){
+  $$('#sheet .seg[data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[k])===b.dataset.v))});
+  $('#fs').value=S.size;$('#fsOut').textContent=S.size+' px';$('#fwOut').textContent=['Light','Regular','Medium','Strong','Bold'][S.bold];
+  $('#flight').value=S.light;$('#warm').value=S.warmth;$('#swarm').value=S.swarm;$('#dim').value=S.dim;
+  const pearl=S.device==='pearl';$('#flight').disabled=$('#warm').disabled=pearl;
+  $('#lOut').textContent=pearl?'none on this device':S.light+'%';$('#wOut').textContent=S.warmth+'%';
+  $('#swOut').textContent=S.swarm+'%';$('#dOut').textContent=S.dim+'%';
+  $('#ambNote').textContent=S.ambient==='auto'?'now: '+AMB[ambientKey()].label:'';
+  $('#devNote').textContent=DEV[S.device].note;$('#themeNote').textContent=THEMES[S.theme][1]+'.';
+  $('#einkCtl').hidden=$('#inkTheme').hidden=!isInk();$('#litCtl').hidden=isInk();
+  swatchStyle();
+}
+document.addEventListener('themechange',()=>{if($('#sheet').classList.contains('open'))syncSheet()});
+function restyle(){applyTheme();R.applyType();R.relayout();syncSheet();save();renderLib()}
+function setTheme(t,origin){
+  const was=isInk(),to=t==='eink'||t==='einkdark';
+  const apply=()=>{S.theme=t;restyle()};
+  if(was||to)fullFlash(apply);
+  else if(document.startViewTransition&&origin&&!reduced()){const r=origin.getBoundingClientRect();
+    document.documentElement.style.setProperty('--vx',r.left+r.width/2+'px');document.documentElement.style.setProperty('--vy',r.top+r.height/2+'px');document.startViewTransition(apply)}
+  else apply();
+}
+$('#swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setTheme(b.dataset.theme,b)});
+$$('#sheet .seg[data-set]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.set;let v=b.dataset.v;
+  if(k==='bold')v=+v;
+  if(k==='device'){S.device=v;S.chrome=DEV[v].chrome;return fullFlash(restyle)}
+  S[k]=v;restyle()}));
+$('#fs').addEventListener('input',e=>{S.size=+e.target.value;$('#fsOut').textContent=S.size+' px';R.applyType();clearTimeout(window.__fsT);window.__fsT=setTimeout(()=>{R.relayout();save()},160)});
+$$('[data-step]').forEach(b=>b.onclick=()=>{S.size=Math.max(14,Math.min(30,S.size+ +b.dataset.step));restyle()});
+for(const [id,k] of [['flight','light'],['warm','warmth'],['swarm','swarm'],['dim','dim']])
+  $('#'+id).addEventListener('input',e=>{S[k]=+e.target.value;applyTheme();syncSheet();save()});
+
+/* ---------- reading sounds ---------- */
+function renderSounds(){
+  $('#soundList').innerHTML=SOUNDS.map(s=>{const st=S.snd[s.id]||{on:false,vol:.5};
+    return `<div class="snd"><div><div class="n">${s.name}</div><div class="d">${s.note}</div></div><button class="tog" data-snd-on="${s.id}" aria-pressed="${st.on}" aria-label="${s.name}"></button>
+      <input type="range" min="0" max="100" value="${Math.round(st.vol*100)}" data-snd-vol="${s.id}" aria-label="${s.name} volume"></div>`}).join('');
+  $$('#soundSheet [data-snd=beat] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.beat));
+  $$('#soundSheet [data-snd=sleep] button').forEach(b=>b.setAttribute('aria-pressed',String(S.sleep||0)===b.dataset.v));
+}
+$('#soundList').addEventListener('click',async e=>{const b=e.target.closest('[data-snd-on]');if(!b)return;const id=b.dataset.sndOn;const st=S.snd[id]||{on:false,vol:.5};st.on=!st.on;S.snd[id]=st;save();
+  b.setAttribute('aria-pressed',st.on);if(st.on&&id!=='binaural')toast('Making the sound…',1200);
+  try{await setSound(id,st.on,st.vol,{beat:BINAURAL[S.beat].beat})}catch(err){toast('Sound could not start on this device.')}});
+$('#soundList').addEventListener('input',e=>{const r=e.target.closest('[data-snd-vol]');if(!r)return;const id=r.dataset.sndVol;const st=S.snd[id]||{on:false,vol:.5};st.vol=r.value/100;S.snd[id]=st;save();if(st.on)setSound(id,true,st.vol,{beat:BINAURAL[S.beat].beat})});
+$('#soundSheet [data-snd=beat]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.beat=b.dataset.v;save();renderSounds();if(S.snd.binaural?.on)setSound('binaural',true,S.snd.binaural.vol,{beat:BINAURAL[S.beat].beat})});
+$('#soundSheet [data-snd=sleep]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sleep=+b.dataset.v;save();
+  const end=setSleep(S.sleep,()=>{Object.values(S.snd).forEach(s=>s.on=false);S.sleep=0;save();renderSounds()});
+  $('#sleepOut').textContent=end?'sounds fade out at '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';renderSounds()});
+function openSounds(){renderSounds();openSheet('soundSheet')}
+/* sounds stopped when the app closed; the switches show off until tapped again */
+Object.values(S.snd).forEach(s=>s.on=false);
+
+/* ---------- library ---------- */
+const coverURLs=new Map();
+const pctOf=b=>Math.round((b.progress?.pct||0)*100);
+const status=b=>b.finished?'finished':(b.progress?.pct||0)>0.004?'reading':'unread';
+function coverHTML(b,big){
+  const badge=b.kind==='pdf'?'<span class="badge">PDF</span>':'';
+  if(b.cover){let u=coverURLs.get(b.id);if(!u){u=URL.createObjectURL(b.cover);coverURLs.set(b.id,u)}return `<div class="cv"><img src="${u}" alt="">${badge}</div>`}
+  const dark=(b.title.length+(b.author||'').length)%3===0;
+  return `<div class="cv"><div class="tcv${dark?' dark':''}"><div><b>${esc(b.title)}</b><hr></div><i>${esc(b.author||'')}</i></div>${badge}</div>`;
+}
+function sorted(){
+  let list=books.filter(b=>filter==='all'||status(b)===filter);
+  if(query){const q=query.toLowerCase();list=list.filter(b=>(b.title+' '+(b.author||'')).toLowerCase().includes(q))}
+  const by={recent:(a,b)=>(b.opened||b.added)-(a.opened||a.added),title:(a,b)=>a.title.localeCompare(b.title),author:(a,b)=>(a.author||'~').localeCompare(b.author||'~'),progress:(a,b)=>(b.progress?.pct||0)-(a.progress?.pct||0)}[S.sort];
+  return list.sort(by);
+}
+function renderLib(){
+  const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
+  $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
+  const cont=[...books].filter(b=>status(b)==='reading').sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
+  $('#hero').innerHTML=cont&&!query?`<button class="hero" data-open="${cont.id}">${coverHTML(cont,true)}<div><div class="kick">Continue reading</div><div class="t">${esc(cont.title)}</div><div class="a">${esc(cont.author||'')}</div>
+    <div class="pr"><span class="meter"><i style="width:${pctOf(cont)}%"></i></span>${pctOf(cont)}%</div></div></button>`:'';
+  const list=sorted();
+  shelf.innerHTML=list.map(b=>`<div class="book" role="button" tabindex="0" data-open="${b.id}" aria-label="${esc(b.title)}">${coverHTML(b)}
+    <div><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author||'')}</div>
+    <div class="st">${b.finished?'Finished':status(b)==='reading'?`<span class="meter"><i style="width:${pctOf(b)}%"></i></span>${pctOf(b)}%`:b.kind==='pdf'?'Original pages':'New'}</div></div>
+    <button class="more" data-more="${b.id}" aria-label="Options for ${esc(b.title)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>`).join('');
+  $('#empty').hidden=books.length>0;
+  $('#libFoot').textContent=books.length?`${books.length} book${books.length>1?'s':''} · stored only on this phone`:'';
+  $$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+}
+async function loadLib(){books=await Books.all().catch(()=>[]);renderLib()}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;renderLib()});
+$('#lSearch').onclick=()=>{const r=$('#searchRow');r.hidden=!r.hidden;if(!r.hidden)$('#q').focus();else{query='';$('#q').value='';renderLib()}};
+$('#q').addEventListener('input',e=>{query=e.target.value.trim();renderLib()});
+$('#sortB').onclick=()=>{syncLibSeg();openSheet('sortSheet')};
+function syncLibSeg(){$$('[data-lib]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.lib]===b.dataset.v)))}
+$$('[data-lib]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.lib]=b.dataset.v;save();syncLibSeg();renderLib()}));
+$('#lSounds').onclick=openSounds;$('#bSounds').onclick=openSounds;
+/* open a book from the shelf; long press (or the dots) for its options */
+let lp,lpFired=false;
+$('#lib').addEventListener('pointerdown',e=>{const b=e.target.closest('.book');if(!b||e.target.closest('.more'))return;lpFired=false;lp=setTimeout(()=>{lpFired=true;bookMenu(b.dataset.open)},520)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#lib').addEventListener(t,()=>clearTimeout(lp)));
+$('#lib').addEventListener('scroll',()=>clearTimeout(lp),{passive:true});
+$('#lib').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(m){e.stopPropagation();return bookMenu(m.dataset.more)}
+  const o=e.target.closest('[data-open]');if(o&&!lpFired)openBookById(o.dataset.open)});
+$('#lib').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-open]');if(o)openBookById(o.dataset.open)}});
+
+async function openBookById(id){
+  const b=await Books.get(id);if(!b)return;
+  await swapView(async()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')});
+  try{await R.openBook(b)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
+}
+async function backToLib(){closeMenus();R.closeBook();await swapView(async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()})}
+$('#bLib').onclick=backToLib;
+
+function bookMenu(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  const conv=b.kind==='reflow'&&b.fromPdf;
+  $('#bookBody').innerHTML=`<div class="bhead">${coverHTML(b)}<div><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author||'')}</div><div class="a">${b.kind==='pdf'?'PDF, original pages':b.kind==='epub'?'EPUB':conv?'Converted from PDF':'Book'} · ${pctOf(b)}% read</div></div></div>
+    <div class="btns"><button class="sbtn dark" data-act="open">Open</button>
+    <button class="sbtn" data-act="finish">${b.finished?'Mark as not finished':'Mark as finished'}</button>
+    ${conv?'<button class="sbtn" data-act="epub">Save as EPUB file</button><button class="sbtn" data-act="orig">Read the original PDF pages</button>':''}
+    ${b.kind==='pdf'&&!b.scanned?'<button class="sbtn" data-act="convert">Convert to a resizable book</button>':''}
+    <button class="sbtn" data-act="file">Save the original file</button>
+    <button class="sbtn" data-act="del">Remove from library</button></div>`;
+  openSheet('bookSheet');
+  $('#bookBody').onclick=async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
+    if(a==='open'){closeSheets();openBookById(id)}
+    if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
+    if(a==='del'){if(e.target.dataset.sure){await Books.del(id);await Files.del(id+':pdf').catch(()=>{});coverURLs.delete(id);closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
+    if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
+    if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
+    if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
+    if(a==='convert'){closeSheets();const f=await Files.get(id);convertPdf(f,b)}
+  };
+}
+const safeName=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,80)||'book';
+function download(blob,name){
+  if(inSandbox){toast('Saving files works when Paperlight runs from its own site.');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+
+/* ---------- importing ---------- */
+$('#lAdd').onclick=$('#emptyAdd').onclick=()=>$('#fileIn').click();
+$('#fileIn').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';for(const f of files)await importFile(f);loadLib()});
+function importUI(title,sub,pct){
+  $('#importBody').innerHTML=`<h2 class="sh">${esc(title)}</h2><p class="note" style="margin-top:4px">${esc(sub||'')}</p>${pct!=null?`<div class="prog"><i style="width:${Math.round(pct*100)}%"></i></div>`:''}`;
+  if(!$('#importSheet').classList.contains('open'))openSheet('importSheet');
+}
+async function importFile(f){
+  const name=f.name.replace(/\.(epub|pdf)$/i,'');
+  try{
+    if(/\.epub$/i.test(f.name)||f.type==='application/epub+zip'){
+      importUI('Adding '+name,'Reading the book…');
+      const src=await openEpub(f);const id=uid();
+      const cover=await src.cover().catch(()=>null);src.dispose();
+      await Files.put(id,f);
+      await Books.put({id,kind:'epub',title:src.title||name,author:src.author||'',cover,added:Date.now(),opened:0,progress:{ch:0,frac:0,pct:0},marks:[],size:f.size});
+      closeSheets();toast(`Added “${src.title||name}”`);
+    }else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
+      importUI('Adding '+name,'Opening the PDF…');
+      const info=await pdfInfo(f);
+      if(info.scanned){const id=uid();await Files.put(id,f);await Books.put({id,kind:'pdf',scanned:true,title:info.title||name,author:info.author,cover:info.cover,added:Date.now(),opened:0,progress:{page:1,pct:0},marks:[],size:f.size});
+        closeSheets();toast('This PDF is scanned pictures of pages, so it opens as original pages.',4200);return}
+      const choice=await askPdf(info.title||name,info.pages);
+      const id=uid();const rec={id,title:info.title||name,author:info.author,cover:info.cover,added:Date.now(),opened:0,marks:[],size:f.size};
+      if(choice==='pages'){await Files.put(id,f);await Books.put({...rec,kind:'pdf',progress:{page:1,pct:0}});closeSheets();toast(`Added “${rec.title}”`)}
+      else await convertPdf(f,rec,info.pdf);
+    }else toast(`${f.name} isn’t an EPUB or PDF.`);
+  }catch(err){console.error(err);closeSheets();toast(`Couldn’t add ${name}: ${err.message||'unknown problem'}`,4200)}
+}
+function askPdf(title,n){return new Promise(res=>{
+  $('#importBody').innerHTML=`<h2 class="sh">${esc(title)}</h2><p class="note" style="margin-top:4px">${n} pages. How do you want to read it?</p>
+    <div class="btns"><button class="sbtn dark" data-c="convert">Convert to a resizable book<br><small style="font-weight:400">Text reflows to your size, font and theme</small></button>
+    <button class="sbtn" data-c="pages">Keep the original pages<br><small style="font-weight:400">Best for comics, charts and layouts</small></button></div>`;
+  if(!$('#importSheet').classList.contains('open'))openSheet('importSheet');
+  $('#importBody').onclick=e=>{const c=e.target.closest('[data-c]');if(c)res(c.dataset.c)}})}
+async function convertPdf(f,rec,pdf){
+  importUI('Converting '+rec.title,'Rebuilding paragraphs and chapters from the PDF…',0);
+  if(!pdf){const L=await needPdf();pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise}
+  const data=await pdfToBook(pdf,{title:rec.title,author:rec.author,onProgress:p=>{const i=$('#importBody .prog i');if(i)i.style.width=Math.round(p*100)+'%'}});
+  const id=rec.kind==='pdf'?uid():rec.id;
+  await Files.put(id,new Blob([JSON.stringify(data)],{type:'application/json'}));await Files.put(id+':pdf',f);
+  await Books.put({...rec,id,kind:'reflow',fromPdf:true,progress:{ch:0,frac:0,pct:0}});
+  closeSheets();toast(`Converted “${rec.title}” · ${data.chapters.length} section${data.chapters.length>1?'s':''}`);loadLib();
+}
+
+/* ---------- settings (library) ---------- */
+async function openLibSettings(){
+  const est=await usage();const per=await navigator.storage?.persisted?.().catch(()=>false);
+  const sw=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
+  const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' MB';
+  $('#libBody').innerHTML=`<h2 class="sh">Settings</h2>
+    <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
+    <div class="lab">Ink animations <span>menus and the opening screen</span></div>
+    <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="lab">Dictionary</div>
+    <div class="row"><span>Look up words by</span><span class="v">${S.lookup==='tap'?'tapping':'press and hold'}</span></div>
+    <div class="row"><span>Save the whole dictionary for offline use</span><button class="sbtn" data-s="dict" style="min-height:40px">Save · 11 MB</button></div>
+    <div class="lab">Offline</div>
+    <div class="row"><span>${sw?'Ready: Paperlight works without internet.':inSandbox?'Offline mode turns on when Paperlight runs from its own site and is added to your Home Screen.':'Getting ready for offline use…'}</span></div>
+    <div class="lab">Storage</div>
+    <div class="row"><span>Space used</span><span class="v">${est?mb(est.usage||0)+' of '+mb(est.quota||0):'unknown'}</span></div>
+    <div class="row"><span>Protect the library from automatic clearing</span><button class="sbtn" data-s="persist" style="min-height:40px">${per?'Protected':'Protect'}</button></div>
+    <div class="lab">Backup</div>
+    <p class="note" style="margin-top:0">Books live only on this phone. A backup file holds every book, cover, bookmark and reading spot.</p>
+    <div class="btns two"><button class="sbtn dark" data-s="backup">Make a backup</button><button class="sbtn" data-s="restore">Restore</button></div>
+    <div class="lab">About</div>
+    <p class="note" style="margin-top:0">Paperlight · Literata typeface by TypeTogether (SIL Open Font License) · definitions from WordNet 3.1, © Princeton University · PDF reading by pdf.js · sample text: <i>The Great Gatsby</i>, Chapter I (1925, public domain in the US).</p>`;
+  $$('#libBody [data-ls]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.ls]===b.dataset.v)));
+  openSheet('libSheet');
+  $('#libBody').onclick=async e=>{
+    const seg=e.target.closest('[data-ls] button');if(seg){S[seg.parentElement.dataset.ls]=seg.dataset.v;save();openLibSettings();return}
+    const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
+    if(s==='display'){syncSheet();openSheet('sheet')}
+    if(s==='dict'){e.target.textContent='Saving…';await downloadAll(p=>e.target.textContent=`Saving ${Math.round(p*100)}%`);e.target.textContent='Saved';await KV.set('dictSaved',true)}
+    if(s==='persist'){const ok=await persist();e.target.textContent=ok?'Protected':'Not allowed';if(!ok)toast('iPhone allows this once Paperlight is on your Home Screen.',3600)}
+    if(s==='backup'){e.target.textContent='Packing…';const all=await Books.all();const blob=await makeBackup(all.filter(b=>!b.hiddenCopy),async id=>{const a=await Files.get(id);return a});
+      download(blob,`Paperlight backup ${new Date().toLocaleDateString('en-CA')}.zip`);e.target.textContent='Make a backup'}
+    if(s==='restore')$('#restoreIn').click();
+  };
+}
+$('#lSet').onclick=openLibSettings;
+$('#restoreIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const items=await readBackup(f);let n=0;for(const it of items){if(it.file)await Files.put(it.rec.id,it.file);delete it.rec.hasCover;await Books.put(it.rec);n++}
+    closeSheets();await loadLib();toast(`Restored ${n} book${n===1?'':'s'}`)}catch(err){toast('That file is not a Paperlight backup.')}});
+
+/* ---------- reader menus ---------- */
+$('#bAa').onclick=()=>{syncSheet();B.classList.remove('menu');openSheet('sheet')};
+$('#bMark').onclick=()=>{const on=R.toggleMark();toast(on?'Bookmarked':'Bookmark removed',1400)};
+$('#bToc').onclick=()=>{renderToc();B.classList.remove('menu');openSheet('tocSheet')};
+function renderToc(){
+  const d=R.tocData();
+  $('#tocList').innerHTML=d.toc.map((t,i)=>{const pct=d.cum?Math.round(d.cum[t.ch]/d.total*100)+'%':'';
+    return `<li class="${t.ch===d.cur?'cur ':''}d${Math.min(2,t.depth||0)}"><button data-toc="${i}"><span>${esc(t.label)}</span><span>${pct}</span></button></li>`}).join('');
+  $('#markList').innerHTML=d.marks.length?d.marks.map((m,i)=>`<li><button data-mark="${i}"><span>${esc(m.text||m.label||'Bookmark')}${m.text?'…':''}</span><span>${Math.round((m.f||0)*100)}%</span></button></li>`).join('')
+    :'<li><p class="note">No bookmarks yet. Tap the bookmark icon at the top of a page.</p></li>';
+  $('#tocList').onclick=e=>{const b=e.target.closest('[data-toc]');if(b){closeMenus();R.openToc(d.toc[+b.dataset.toc])}};
+  $('#markList').onclick=e=>{const b=e.target.closest('[data-mark]');if(b){closeMenus();R.openMark(d.marks[+b.dataset.mark])}};
+}
+$$('#tocSheet .tabs button').forEach(b=>b.onclick=()=>{$$('#tocSheet .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#tocList').hidden=b.dataset.tt!=='toc';$('#markList').hidden=b.dataset.tt!=='marks'});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus()}});
+
+/* ---------- opening screen: the title is written in ink ---------- */
+async function splash(){
+  const sp=$('#splash'),cv=$('#splashC');
+  const done=()=>{sp.classList.add('done')};
+  let skip=false;$('#skip').onclick=sp.onclick=()=>{skip=true};
+  if(!canInk()){await wait(250);done();return}
+  try{
+    await document.fonts.load('400 60px "Literata V"');await document.fonts.load('italic 400 20px "Literata V"');
+    const W=innerWidth,H=innerHeight,cx=W/2,cy=H*0.44;const c=themeColours();
+    const {c:srcC,g}=sourceCanvas(W,H,Math.min(2,devicePixelRatio||1));
+    const size=Math.min(64,W*0.15);
+    /* an open book drawn in two strokes, then the name, a rule, and a line beneath */
+    const bw=size*1.25,by=cy-size*1.55;
+    const page=(dir)=>sampleCurve(t=>{const x=cx+dir*bw*t;const y=by+Math.sin(t*Math.PI)*-size*0.16+t*t*size*0.08;return [x,y]},40);
+    inkPath(g,page(-1),2,0.00,0.16);inkPath(g,page(1),2,0.02,0.18);
+    inkPath(g,sampleCurve(t=>[cx-bw+ (bw*2)*t, by+size*0.34+Math.sin(t*Math.PI)*-size*0.05],60),1.4,0.14,0.30);
+    inkPath(g,[[cx,by-size*0.1],[cx,by+size*0.32]],1.6,0.16,0.22);
+    inkText(g,'Paperlight',cx,cy+size*0.32,`420 ${size}px "Literata V"`,0.24,0.68);
+    inkPath(g,sampleCurve(t=>[cx-W*0.2+W*0.4*t,cy+size*0.72+Math.sin(t*Math.PI*2)*2],80),1.3,0.70,0.86);
+    inkText(g,'a library that reads like paper',cx,cy+size*1.32,`italic 400 ${Math.round(size*0.3)}px "Literata V"`,0.80,0.98);
+    const ink=new Ink(cv,{mode:'draw',scale:1.6,write:2.4,dry:1.0,levels:isInk()?16:0,fps:isInk()?12:0});
+    ink.colours(c.ink,c.bg);ink.setup(W,H,srcC);ink.draw(1);
+    const run=ink.play();
+    await Promise.race([run,new Promise(r=>{const iv=setInterval(()=>{if(skip){clearInterval(iv);r()}},50)})]);
+    ink.stop=true;
+    /* the page turns into the library with a refresh (e-paper) or a soft fade */
+    if(isInk())await fullFlash(done);
+    else{sp.style.transition='opacity .45s';sp.style.opacity='0';await wait(450);done()}
+    ink.destroy();
+  }catch(e){console.warn(e);done()}
+}
+
+/* ---------- start ---------- */
+async function seedSample(){
+  if(await KV.get('seeded'))return;
+  try{const r=await fetch('books/gatsby1.json');const data=await r.json();const id='sample-gatsby';
+    data.title='The Great Gatsby (Chapter I)';data.author='F. Scott Fitzgerald';
+    await Files.put(id,new Blob([JSON.stringify(data)],{type:'application/json'}));
+    await Books.put({id,kind:'reflow',sample:true,title:'The Great Gatsby',author:'F. Scott Fitzgerald',cover:null,added:Date.now()-1000,opened:0,progress:{ch:0,frac:0,pct:0},marks:[]});
+    await KV.set('seeded',true)}catch(e){console.warn('sample',e)}
+}
+function registerSW(){
+  if(inSandbox||!('serviceWorker' in navigator))return;
+  navigator.serviceWorker.register('sw.js').then(()=>{}).catch(e=>console.warn('sw',e));
+}
+initLook();
+R.initReader({toggleMenu,isMenuOpen,closeMenus,showDict,closeDict,dictOpen});
+const sp=splash();
+await seedSample();
+await loadLib();
+books.forEach(async b=>{if(b.hiddenCopy){await Books.del(b.id)}});
+books=books.filter(b=>!b.hiddenCopy);renderLib();
+registerSW();
+window.__pl={S,R,openBookById,loadLib,importFile,inkIn};
+await sp;

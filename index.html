@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paperlight">
+<meta name="theme-color" content="#d8d6d1">
+<meta name="description" content="A private e-reader for iPhone with a true e-ink look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<title>Paperlight</title>
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-t="eink">
+<div id="app">
+
+  <!-- ============ LIBRARY ============ -->
+  <section id="lib" class="view" aria-label="Library">
+    <header class="libtop">
+      <h1>Library</h1>
+      <div class="acts">
+        <button class="ib" id="lSearch" type="button" aria-label="Search books"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+        <button class="ib" id="lSounds" type="button" aria-label="Reading sounds"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
+        <button class="ib" id="lAdd" type="button" aria-label="Add books"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ib" id="lSet" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
+      </div>
+    </header>
+    <div class="searchrow" id="searchRow" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"></div>
+    <div id="hero"></div>
+    <div class="filters">
+      <div class="chips" id="chips" role="tablist">
+        <button data-f="all" aria-pressed="true">All</button><button data-f="reading" aria-pressed="false">Reading</button><button data-f="unread" aria-pressed="false">New</button><button data-f="finished" aria-pressed="false">Finished</button>
+      </div>
+      <button class="sortb" id="sortB" type="button" aria-label="Sort and view"><span id="sortL">Recent</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    </div>
+    <div id="shelf" class="grid"></div>
+    <div id="empty" hidden>
+      <p class="big">Your library is empty</p>
+      <p>Add EPUB or PDF files from the Files app. They stay on this phone.</p>
+      <button class="pbtn" id="emptyAdd" type="button">Add books</button>
+    </div>
+    <p class="foot" id="libFoot"></p>
+  </section>
+
+  <!-- ============ READER ============ -->
+  <section id="read" class="view" aria-label="Reader" hidden>
+    <div id="panel">
+      <header id="hd"><span id="hl"></span><span id="hc"></span><span id="hr"></span></header>
+      <main id="view">
+        <div id="ghosts" aria-hidden="true"></div>
+        <article id="flow" class="flow" lang="en"></article>
+        <div id="pdfBox" hidden><canvas id="pdfC"></canvas></div>
+      </main>
+      <footer id="ft"><button id="fl" type="button" aria-label="Change reading progress display"></button><span id="fc"></span><span id="fr"></span><i id="bar"></i></footer>
+    </div>
+    <nav id="top" class="bar" aria-label="Reader">
+      <button class="ib" id="bLib" type="button" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ttl" id="bTitle"></div>
+      <button class="ib" id="bToc" type="button" aria-label="Contents and bookmarks"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      <button class="ib" id="bSounds" type="button" aria-label="Reading sounds"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
+      <button class="ib" id="bMark" type="button" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>
+      <button class="ib" id="bAa" type="button" aria-label="Display settings"><svg viewBox="0 0 24 24" style="stroke-width:1.5"><path d="M3.5 18L8 6l4.5 12M5.2 14h5.6M14 18l3.2-8.5L20.5 18M15 15.6h4.4"/></svg></button>
+    </nav>
+    <nav id="bot" class="bar" aria-label="Progress">
+      <div class="meta"><span id="mChap"></span><span id="mPct"></span></div>
+      <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Go to a place in the book"><output id="scrubOut"></output></div>
+    </nav>
+  </section>
+</div>
+
+<!-- e-paper layers sit over everything on the "panel" -->
+<div id="light" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+<div id="bezel" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="tint" aria-hidden="true"></div><div id="dimmer" aria-hidden="true"></div>
+
+<div id="scrim"></div>
+
+<!-- display settings -->
+<section class="sheet" id="sheet" role="dialog" aria-label="Display settings">
+  <div class="grab"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="theme" aria-selected="true">Theme</button>
+    <button role="tab" data-tab="text" aria-selected="false">Text</button>
+    <button role="tab" data-tab="layout" aria-selected="false">Layout</button>
+    <button role="tab" data-tab="screen" aria-selected="false">Screen</button>
+  </div>
+  <div class="pane on" data-pane="theme">
+    <div class="sws" id="swatches"></div>
+    <div id="inkTheme">
+      <div class="lab">Device <span id="devNote"></span></div>
+      <div class="seg" data-set="device"><button data-v="pw">Paperwhite</button><button data-v="clara">Clara BW</button><button data-v="pearl">Classic</button></div>
+      <div class="lab">Room light <span id="ambNote"></span></div>
+      <div class="seg" data-set="ambient"><button data-v="auto">Auto</button><button data-v="day">Daylight</button><button data-v="room">Lamp</button><button data-v="dim">Dim</button></div>
+    </div>
+    <p class="note" id="themeNote"></p>
+  </div>
+  <div class="pane" data-pane="text">
+    <div class="fonts seg" data-set="font"></div>
+    <div class="lab">Size <span id="fsOut"></span></div>
+    <div class="step"><button class="ib" data-step="-1" aria-label="Smaller text" style="font-size:13px">A</button><input type="range" id="fs" min="14" max="30" step="1" aria-label="Text size"><button class="ib" data-step="1" aria-label="Larger text" style="font-size:21px">A</button></div>
+    <div class="lab">Boldness <span id="fwOut"></span></div>
+    <div class="seg" data-set="bold"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+    <div class="lab">Bionic-style reading <span>bolds the start of each word</span></div>
+    <div class="seg" data-set="bionic"><button data-v="off">Off</button><button data-v="light">Light</button><button data-v="strong">Strong</button></div>
+    <div class="lab">Line spacing</div>
+    <div class="seg" data-set="lh"><button data-v="1.32">Compact</button><button data-v="1.5">Normal</button><button data-v="1.72">Airy</button></div>
+    <div class="lab">Alignment</div>
+    <div class="seg" data-set="align"><button data-v="justify">Justified</button><button data-v="left">Ragged</button></div>
+  </div>
+  <div class="pane" data-pane="layout">
+    <div class="lab">Page format</div>
+    <div class="seg" data-set="layout"><button data-v="single">Single page</button><button data-v="spread">Two pages</button><button data-v="scroll">Scroll</button></div>
+    <div class="lab">Page style</div>
+    <div class="seg" data-set="chrome"><button data-v="kindle">Kindle</button><button data-v="kobo">Kobo</button><button data-v="book">Print</button><button data-v="none">Clean</button></div>
+    <div class="lab">Margins</div>
+    <div class="seg" data-set="margin"><button data-v="16">Narrow</button><button data-v="26">Normal</button><button data-v="40">Wide</button></div>
+    <div class="lab">Look up a word by</div>
+    <div class="seg" data-set="lookup"><button data-v="tap">Tapping it</button><button data-v="hold">Press and hold</button></div>
+    <p class="note" id="layoutNote">With tapping, the outer edges turn pages and the middle looks up words. Tap the bottom-left corner of a page to cycle the progress readout.</p>
+  </div>
+  <div class="pane" data-pane="screen">
+    <div id="einkCtl">
+      <div class="lab">Front light <span id="lOut"></span></div>
+      <div class="sl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg><input type="range" id="flight" min="0" max="100" aria-label="Front light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></div>
+      <div class="lab">Warmth <span id="wOut"></span></div>
+      <div class="sl"><svg viewBox="0 0 24 24"><path d="M12 3v10M9 13.5a3 3 0 1 0 6 0"/></svg><input type="range" id="warm" min="0" max="100" aria-label="Front light warmth"><svg viewBox="0 0 24 24"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-3 2-6 5-9z"/></svg></div>
+      <div class="lab">Full page refresh</div>
+      <div class="seg" data-set="refresh"><button data-v="1">Every page</button><button data-v="6">Every 6</button><button data-v="0">Never</button></div>
+      <div class="lab">Panel effects</div>
+      <div class="seg" data-set="fx"><button data-v="full">Real</button><button data-v="soft">Subtle</button><button data-v="off">Off</button></div>
+      <p class="note">Real shows ghosting, panel grain, uneven room light, and the black flash of a full refresh. A chapter start always refreshes, like on a Kindle.</p>
+    </div>
+    <div id="litCtl">
+      <div class="lab">Screen warmth <span id="swOut"></span></div>
+      <input type="range" id="swarm" min="0" max="100" aria-label="Screen warmth" style="width:100%">
+      <div class="lab">Extra dim <span id="dOut"></span></div>
+      <input type="range" id="dim" min="0" max="80" aria-label="Extra dimming" style="width:100%">
+      <p class="note">Extra dim goes below your phone's lowest brightness, for reading in the dark.</p>
+    </div>
+  </div>
+</section>
+
+<!-- reading sounds -->
+<section class="sheet" id="soundSheet" role="dialog" aria-label="Reading sounds">
+  <div class="grab"></div>
+  <h2 class="sh">Reading sounds</h2>
+  <div id="soundList"></div>
+  <div class="lab">Binaural beat</div>
+  <div class="seg" data-snd="beat"><button data-v="focus">Focus 14 Hz</button><button data-v="calm">Calm 10 Hz</button><button data-v="deep">Deep 6 Hz</button></div>
+  <div class="lab">Sleep timer <span id="sleepOut"></span></div>
+  <div class="seg" data-snd="sleep"><button data-v="0">Off</button><button data-v="15">15 min</button><button data-v="30">30 min</button><button data-v="60">1 hour</button></div>
+  <p class="note">Sounds are made on your phone, so they work offline. Mix as many as you like. Binaural beats need headphones. iPhone may pause sounds when the screen locks.</p>
+</section>
+
+<!-- contents and bookmarks -->
+<section class="sheet tall" id="tocSheet" role="dialog" aria-label="Contents">
+  <div class="grab"></div>
+  <div class="tabs two" role="tablist"><button role="tab" data-tt="toc" aria-selected="true">Contents</button><button role="tab" data-tt="marks" aria-selected="false">Bookmarks</button></div>
+  <ol id="tocList" class="list"></ol>
+  <ol id="markList" class="list" hidden></ol>
+</section>
+
+<!-- one book's actions -->
+<section class="sheet" id="bookSheet" role="dialog" aria-label="Book options"><div class="grab"></div><div id="bookBody"></div></section>
+
+<!-- library settings -->
+<section class="sheet tall" id="libSheet" role="dialog" aria-label="Settings"><div class="grab"></div><div id="libBody"></div></section>
+
+<!-- sort and view -->
+<section class="sheet" id="sortSheet" role="dialog" aria-label="Sort and view">
+  <div class="grab"></div><h2 class="sh">Sort and view</h2>
+  <div class="lab">Sort by</div>
+  <div class="seg" data-lib="sort"><button data-v="recent">Recent</button><button data-v="title">Title</button><button data-v="author">Author</button><button data-v="progress">Progress</button></div>
+  <div class="lab">View</div>
+  <div class="seg" data-lib="view"><button data-v="grid">Covers</button><button data-v="list">List</button></div>
+</section>
+
+<!-- importing -->
+<section class="sheet" id="importSheet" role="dialog" aria-label="Adding books"><div class="grab"></div><div id="importBody"></div></section>
+
+<!-- dictionary -->
+<section id="dictPop" role="dialog" aria-label="Dictionary" hidden><div id="dictBody"></div></section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- opening screen -->
+<div id="splash" aria-label="Paperlight is opening">
+  <canvas id="splashC"></canvas>
+  <p id="splashTxt" class="sr">Paperlight</p>
+  <button id="skip" type="button">Tap to skip</button>
+</div>
+
+<input type="file" id="fileIn" accept=".epub,.pdf,application/epub+zip,application/pdf" multiple hidden>
+<input type="file" id="restoreIn" accept=".zip,application/zip" hidden>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="ink16" color-interpolation-filters="sRGB">
+  <feColorMatrix type="saturate" values="0"/>
+  <feComponentTransfer><feFuncR type="discrete" tableValues="0 .067 .133 .2 .267 .333 .4 .467 .533 .6 .667 .733 .8 .867 .933 1"/><feFuncG type="discrete" tableValues="0 .067 .133 .2 .267 .333 .4 .467 .533 .6 .667 .733 .8 .867 .933 1"/><feFuncB type="discrete" tableValues="0 .067 .133 .2 .267 .333 .4 .467 .533 .6 .667 .733 .8 .867 .933 1"/></feComponentTransfer>
+</filter></defs></svg>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
