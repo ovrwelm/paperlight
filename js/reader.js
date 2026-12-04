@@ -251,7 +251,8 @@ let st;function savePosSoon(){clearTimeout(st);st=setTimeout(savePos,400)}
 async function savePos(){
   if(!book)return;const s=stats();
   const frac=isPdf()?0:(S.layout==='scroll'?view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight):pages>perView?page/(pages-perView):0);
-  book.progress={ch,frac,page:pdfPage,pct:s.f};book.opened=Date.now();
+  let excerpt=book.progress?.excerpt||'';if(!isPdf()){try{excerpt=pageText().slice(0,180)}catch(e){}}
+  book.progress={ch,frac,page:pdfPage,pct:s.f,excerpt};book.opened=Date.now();
   if(s.f>=0.995&&!book.finished)book.finished=true;
   try{await Books.put(book)}catch(e){}
 }

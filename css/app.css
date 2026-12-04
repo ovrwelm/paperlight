@@ -3,6 +3,9 @@
    PICTURE the page and the shelf of covers; chrome appears only when asked for
    COLOUR  computed from ambient + front light + panel contrast (E Ink Carta 1300 ~20:1); backlit themes are fixed palettes
    TYPE    Literata variable (opsz + wght) for books and titles, system UI for controls, like Kindle and Kobo */
+@font-face{font-family:"Fraunces V";src:url(../fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"Fraunces V";src:url(../fonts/fraunces-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:block}
+@font-face{font-family:"Instrument V";src:url(../fonts/instrument.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}
 @font-face{font-family:"Literata V";src:url(../fonts/literata.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:block}
 @font-face{font-family:"Literata V";src:url(../fonts/literata-italic.woff2) format("woff2");font-weight:200 900;font-style:italic;font-display:block}
 :root{--bg:#d8d6d1;--ink:#2f2d2a;--mute:#5c5a56;--rule:#2f2d2a;--soft:#cfcdc8;
@@ -270,3 +273,200 @@ body:not(.ink) #toast{border-radius:20px}
 #splash.done{display:none}
 #skip{position:absolute;bottom:calc(var(--sb) + 18px);left:50%;transform:translateX(-50%);border:0;background:none;color:var(--mute);font-size:13px;padding:12px 18px;opacity:.8}
 .inkcv{position:fixed;z-index:45;pointer-events:none}
+
+/* =================== v2: depth, texture and touch =================== */
+.touchink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:47}
+/* paper fibre texture for the backlit themes (generated at start) */
+body:not(.ink):not([data-t=night]) #app{background-image:var(--paper-tex);background-size:420px 420px}
+body[data-t=night] #app{background:radial-gradient(120% 80% at 50% 0%,#0b0b0b 0%,#000 60%)}
+
+/* ---- library header: big bookplate title that condenses as you scroll ---- */
+#lib{scroll-timeline:--lib y}
+.libtop{position:sticky;top:calc(-1 * var(--st) - 6px);z-index:5;margin:0 calc(-1 * max(18px,var(--sl)));padding:calc(var(--st) + 6px) max(18px,var(--sr)) 6px max(18px,var(--sl));align-items:flex-end;min-height:96px;
+  background:linear-gradient(var(--bg) 70%,color-mix(in oklab,var(--bg) 0%,transparent));animation:hdr linear both;animation-timeline:--lib;animation-range:0 90px}
+@keyframes hdr{to{min-height:58px}}
+body.ink .libtop{background:var(--bg)}
+.libtop h1{display:flex;flex-direction:column;gap:2px;transform-origin:left bottom;animation:ttl linear both;animation-timeline:--lib;animation-range:0 90px}
+@keyframes ttl{to{transform:scale(.66)}}
+.libtop h1 .ey{font:600 11px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);animation:fadeout linear both;animation-timeline:--lib;animation-range:0 40px}
+@keyframes fadeout{to{opacity:0}}
+.libtop h1 #libName{font:440 clamp(30px,9vw,38px)/1.02 var(--serif);font-variation-settings:"opsz" 60;letter-spacing:-.01em;text-wrap:balance}
+.libtop .acts{padding-bottom:2px}
+.libtop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule);opacity:0;animation:fadein linear both;animation-timeline:--lib;animation-range:60px 90px}
+@keyframes fadein{to{opacity:.35}}
+
+/* ---- books as objects: spine, page block, contact shadow; tilt toward the finger ---- */
+.bk{position:relative;transform-style:preserve-3d;perspective:700px;--rx:0deg;--ry:0deg;--s:1}
+.bk .cv{transform:rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--s));transition:transform .55s var(--spring,ease-out),box-shadow .3s;transform-origin:50% 60%;
+  border-radius:2px 5px 5px 2px;overflow:visible}
+.bk .cv>img,.bk .cv>.tcv{border-radius:2px 5px 5px 2px;overflow:hidden}
+.bk .cv::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,rgb(0 0 0/.34) 0,rgb(255 255 255/.22) 3.2%,rgb(0 0 0/.16) 6.5%,rgb(0 0 0/0) 11%,rgb(255 255 255/.0) 80%,rgb(0 0 0/.08) 100%),
+    linear-gradient(180deg,rgb(255 255 255/.10),rgb(255 255 255/0) 35%,rgb(0 0 0/.06))}
+.bk .cv::after{content:"";position:absolute;top:3px;bottom:3px;right:-4px;width:4px;z-index:-1;border-radius:0 2px 2px 0;
+  background:repeating-linear-gradient(90deg,color-mix(in oklab,var(--bg) 88%,#fff) 0 1px,color-mix(in oklab,var(--ink) 22%,var(--bg)) 1px 1.6px);
+  box-shadow:1px 0 0 color-mix(in oklab,var(--ink) 35%,transparent)}
+.bk .shadow{position:absolute;left:6%;right:-2%;bottom:-7px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgb(0 0 0/.32),rgb(0 0 0/0));filter:blur(2px);z-index:-2;transition:transform .55s var(--spring,ease-out),opacity .3s}
+body.ink .bk .shadow{background:radial-gradient(closest-side,color-mix(in oklab,var(--ink) 45%,transparent),transparent)}
+.bk.press{--s:.965}.bk.press .shadow{transform:scale(.92);opacity:.8}
+body:not(.ink) .cv{box-shadow:0 1px 1.5px rgb(0 0 0/.22),0 10px 22px -12px rgb(0 0 0/.55)}
+body.ink .cv{box-shadow:0 0 0 1.2px var(--ink),2px 3px 0 -1px color-mix(in oklab,var(--ink) 30%,transparent)}
+.tcv{background:linear-gradient(135deg,color-mix(in oklab,var(--bg) 96%,#fff),var(--bg))}
+.tcv.dark{background:linear-gradient(135deg,color-mix(in oklab,var(--ink) 92%,#fff),var(--ink))}
+
+/* covers arrive with a soft rise (backlit themes) */
+body:not(.ink) .shelf-in .book{animation:rise .7s var(--spring,ease-out) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.96)}}
+
+/* ---- continue reading: an open book on the desk ---- */
+.hero{position:relative;overflow:hidden;grid-template-columns:104px minmax(0,1fr);gap:18px;padding:18px 16px 16px}
+.hero .bk{width:104px}
+.hero .ex{font:italic 400 14px/1.45 var(--serif);color:var(--mute);margin-top:10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hero .ex::before{content:"“"}.hero .ex::after{content:"…”"}
+body:not(.ink) .hero{background:linear-gradient(160deg,color-mix(in oklab,var(--ink) 4%,transparent),color-mix(in oklab,var(--ink) 9%,transparent));
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 18px 40px -26px rgb(0 0 0/.55)}
+body.ink .hero{box-shadow:4px 4px 0 -1.5px var(--bg),4px 4px 0 0 var(--ink)}
+.hero .go{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font:600 13.5px/1 var(--ui)}
+.hero .go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* ---- chips with a sliding ink pill ---- */
+.chips{position:relative;isolation:isolate}
+.chips .pill{position:absolute;top:0;height:34px;border-radius:17px;background:var(--ink);z-index:-1;left:var(--px,0);width:var(--pw,40px);transition:left .5s var(--spring,ease-out),width .5s var(--spring,ease-out)}
+body.ink .chips .pill{transition:none}
+.chips button[aria-pressed=true]{background:transparent!important;color:var(--bg)}
+.chips button{transition:color .25s}
+
+/* ---- every control answers a touch ---- */
+.pbtn,.sbtn,.seg button,.chips button,.ib,.sw,.tog,.hero,.sortb{transition:transform .45s var(--spring,ease-out),background-color .2s,color .2s}
+body:not(.ink) .pbtn:active,body:not(.ink) .sbtn:active,body:not(.ink) .seg button:active,body:not(.ink) .chips button:active,body:not(.ink) .ib:active,body:not(.ink) .sw:active,body:not(.ink) .sortb:active{transform:scale(.94);transition-duration:.08s}
+body:not(.ink) .hero:active{transform:scale(.985);transition-duration:.1s}
+/* e-paper has no motion: pressed controls invert, like a Kindle */
+body.ink .sbtn:active,body.ink .seg button:active,body.ink .chips button:active,body.ink .pbtn.ghost:active{background:var(--ink);color:var(--bg)}
+body.ink .ib:active{background:var(--ink);color:var(--bg)}
+
+/* ---- sheets follow the finger ---- */
+.sheet{touch-action:pan-y}
+.sheet.dragging{transition:none!important;animation:none!important}
+.sheet.settle{transition:transform .5s var(--spring,ease-out)}
+.field{width:100%;height:50px;margin:16px 0 4px;padding:0 14px;border:1.5px solid var(--rule);border-radius:8px;background:transparent;font:500 20px var(--serif);outline:none}
+body:not(.ink) .field{border:0;border-radius:16px;background:color-mix(in oklab,var(--ink) 7%,transparent)}
+
+/* ---- empty shelf drawn in ink ---- */
+#emptyArt{width:min(300px,80vw);height:170px;display:block;margin:0 auto 8px}
+#empty{padding-top:24px}
+#empty .btns{max-width:340px;margin:0 auto}
+
+/* =================== v3: type, buttons and layout for the library and menus =================== */
+:root{--disp:"Fraunces V","Literata V",Georgia,serif;--ui2:"Instrument V",-apple-system,system-ui,sans-serif;--sysui:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+/* the reading page keeps its own type */
+#panel,#hd,#ft{--ui:var(--sysui)}
+body{font-family:var(--ui2)}
+#lib,.sheet,#dictPop,.bar,#toast,#splash{--ui:var(--ui2);font-family:var(--ui2)}
+.disp{font-family:var(--disp)}
+
+/* ---- bookplate header ---- */
+.libtop{min-height:132px;align-items:flex-end}
+@keyframes hdr{to{min-height:60px}}
+.libtop h1{position:relative;padding:12px 16px 12px 0;margin:0}
+.libtop h1 .ey{font:italic 400 13px/1 var(--disp);letter-spacing:.02em;text-transform:none;color:var(--mute);font-variation-settings:"SOFT" 100,"WONK" 1;margin-bottom:6px}
+.libtop h1 .ey::before{content:"Ex libris · "}
+.libtop h1 #libName{font:520 clamp(31px,9.4vw,40px)/1 var(--disp);font-variation-settings:"opsz" 96,"SOFT" 60,"WONK" 0;letter-spacing:-.015em}
+.libtop h1::after{content:"";display:block;height:9px;margin-top:10px;width:min(210px,60vw);
+  background:linear-gradient(currentColor,currentColor) 0 50%/calc(50% - 9px) 1px no-repeat,linear-gradient(currentColor,currentColor) 100% 50%/calc(50% - 9px) 1px no-repeat,
+  conic-gradient(from 45deg,currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 50% 50%/7px 7px no-repeat;opacity:.55;animation:fadeout linear both;animation-timeline:--lib;animation-range:0 50px}
+.acts .ib{width:42px;height:42px;border-radius:50%}
+body:not(.ink) .acts .ib{background:color-mix(in oklab,var(--bg) 70%,#fff 30%);box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 0 0 .5px color-mix(in oklab,var(--ink) 16%,transparent),0 3px 8px -4px rgb(0 0 0/.35);margin-left:6px}
+body[data-t=night] .acts .ib{background:#151515;box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 0 0 .5px rgb(255 255 255/.08)}
+body.ink .acts .ib{border:1.5px solid var(--ink);margin-left:6px}
+.ib svg{stroke-width:1.6}
+
+/* ---- section headings ---- */
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:26px 2px 12px;font:italic 500 21px/1.1 var(--disp);font-variation-settings:"opsz" 36,"SOFT" 80,"WONK" 1}
+.sec #shelfCount{font:600 12px/1 var(--ui2);font-style:normal;color:var(--mute);letter-spacing:.04em}
+.hero .kick{font:italic 500 15px/1 var(--disp);color:var(--mute);font-variation-settings:"SOFT" 100,"WONK" 1;margin-bottom:8px}
+.hero .t{font:560 22px/1.1 var(--disp);font-variation-settings:"opsz" 48,"SOFT" 40}
+.hero .a{font:500 13.5px/1.2 var(--ui2)}
+.hero .ex{font-family:"Literata V",serif}
+.hero{margin-top:2px}
+.book .t{font:560 14px/1.2 var(--disp);font-variation-settings:"opsz" 18,"SOFT" 40}
+.book .a{font:500 12px/1.2 var(--ui2)}
+.tcv b{font-family:var(--disp);font-weight:560;font-variation-settings:"opsz" 30,"SOFT" 30}
+.tcv i{font-family:var(--disp)}
+
+/* ---- the shelf: covers stand on a ledge, row by row ---- */
+.grid:not(.list){gap:30px 18px;padding-bottom:6px}
+.grid:not(.list) .book .bk::before{content:"";position:absolute;left:-12px;right:-12px;bottom:-9px;height:7px;z-index:-3;border-radius:1px;
+  background:linear-gradient(color-mix(in oklab,var(--ink) 16%,var(--bg)),color-mix(in oklab,var(--ink) 30%,var(--bg)));
+  box-shadow:0 1px 0 color-mix(in oklab,var(--ink) 40%,transparent),0 6px 10px -6px rgb(0 0 0/.45)}
+body.ink .grid:not(.list) .book .bk::before{background:var(--bg);border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);box-shadow:none;height:6px}
+body[data-t=night] .grid:not(.list) .book .bk::before{background:linear-gradient(#1b1b1b,#111);box-shadow:0 1px 0 #2a2a2a}
+.grid:not(.list) .book>div:not(.bk){margin-top:16px}
+
+/* ---- letterpress buttons: pressed into card stock ---- */
+.sbtn,.seg button,.pbtn,.chips button,.sortb,.step .ib,.tog{font-family:var(--ui2);font-weight:600;letter-spacing:.005em}
+body:not(.ink) .sbtn,body:not(.ink) .seg button,body:not(.ink) .pbtn.ghost,body:not(.ink) .step .ib,body:not(.ink) .chips button{
+  background:linear-gradient(color-mix(in oklab,var(--bg) 55%,#fff 45%),color-mix(in oklab,var(--bg) 85%,#fff 15%));
+  border:0;border-radius:13px;color:var(--ink);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.85),0 0 0 .5px color-mix(in oklab,var(--ink) 20%,transparent),0 1px 0 color-mix(in oklab,var(--ink) 10%,transparent),0 4px 10px -6px rgb(0 0 0/.35)}
+body:not(.ink) .sbtn.dark,body:not(.ink) .seg button[aria-pressed=true],body:not(.ink) .pbtn:not(.ghost){
+  background:linear-gradient(color-mix(in oklab,var(--ink) 88%,#fff 12%),var(--ink));color:var(--bg);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.18),inset 0 -1px 0 rgb(0 0 0/.25),0 0 0 .5px var(--ink),0 5px 12px -6px rgb(0 0 0/.55)}
+body:not(.ink) .sbtn:active,body:not(.ink) .seg button:active,body:not(.ink) .pbtn:active,body:not(.ink) .step .ib:active{
+  box-shadow:inset 0 2px 5px rgb(0 0 0/.22),0 0 0 .5px color-mix(in oklab,var(--ink) 25%,transparent)}
+body[data-t=night] .sbtn,body[data-t=night] .seg button,body[data-t=night] .pbtn.ghost,body[data-t=night] .step .ib,body[data-t=night] .chips button{
+  background:linear-gradient(#1a1a1a,#121212);box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 0 0 .5px rgb(255 255 255/.1)}
+body[data-t=night] .sbtn.dark,body[data-t=night] .seg button[aria-pressed=true],body[data-t=night] .pbtn:not(.ghost){background:linear-gradient(#c9c4bb,#a7a29a);color:#000}
+/* e-paper: crisp ink outlines with a printed offset shadow */
+body.ink .sbtn,body.ink .seg button,body.ink .pbtn,body.ink .chips button,body.ink .step .ib{border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 -0.5px var(--ink)}
+body.ink .seg button[aria-pressed=true],body.ink .sbtn.dark{box-shadow:none;transform:translate(1px,1px)}
+.chips button{height:36px;border-radius:18px!important;padding:0 15px}
+.chips .pill{height:36px;border-radius:18px}
+body:not(.ink) .chips button[aria-pressed=true]{box-shadow:none}
+.sortb{font:600 13.5px/1 var(--ui2)}
+
+/* ---- toggles: an ink drop that slides ---- */
+.tog{border:0;background:color-mix(in oklab,var(--ink) 12%,var(--bg));box-shadow:inset 0 1px 3px rgb(0 0 0/.22)}
+.tog::after{background:var(--bg);box-shadow:0 1px 2px rgb(0 0 0/.3),0 0 0 .5px color-mix(in oklab,var(--ink) 25%,transparent);transition:transform .45s var(--spring,ease-out),background .2s}
+.tog[aria-pressed=true]{background:var(--ink)}
+.tog[aria-pressed=true]::after{background:var(--bg)}
+body.ink .tog{border:1.5px solid var(--ink);box-shadow:none;background:var(--bg)}
+body.ink .tog::after{background:var(--ink);box-shadow:none}
+
+/* ---- sheets: a card of heavier paper ---- */
+.sh{font:540 26px/1.1 var(--disp);font-variation-settings:"opsz" 72,"SOFT" 50;letter-spacing:-.01em;margin:12px 2px 8px}
+.sh::after{content:"";display:block;width:56px;height:1px;background:currentColor;opacity:.4;margin-top:12px}
+.lab{font:650 12px/1.2 var(--ui2);letter-spacing:.06em;text-transform:uppercase;color:color-mix(in oklab,var(--ink) 75%,var(--bg));margin:20px 2px 9px}
+.lab span{font:500 12px/1.2 var(--ui2);letter-spacing:0;text-transform:none}
+.tabs button{font:600 14.5px/1 var(--ui2)}
+.note{font:400 13px/1.5 var(--ui2)}
+.row{min-height:56px}.row .k{font:600 14.5px/1.25 var(--ui2)}
+body:not(.ink) .sheet{background:color-mix(in oklab,var(--bg) 72%,transparent);background-image:var(--paper-tex)}
+body:not(.ink) .sheet::before{content:"";position:sticky;display:block;top:-6px;height:0}
+body.ink .sheet{border-top:2px solid var(--ink);box-shadow:0 -4px 0 -2px var(--bg),0 -6px 0 -2px var(--ink)}
+.sw{border-radius:12px;font:600 12px/1.1 var(--ui2)}
+.sw b{font:500 23px/1 "Literata V",serif}
+body:not(.ink) .sw{border:0;box-shadow:0 0 0 .5px color-mix(in oklab,var(--ink) 25%,transparent),0 6px 14px -8px rgb(0 0 0/.45)}
+
+/* ---- reader menu bars use the same buttons ---- */
+#top .ttl{font:560 16.5px/1.1 var(--disp);font-variation-settings:"opsz" 24,"SOFT" 40}
+#bot .meta{font:500 12.5px/1.3 var(--ui2)}
+#dictPop .w b{font-family:var(--disp);font-weight:600}
+#toast{font:500 14px/1.3 var(--ui2)}
+#empty .big{font:italic 500 25px/1.2 var(--disp);font-variation-settings:"SOFT" 100,"WONK" 1}
+/* header: controls ride along the top edge, the bookplate gets the full width */
+.libtop{display:block;min-height:150px;padding-top:calc(var(--st) + 58px)}
+@keyframes hdr{to{min-height:64px;padding-top:calc(var(--st) + 10px)}}
+.libtop .acts{position:absolute;top:calc(var(--st) + 8px);right:max(12px,var(--sr));margin:0}
+.libtop h1{padding:0;transform-origin:left bottom}
+@keyframes ttl{to{transform:scale(.62) translateY(4px)}}
+.libtop h1 #libName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 40px)}
+body:not(.ink) .chips button[aria-pressed=true]{color:var(--bg);background:transparent}
+body[data-t=night] .chips button[aria-pressed=true]{color:#000}
+body[data-t=night] .chips .pill{background:#c9c4bb}
+.grid:not(.list) .book>div:not(.bk){position:relative;padding-right:24px}
+.grid:not(.list) .book .more{top:-8px;right:-12px;bottom:auto}
+.sortb.ib{width:38px;height:38px;border-radius:50%;flex:none}
+.sortb.ib svg{width:20px;height:20px}
+body:not(.ink) .sortb.ib{background:linear-gradient(color-mix(in oklab,var(--bg) 55%,#fff 45%),color-mix(in oklab,var(--bg) 85%,#fff 15%));box-shadow:inset 0 1px 0 rgb(255 255 255/.85),0 0 0 .5px color-mix(in oklab,var(--ink) 20%,transparent),0 4px 10px -6px rgb(0 0 0/.35)}
+body[data-t=night] .sortb.ib{background:#151515;box-shadow:0 0 0 .5px rgb(255 255 255/.1)}
+body.ink .sortb.ib{border:1.5px solid var(--ink)}

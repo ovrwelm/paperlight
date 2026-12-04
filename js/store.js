@@ -14,15 +14,18 @@ function tx(store,mode,fn){return db().then(d=>new Promise((res,rej)=>{
   const t=d.transaction(store,mode),s=t.objectStore(store);let out;
   Promise.resolve(fn(s)).then(v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}))}
 const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+/* Safari can refuse to store Blobs in IndexedDB in some modes, so files are stored as plain bytes */
+async function pack(b){if(!b?.cover||!(b.cover instanceof Blob))return b;return {...b,cover:{__bytes:await b.cover.arrayBuffer(),type:b.cover.type}}}
+function unpack(b){if(b?.cover?.__bytes)return {...b,cover:new Blob([b.cover.__bytes],{type:b.cover.type})};return b}
 export const Books={
-  all:()=>tx('books','readonly',s=>req(s.getAll())),
-  get:id=>tx('books','readonly',s=>req(s.get(id))),
-  put:b=>tx('books','readwrite',s=>req(s.put(b))),
+  all:()=>tx('books','readonly',s=>req(s.getAll())).then(a=>a.map(unpack)),
+  get:id=>tx('books','readonly',s=>req(s.get(id))).then(unpack),
+  put:async b=>{const p=await pack(b);return tx('books','readwrite',s=>req(s.put(p)))},
   del:id=>Promise.all([tx('books','readwrite',s=>req(s.delete(id))),tx('files','readwrite',s=>req(s.delete(id)))]),
 };
 export const Files={
-  get:id=>tx('files','readonly',s=>req(s.get(id))).then(r=>r&&r.blob),
-  put:(id,blob)=>tx('files','readwrite',s=>req(s.put({id,blob}))),
+  get:id=>tx('files','readonly',s=>req(s.get(id))).then(r=>!r?null:r.bytes?new Blob([r.bytes],{type:r.type||''}):r.blob||null),
+  put:async(id,blob)=>{const bytes=await blob.arrayBuffer();return tx('files','readwrite',s=>req(s.put({id,bytes,type:blob.type||''})))},
   del:id=>tx('files','readwrite',s=>req(s.delete(id))),
 };
 export const KV={
