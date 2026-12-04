@@ -9,7 +9,8 @@ const KEY='sb_publishable_qKjqsp5k_P6GHcRfa_d3Cg_Vb4UfPb_';
 let X; /* helpers handed over by app.js */
 export function initCommunity(ctx){X=ctx}
 
-function device(){if(!X.S.device){X.S.device=crypto.randomUUID?crypto.randomUUID():X.uid()+X.uid();X.save()}return X.S.device}
+/* this phone's id on the shelf (S.device is taken: it holds the e-reader model for the reading look) */
+function device(){if(!X.S.shelfDevice||X.S.shelfDevice.length<8){X.S.shelfDevice=crypto.randomUUID?crypto.randomUUID():X.uid()+X.uid()+X.uid();X.save()}return X.S.shelfDevice}
 async function call(action,body={},code=X.S.shelfCode){
   let r;try{r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({action,code,device:device(),...body})})}
   catch(e){throw new Error('No connection. The community shelf needs internet.')}
