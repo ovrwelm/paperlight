@@ -117,10 +117,12 @@ export function relayout(){
   requestAnimationFrame(()=>{layout();goPage(Math.round(f*Math.max(0,pages-perView)),true);updateChrome()});
 }
 let rt;function relayoutSoon(){clearTimeout(rt);rt=setTimeout(relayout,140)}
-function setX(x,anim){curX=x;flow.style.transition=anim?`transform ${anim}ms ${getComputedStyle(root).getPropertyValue('--spring')}`:'none';flow.style.transform=`translate3d(${x}px,0,0)`}
+/* page turns: one quick, smooth slide on every theme (no e-ink flash or ghosting) */
+const TURN=280;
+function setX(x,anim){curX=x;flow.style.transition=anim?`transform ${anim}ms cubic-bezier(.22,.9,.3,1)`:'none';flow.style.transform=`translate3d(${x}px,0,0)`}
 function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Math.min(maxP,p));if(S.layout==='spread')p-=p%2;page=p;
   if(S.layout==='scroll'){view.scrollTop=p/Math.max(1,pages-1)*(view.scrollHeight-view.clientHeight);return}
-  setX(-p*step,instant?0:520)}
+  setX(-p*step,instant?0:TURN)}
 
 /* ---------- e-paper page update ---------- */
 function cloneAt(x,cls){const c=flow.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
@@ -146,9 +148,8 @@ async function turnTo(np){
   const maxP=Math.max(0,pages-perView);
   if(np>maxP){if(ch<chCount-1)return chapterJump(ch+1,{});return}
   if(np<0){if(ch>0)return chapterJump(ch-1,{last:true});return}
-  if(np===page){if(!isInk())setX(-page*step,320);return}
-  if(isInk()){if(!busy&&!isFlashing())await inkTurn(np)}
-  else{page=np;setX(-np*step,520);updateChrome()}
+  if(np===page){setX(-page*step,200);return}
+  ghosts.innerHTML='';page=np;setX(-np*step,TURN);updateChrome();
   savePosSoon();
 }
 async function chapterJump(i,opts){
@@ -306,10 +307,10 @@ function bindTouch(){
     if(S.lookup==='hold'&&!isPdf()){clearTimeout(holdT);holdT=setTimeout(()=>{if(!drag&&down){held=true;tryLookup(sx,sy)}},430)}});
   tz.addEventListener('pointermove',e=>{if(!down)return;dx=e.clientX-sx;const dy=e.clientY-sy;
     if(!drag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){drag=true;clearTimeout(holdT)}
-    if(drag&&!isInk()&&!isPdf()){const maxP=Math.max(0,pages-perView);const edge=(page===0&&dx>0&&ch===0)||(page>=maxP&&dx<0&&ch===chCount-1);setX(-page*step+(edge?dx*0.3:dx),0)}});
+    if(drag&&!isPdf()){const maxP=Math.max(0,pages-perView);const edge=(page===0&&dx>0&&ch===0)||(page>=maxP&&dx<0&&ch===chCount-1);setX(-page*step+(edge?dx*0.3:dx),0)}});
   tz.addEventListener('pointerup',e=>{if(!down)return;down=false;clearTimeout(holdT);if(held)return;
     const dt=performance.now()-st0,v=dx/Math.max(1,dt);
-    if(drag){if(dx<-W*0.16||v<-0.45)next();else if(dx>W*0.16||v>0.45)prev();else if(!isInk()&&!isPdf())setX(-page*step,360);return}
+    if(drag){if(dx<-W*0.16||v<-0.45)next();else if(dx>W*0.16||v>0.45)prev();else if(!isPdf())setX(-page*step,240);return}
     if(ui.isMenuOpen()){ui.closeMenus();return}
     if(ui.dictOpen()){ui.closeDict();return}
     const link=e.target.closest?.('a[data-href]');
@@ -321,7 +322,7 @@ function bindTouch(){
       return ui.toggleMenu(true);
     }
     if(x<0.3)prev();else if(x>0.7)next();else ui.toggleMenu(true)});
-  tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(!isInk()&&!isPdf())setX(-page*step,300)});
+  tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(!isPdf())setX(-page*step,240)});
   $('#panel').addEventListener('click',e=>{if(S.layout==='scroll'&&!isPdf()&&e.target.closest('#view')){
     if(S.lookup==='tap'&&tryLookup(e.clientX,e.clientY))return;ui.toggleMenu(!ui.isMenuOpen())}});
 }

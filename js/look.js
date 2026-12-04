@@ -104,8 +104,10 @@ export const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 let flashing=false;
 export const isFlashing=()=>flashing;
 /* full refresh: invert, black, white, then the new image (about 0.4 s) */
+/* the black e-ink flash was dropped: changes now happen instantly or with a soft crossfade */
 export async function fullFlash(fn){
-  if(!isInk()||S.fx==='off'||reduced()){await fn?.();return}
+  if(document.startViewTransition&&!reduced()){await document.startViewTransition(()=>fn?.()).finished.catch(()=>{});return}
+  await fn?.();return;
   const app=document.getElementById('app'),fl=document.getElementById('flash');flashing=true;
   app.classList.add('inv');await wait(90);app.classList.remove('inv');
   fl.style.background='var(--ink)';fl.className='on mottle';await wait(110);fl.className='on';await wait(60);
@@ -114,7 +116,6 @@ export async function fullFlash(fn){
 }
 /* a view change on e-paper is instant with a short flash; on backlit themes it uses a view transition */
 export function swapView(fn){
-  if(isInk())return fullFlash(fn);
   if(document.startViewTransition&&!reduced()){return document.startViewTransition(fn).finished.catch(()=>{})}
   return Promise.resolve(fn());
 }
