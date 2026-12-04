@@ -703,3 +703,8 @@ body[data-bars=none]{--ft:18px}
    hold every fixed layer, so sheets, bars and the reader all reach the real bottom edge. */
 html.ios-pwa{height:100vh}
 html.ios-pwa body{position:fixed;top:0;left:0;width:100%;height:100vh;contain:layout}
+
+/* keep every line the same height: italic, bold and other inline runs (their own font files and metrics)
+   must not stretch a line box, or the last line of a page gets pushed onto the next one */
+.flow :is(p,li,blockquote,div,td,figcaption) :is(i,em,b,strong,cite,span,a,small,abbr,q,u,s,mark,code){line-height:1}
+.flow :is(sup,sub){line-height:0}
