@@ -589,3 +589,4 @@ html body:not(.reading) .bhead .bk{width:84px}
 html body:not(.reading) #toast{background:var(--rb);color:var(--rp);font:600 14px/1.3 var(--grot);border-radius:16px}
 html body:not(.reading) #splash{background:var(--rp)}
 @media (prefers-reduced-motion:reduce){html body:not(.reading) .shelf-in .book{animation:none}html body:not(.reading) .fbar .chips .pill{transition:none}}
+html body:not(.reading) .hero .cv,html body:not(.reading) .bhead .cv{width:100%}
