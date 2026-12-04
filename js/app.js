@@ -6,6 +6,7 @@ import * as R from './reader.js';
 import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
+import {initCommunity,openCommunity,shareBook} from './community.js';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 
@@ -243,11 +244,13 @@ function bookMenu(id){
     <button class="sbtn" data-act="finish">${b.finished?'Mark as not finished':'Mark as finished'}</button>
     ${conv?'<button class="sbtn" data-act="epub">Save as EPUB file</button><button class="sbtn" data-act="orig">Read the original PDF pages</button>':''}
     ${b.kind==='pdf'&&!b.scanned?'<button class="sbtn" data-act="convert">Convert to a resizable book</button>':''}
+    ${b.kind==='epub'?'<button class="sbtn" data-act="share">Share to the community shelf</button>':''}
     <button class="sbtn" data-act="file">Save the original file</button>
     <button class="sbtn" data-act="del">Remove from library</button></div>`;
   openSheet('bookSheet');paintCovers($('#bookBody'));
   $('#bookBody').onclick=async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
     if(a==='open'){closeSheets();openBookById(id)}
+    if(a==='share'){closeSheets();shareBook(b)}
     if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
     if(a==='del'){if(e.target.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
@@ -264,6 +267,7 @@ function download(blob,name){
 
 /* ---------- importing ---------- */
 $('#lAdd').onclick=$('#emptyAdd').onclick=()=>$('#fileIn').click();
+$('#commB').onclick=()=>openCommunity();
 $('#fileIn').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';for(const f of files)await importFile(f);loadLib()});
 function importUI(title,sub,pct){
   $('#importBody').innerHTML=`<h2 class="sh">${esc(title)}</h2><p class="note" style="margin-top:4px">${esc(sub||'')}</p>${pct!=null?`<div class="prog"><i style="width:${Math.round(pct*100)}%"></i></div>`:''}`;
@@ -278,7 +282,7 @@ async function importFile(f){
       const cover=await src.cover().catch(()=>null);src.dispose();
       await Files.put(id,f);
       await Books.put({id,kind:'epub',title:src.title||name,author:src.author||'',cover,added:Date.now(),opened:0,progress:{ch:0,frac:0,pct:0},marks:[],size:f.size});
-      closeSheets();toast(`Added “${src.title||name}”`);
+      if(!$('#commSheet').classList.contains('open'))closeSheets();toast(`Added “${src.title||name}”`);return id;
     }else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
       importUI('Adding '+name,'Opening the PDF…');
       const info=await pdfInfo(f);
@@ -317,6 +321,7 @@ async function openLibSettings(){
   const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' MB';
   $('#libBody').innerHTML=`<h2 class="sh">Settings</h2>
     <div class="row"><span class="k">Name on the library</span><button class="sbtn" data-s="name" style="min-height:40px">${S.name?esc(S.name):'Add your name'}</button></div>
+    <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
@@ -340,6 +345,7 @@ async function openLibSettings(){
     const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
     if(s==='display'){syncSheet();openSheet('sheet')}
     if(s==='name')askName();
+    if(s==='comm'){closeSheets(true);openCommunity()}
     if(s==='dict'){e.target.textContent='Saving…';await downloadAll(p=>e.target.textContent=`Saving ${Math.round(p*100)}%`);e.target.textContent='Saved';await KV.set('dictSaved',true)}
     if(s==='persist'){const ok=await persist();e.target.textContent=ok?'Protected':'Not allowed';if(!ok)toast('iPhone allows this once Paperlight is on your Home Screen.',3600)}
     if(s==='backup'){e.target.textContent='Packing…';const all=await Books.all();const blob=await makeBackup(all.filter(b=>!b.hiddenCopy),async id=>{const a=await Files.get(id);return a});
@@ -469,3 +475,5 @@ registerSW();
 window.__pl={S,R,openBookById,loadLib,importFile,inkIn};
 await sp;
 if(!S.nameAsked)setTimeout(askName,500);
+
+initCommunity({S,save,esc,toast,openSheet,closeSheets,importFile,Books,Files,coverFor,loadLib,uid,$});

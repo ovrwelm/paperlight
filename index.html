@@ -37,7 +37,7 @@
     <div class="searchrow" id="searchRow" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"></div>
     <div class="lmeta" id="lmeta"><span id="lmCount"></span><span id="lmNow"></span></div>
     <div id="hero"></div>
-    <h2 class="sec"><span>On the shelf</span><span class="secr"><span id="shelfCount"></span><button class="sortb ib" id="sortB" type="button" aria-label="Sort and view"><span id="sortL" class="sr">Recent</span><svg viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></button></span></h2>
+    <h2 class="sec"><span>On the shelf</span><span class="secr"><button class="commb" id="commB" type="button">Community shelf</button><span id="shelfCount"></span><button class="sortb ib" id="sortB" type="button" aria-label="Sort and view"><span id="sortL" class="sr">Recent</span><svg viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></button></span></h2>
     <nav class="fbar" aria-label="Filter books">
       <div class="chips" id="chips" role="tablist"><i class="pill" aria-hidden="true"></i>
         <button data-f="all" aria-pressed="true">All</button><button data-f="reading" aria-pressed="false">Reading</button><button data-f="unread" aria-pressed="false">New</button><button data-f="finished" aria-pressed="false">Done</button>
@@ -197,6 +197,7 @@
 </section>
 
 <!-- importing -->
+<section class="sheet tall" id="commSheet" role="dialog" aria-label="Community shelf"><div class="grab"></div><div id="commBody"></div></section>
 <section class="sheet" id="importSheet" role="dialog" aria-label="Adding books"><div class="grab"></div><div id="importBody"></div></section>
 
 <!-- dictionary -->
