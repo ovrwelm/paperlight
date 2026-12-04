@@ -473,7 +473,10 @@ async function seedSample(force){
 $('#emptySample').onclick=async()=>{await seedSample(true);loadLib()};
 function registerSW(){
   if(inSandbox||!('serviceWorker' in navigator))return;
-  navigator.serviceWorker.register('sw.js').then(()=>{}).catch(e=>console.warn('sw',e));
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(e=>console.warn('sw',e));
+  /* when a new version takes over, reload once so the fresh code runs right away */
+  let had=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!B.classList.contains('reading')){reloaded=true;location.reload()}had=true});
 }
 initLook();paperTex();
 R.initReader({toggleMenu,isMenuOpen,closeMenus,showDict,closeDict,dictOpen});
