@@ -18,6 +18,8 @@
 <link rel="preload" href="fonts/bodoni-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/martian.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dmmono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-t="eink">
@@ -35,6 +37,7 @@
       </div>
     </header>
     <div class="searchrow" id="searchRow" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"></div>
+    <div id="fe"></div>
     <div class="lmeta" id="lmeta"><span id="lmCount"></span><span id="lmNow"></span></div>
     <div id="hero"></div>
     <h2 class="sec"><span>On the shelf</span><span class="secr"><button class="commb" id="commB" type="button">Community shelf</button><span id="shelfCount"></span><button class="sortb ib" id="sortB" type="button" aria-label="Sort and view"><span id="sortL" class="sr">Recent</span><svg viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></button></span></h2>
