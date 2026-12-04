@@ -692,3 +692,14 @@ body[data-t=einkdark] #dictPop .wkt{mix-blend-mode:normal}
 body[data-bars=page] #hd,body[data-bars=none] #hd,body[data-bars=none] #ft{display:none}
 body[data-bars=page],body[data-bars=none]{--hd:16px}
 body[data-bars=none]{--ft:18px}
+
+/* v9 light ghosts: only the visible page is copied */
+.flow.gpage{position:absolute;inset:0;width:auto!important;height:auto;columns:auto;column-width:auto;transform:none!important;pointer-events:none}
+.gpage .gbox{position:absolute;overflow:hidden}
+.gpage .gbox>*{box-sizing:border-box}
+
+/* v10 iPhone home-screen app: iOS makes the window one status bar too short (WebKit bug 237961),
+   leaving a dead band at the bottom. 100vh is right there, so pin the page to it and let it
+   hold every fixed layer, so sheets, bars and the reader all reach the real bottom edge. */
+html.ios-pwa{height:100vh}
+html.ios-pwa body{position:fixed;top:0;left:0;width:100%;height:100vh;contain:layout}

@@ -45,12 +45,15 @@ export async function openBook(b){
 }
 export function closeBook(persist=true){
   if(persist&&book)savePos();
-  src?.dispose?.();src=null;pdf?.destroy?.();pdf=null;book=null;ghosts.innerHTML='';flow.innerHTML='';
+  src?.dispose?.();src=null;chCache.clear();pdf?.destroy?.();pdf=null;book=null;ghosts.innerHTML='';flow.innerHTML='';
 }
 export const currentBook=()=>book;
 
+const chCache=new Map();
+function chapterData(i){if(!chCache.has(i)){const p=src.chapter(i);chCache.set(i,p);p.catch(()=>chCache.delete(i))}
+  for(const k of chCache.keys())if(Math.abs(k-i)>1)chCache.delete(k);return chCache.get(i)}
 async function loadChapter(i,{frac=0,last=false,anchor=''}={}){
-  ch=i;const c=await src.chapter(i);chapHTML=c.html;
+  ch=i;const c=await chapterData(i);chapHTML=c.html;
   renderChapter();
   await document.fonts.ready;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -60,6 +63,7 @@ async function loadChapter(i,{frac=0,last=false,anchor=''}={}){
   else if(last)goPage(pages-1,true);
   else goPage(Math.round(frac*Math.max(0,pages-perView)),true);
   updateChrome();savePosSoon();
+  const src0=src;setTimeout(()=>{if(src!==src0)return;if(i+1<chCount)chapterData(i+1);if(i>0)chapterData(i-1)},900);
 }
 function renderChapter(){
   const isLast=ch===chCount-1;
@@ -127,6 +131,22 @@ function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Mat
 /* ---------- e-paper page update ---------- */
 function cloneAt(x,cls){const c=flow.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
   c.style.width=W+'px';c.style.transition='none';c.style.transform=`translate3d(${x}px,0,0)`;if(cls)c.classList.add(cls);ghosts.appendChild(c);return c}
+/* a copy of just the page on screen (not the whole chapter): each visible paragraph piece is cloned
+   into a clipped box at the same spot, shifted up by the part of it that sat on earlier pages */
+function pageSnapshot(){
+  const vr=view.getBoundingClientRect(),kids=flow.children,n=kids.length;if(!n)return null;
+  const onOrAfter=el=>{const rs=el.getClientRects();return rs.length&&rs[rs.length-1].right>vr.left+1};
+  let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(onOrAfter(kids[m]))hi=m;else lo=m+1}
+  const g=document.createElement('div');g.className='flow ghost gpage';
+  for(let i=lo;i<n&&i<lo+80;i++){const el=kids[i];if(el.id==='endmark')break;const rs=[...el.getClientRects()];if(!rs.length)continue;
+    if(rs[0].left>=vr.right-1)break;
+    let before=0;for(const r of rs){if(r.right<=vr.left+1){before+=r.height;continue}if(r.left>=vr.right-1)break;
+      const box=document.createElement('section');box.className='gbox';
+      box.style.cssText=`left:${r.left-vr.left}px;top:${r.top-vr.top}px;width:${r.width}px;height:${r.height}px`;
+      const c=el.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+      c.style.cssText+=`;width:${r.width}px;margin:0;transform:translateY(${-before}px)`;box.appendChild(c);g.appendChild(box);before+=r.height}}
+  return g.childElementCount?g:null;
+}
 async function inkTurn(np){
   const fx=S.fx,every=+S.refresh;partials++;
   const oldX=curX,newX=-np*step;
@@ -149,10 +169,12 @@ async function turnTo(np){
   if(np>maxP){if(ch<chCount-1)return chapterJump(ch+1,{});return}
   if(np<0){if(ch>0)return chapterJump(ch-1,{last:true});return}
   if(np===page){setX(-page*step,200);return}
-  const oldX=curX;page=np;setX(-np*step,TURN);updateChrome();
+  const inkFx=isInk()&&S.fx!=='off'&&!reduced();
+  const snap=inkFx?pageSnapshot():null;
+  page=np;setX(-np*step,TURN);updateChrome();
   /* e-ink ghosting: once the slide settles, a faint trace of the page you left stays behind */
-  if(isInk()&&S.fx!=='off'&&!reduced()){clearTimeout(ghostT);ghostT=setTimeout(()=>{
-    const g=cloneAt(oldX,'ghost');g.style.opacity='0';g.style.transition='opacity .25s ease-out';
+  if(inkFx){clearTimeout(ghostT);ghostT=setTimeout(()=>{
+    if(!snap)return;const g=snap;g.style.opacity='0';g.style.transition='opacity .25s ease-out';ghosts.appendChild(g);
     const gs=[...ghosts.querySelectorAll('.ghost')];while(gs.length>3)gs.shift().remove();
     const base=DEV[S.device].ghost*(S.fx==='full'?1:0.5);
     requestAnimationFrame(()=>[...ghosts.querySelectorAll('.ghost')].reverse().forEach((e,i)=>e.style.opacity=(base*(1-i*0.3)).toFixed(3)))},TURN)}
