@@ -264,12 +264,12 @@ export class TouchInk{
 /* ---------- building ink sources ---------- */
 export function sourceCanvas(w,h,scale=2){const c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);
   const g=c.getContext('2d',{willReadFrequently:true});g.scale(scale,scale);g.fillStyle='#000';g.fillRect(0,0,w,h);return {c,g,scale}}
-export function inkText(g,text,x,y,font,t0,t1,{align='center',letterSpacing=0}={}){
+export function inkText(g,text,x,y,font,t0,t1,{align='center',letterSpacing=0,alt=false}={}){
   g.save();g.font=font;g.textBaseline='alphabetic';
   const chars=[...text];const widths=chars.map(ch=>g.measureText(ch).width+letterSpacing);const W=widths.reduce((a,b)=>a+b,0);
   let cx=align==='center'?x-W/2:align==='right'?x-W:x;
   chars.forEach((ch,i)=>{const a=t0+(t1-t0)*(i/chars.length),b=t0+(t1-t0)*((i+1)/chars.length);
-    const gr=g.createLinearGradient(cx,0,cx+widths[i],0);gr.addColorStop(0,`rgb(255,${a*255|0},0)`);gr.addColorStop(1,`rgb(255,${b*255|0},0)`);
+    const gr=g.createLinearGradient(cx,0,cx+widths[i],0);gr.addColorStop(0,`rgb(255,${a*255|0},${alt?255:0})`);gr.addColorStop(1,`rgb(255,${b*255|0},${alt?255:0})`);
     g.fillStyle=gr;g.fillText(ch,cx,y);cx+=widths[i]});
   g.restore();return W;
 }
@@ -286,7 +286,7 @@ export function sampleCurve(f,n=80){return [...Array(n+1)].map((_,i)=>f(i/n))}
 /* the words and controls of a menu, redrawn as ink shapes so the flood can bloom into them */
 export function revealSource(el){
   const r=el.getBoundingClientRect(),W=Math.ceil(r.width),H=Math.ceil(Math.min(r.height,innerHeight-r.top));
-  const {c,g}=sourceCanvas(W,H,1);
+  const {c,g}=sourceCanvas(W,H,Math.min(2,devicePixelRatio||1));
   g.fillStyle='rgb(255,255,0)';g.strokeStyle='rgb(255,255,0)';
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;
   while((n=walker.nextNode())){const pe=n.parentElement;if(!pe||!n.nodeValue.trim()||pe.closest('[hidden]'))continue;
@@ -301,6 +301,6 @@ export function revealSource(el){
     const cs=getComputedStyle(e),rad=Math.min(q.height/2,parseFloat(cs.borderTopLeftRadius)||0),bw=parseFloat(cs.borderTopWidth)||0;
     const m=/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(cs.backgroundColor);const dark=m&&(m[4]===undefined||+m[4]>.5)&&(+m[1]+ +m[2]+ +m[3])<300;
     g.beginPath();g.roundRect(q.left-r.left+.75,q.top-r.top+.75,q.width-1.5,q.height-1.5,rad);
-    if(dark||e.classList.contains('cv')){g.globalAlpha=.7;g.fill();g.globalAlpha=1}else if(bw>0||e.tagName==='INPUT'){g.lineWidth=1.5;g.stroke()}}
+    if(dark||e.classList.contains('cv')){g.globalAlpha=.7;g.fill();g.globalAlpha=1}else{g.lineWidth=bw>0||e.tagName==='INPUT'?1.5:1;g.stroke()}}
   return {c,W,H,left:r.left,top:r.top};
 }

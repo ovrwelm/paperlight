@@ -5,7 +5,9 @@ import {openEpub,pdfInfo,pdfToBook,bookToEpub,makeBackup,readBackup,needPdf} fro
 import * as R from './reader.js';
 import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
-import {Ink,TouchInk,webgl2OK,sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
+import {coverFor,forgetCover} from './covers.js';
+import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
+import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const B=document.body;
@@ -18,7 +20,7 @@ try{const q=new URLSearchParams(location.search);const n=(q.get('for')||q.get('n
   if(n){S.name=n;S.nameAsked=true;save();history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const possessive=n=>/s$/i.test(n)?`${n}’`:`${n}’s`;
 const libraryName=()=>S.name?`${possessive(S.name)} Library`:'Library';
-function setTitles(){$('#libName').textContent=libraryName();$('#libEy').textContent=S.name?'Paperlight':'Paperlight';document.title=S.name?libraryName():'Paperlight';
+function setTitles(){$('#libName').style.setProperty('--n',Math.max(7,(S.name?possessive(S.name):'Your').length));$('#libName').innerHTML=`<span class="l1">${esc(S.name?possessive(S.name):'Your')}</span><span class="l2">Library</span>`;$('#libEy').textContent=S.name?'Paperlight':'Paperlight';document.title=S.name?libraryName():'Paperlight';
   const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=S.name?libraryName():'Paperlight'}
 function askName(){$('#nameIn').value=S.name||'';openSheet('nameSheet');setTimeout(()=>$('#nameIn').focus(),350)}
 $('#nameForm').addEventListener('submit',e=>{e.preventDefault();S.name=$('#nameIn').value.trim().slice(0,24);S.nameAsked=true;save();closeSheets();setTitles();
@@ -30,7 +32,9 @@ let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList
 
 /* ---------- ink: menus flood in from where you touched; every touch leaves a little ink ---------- */
 let inkOK=null,lastPt=null,touchInk=null;
-function canInk(){if(inkOK===null)inkOK=webgl2OK();return inkOK&&S.inkfx!=='off'&&!reduced()}
+function canInk(){if(inkOK===null)inkOK=!!document.createElement('canvas').getContext('2d');return inkOK&&S.inkfx!=='off'&&!reduced()}
+/* the library's two inks (the reading page keeps its own colours) */
+const risoInks=()=>{const cs=getComputedStyle(B);return {ink:cs.getPropertyValue('--rb').trim()||'#2f4a36',bg:cs.getPropertyValue('--rp').trim()||'#ebe3d2',ink2:cs.getPropertyValue('--ra').trim()||'#b8532f'}}
 const inkRuns=new Set();
 async function inkIn(el,{write=.5,dry=.45,from}={}){
   if(!canInk())return;
@@ -41,10 +45,10 @@ async function inkIn(el,{write=.5,dry=.45,from}={}){
   document.body.appendChild(cv);
   let ink;
   try{
-    const c=themeColours();
-    ink=new Ink(cv,{mode:'reveal',scale:.6,write,dry,halo:/night|einkdark/.test(S.theme)?.3:.44});
-    ink.colours(c.ink,c.bg);ink.setup(s.W,s.H,s.c);
-    const o=from||lastPt||{x:s.left+s.W/2,y:s.top};ink.setOrigin(o.x-s.left,o.y-s.top);
+    const c=B.classList.contains('reading')?themeColours():risoInks();
+    ink=new Ink(cv,{mode:'reveal',write,dry,feather:.6});
+    ink.colours(c.ink,c.bg);ink.setOrigin(0,0);
+    const o=from||lastPt||{x:s.left+s.W/2,y:s.top};ink.setOrigin(o.x-s.left,o.y-s.top);ink.setup(s.W,s.H,s.c);
     ink.draw(1);
     const job={ink,cv};inkRuns.add(job);
     await ink.play({coverFade:.28});
@@ -55,9 +59,9 @@ async function inkIn(el,{write=.5,dry=.45,from}={}){
 document.addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY};
   if(!canInk())return;
   const onPage=e.target.closest('#panel')&&!B.classList.contains('menu');if(onPage)return;
-  try{if(!touchInk){touchInk=new TouchInk();const c=themeColours();touchInk.colours(c.ink,c.bg)}touchInk.touch(e.clientX,e.clientY,e.target.closest('button,.book,.hero')?1.15:.8)}catch(err){inkOK=false}
+  try{if(!touchInk)touchInk=new TouchInk();const c=B.classList.contains('reading')?themeColours():risoInks();touchInk.colours(c.ink);touchInk.touch(e.clientX,e.clientY,e.target.closest('button,.book,.hero')?1.15:.8)}catch(err){inkOK=false}
 },true);
-document.addEventListener('themechange',()=>{if(touchInk){const c=themeColours();touchInk.colours(c.ink,c.bg)}});
+
 function stopInk(){inkRuns.forEach(j=>{j.ink.stop=true;j.cv.remove()});inkRuns.clear()}
 
 /* ---------- sheets ---------- */
@@ -157,11 +161,15 @@ const pctOf=b=>Math.round((b.progress?.pct||0)*100);
 const status=b=>b.finished?'finished':(b.progress?.pct||0)>0.004?'reading':'unread';
 function coverHTML(b,big){
   const badge=b.kind==='pdf'?'<span class="badge">PDF</span>':'';
-  let inner;
-  if(b.cover){let u=coverURLs.get(b.id);if(!u){u=URL.createObjectURL(b.cover);coverURLs.set(b.id,u)}inner=`<img src="${u}" alt="">`}
-  else{const dark=(b.title.length+(b.author||'').length)%3===0;inner=`<div class="tcv${dark?' dark':''}"><div><b>${esc(b.title)}</b><hr></div><i>${esc(b.author||'')}</i></div>`}
-  return `<div class="bk"><div class="cv">${inner}${badge}</div><i class="shadow"></i></div>`;
+  const u=coverURLs.get(b.id+'|'+(b.cover?'a':'g'));
+  return `<div class="bk"><div class="cv"><img ${u?`src="${u}" class="in"`:`data-cid="${b.id}"`} alt="">${badge}</div><i class="shadow"></i></div>`;
 }
+/* covers are printed off-screen, then dropped in */
+function paintCovers(root=document){
+  root.querySelectorAll('img[data-cid]').forEach(async img=>{const id=img.dataset.cid;img.removeAttribute('data-cid');
+    const b=books.find(x=>x.id===id);if(!b)return;const u=await coverFor(b);coverURLs.set(b.id+'|'+(b.cover?'a':'g'),u);
+    img.onload=()=>img.classList.add('in');img.src=u})}
+const ago=t=>{if(!t)return'';const d=Math.floor((Date.now()-t)/864e5);return d<1?'Opened today.':d<2?'Opened yesterday.':d<30?`Opened ${d} days ago.`:'Opened a while ago.'}
 function sorted(){
   let list=books.filter(b=>filter==='all'||status(b)===filter);
   if(query){const q=query.toLowerCase();list=list.filter(b=>(b.title+' '+(b.author||'')).toLowerCase().includes(q))}
@@ -172,20 +180,24 @@ function renderLib(){
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
   const cont=[...books].filter(b=>status(b)==='reading').sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
-  $('#hero').innerHTML=cont&&!query?`<button class="hero" data-open="${cont.id}">${coverHTML(cont,true)}<div><div class="kick">Continue reading</div><div class="t">${esc(cont.title)}</div><div class="a">${esc(cont.author||'')}</div>
-    <div class="pr"><span class="meter"><i style="width:${pctOf(cont)}%"></i></span>${pctOf(cont)}%</div>${cont.progress?.excerpt?`<div class="ex">${esc(cont.progress.excerpt)}</div>`:''}
-    <span class="go">Continue <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div></button>`:'';
+  $('#hero').innerHTML=cont&&!query?`<div class="hero" role="button" tabindex="0" data-open="${cont.id}" aria-label="Continue ${esc(cont.title)}">${coverHTML(cont,true)}<div class="hx">
+    <p class="mono">Now reading.<br>${pctOf(cont)}% read.<br>${ago(cont.opened)}</p>
+    <div class="pr"><span class="meter"><i style="width:${pctOf(cont)}%"></i></span></div>
+    <span class="go">Continue <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+    ${cont.progress?.excerpt?`<p class="ex">${esc(cont.progress.excerpt)}</p>`:''}</div>`:'';
+  $('#lmCount').textContent=books.length?`${books.length} book${books.length>1?'s':''}`:'';
+  $('#lmNow').textContent=cont?`${cont.title.replace(/^the /i,'').split(/[:;,(]/)[0].slice(0,22)} at ${pctOf(cont)}%`:'';
   const list=sorted();
   shelf.classList.toggle('shelf-in',!shelfShown);shelfShown=true;
   shelf.innerHTML=list.map((b,i)=>`<div class="book" role="button" tabindex="0" data-open="${b.id}" style="--i:${i}" aria-label="${esc(b.title)}">${coverHTML(b)}
     <div><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author||'')}</div>
-    <div class="st">${b.finished?'Finished':status(b)==='reading'?`<span class="meter"><i style="width:${pctOf(b)}%"></i></span>${pctOf(b)}%`:b.kind==='pdf'?'Original pages':'New'}</div>
+    <div class="st">${b.finished?'Done ✓':status(b)==='reading'?`<span class="meter"><i style="width:${pctOf(b)}%"></i></span>${pctOf(b)}%`:b.kind==='pdf'?'PDF':'New'}</div>
     <button class="more" data-more="${b.id}" aria-label="Options for ${esc(b.title)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div></div>`).join('');
   $('#empty').hidden=books.length>0;
   $('#libFoot').textContent=books.length?`${books.length} book${books.length>1?'s':''} · stored only on this phone`:'';
   $('#shelfCount').textContent=books.length?`${list.length} of ${books.length}`:'';$('.sec').hidden=!books.length;
   $$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
-  movePill();setTitles();
+  movePill();setTitles();paintCovers($('#lib'));
   if(!books.length)drawEmpty();
 }
 let shelfShown=false;
@@ -233,11 +245,11 @@ function bookMenu(id){
     ${b.kind==='pdf'&&!b.scanned?'<button class="sbtn" data-act="convert">Convert to a resizable book</button>':''}
     <button class="sbtn" data-act="file">Save the original file</button>
     <button class="sbtn" data-act="del">Remove from library</button></div>`;
-  openSheet('bookSheet');
+  openSheet('bookSheet');paintCovers($('#bookBody'));
   $('#bookBody').onclick=async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
     if(a==='open'){closeSheets();openBookById(id)}
     if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
-    if(a==='del'){if(e.target.dataset.sure){if(id==='sample-gatsby'){S.sampleRemoved=true;save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});coverURLs.delete(id);closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
+    if(a==='del'){if(e.target.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
     if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
     if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
@@ -320,7 +332,7 @@ async function openLibSettings(){
     <p class="note" style="margin-top:0">Books live only on this phone. A backup file holds every book, cover, bookmark and reading spot.</p>
     <div class="btns two"><button class="sbtn dark" data-s="backup">Make a backup</button><button class="sbtn" data-s="restore">Restore</button></div>
     <div class="lab">About</div>
-    <p class="note" style="margin-top:0">Paperlight · Literata typeface by TypeTogether (SIL Open Font License) · definitions from WordNet 3.1, © Princeton University · PDF reading by pdf.js · sample text: <i>The Great Gatsby</i>, Chapter I (1925, public domain in the US).</p>`;
+    <p class="note" style="margin-top:0">Paperlight · Literata typeface by TypeTogether (SIL Open Font License) · definitions from WordNet 3.1, © Princeton University · PDF reading by pdf.js · Bodoni Moda, Archivo and Martian Mono typefaces (SIL Open Font License) · sample books from Project Gutenberg: <i>The Great Gatsby</i> (1925), <i>Moby-Dick</i> (1851) and <i>Walden</i> (1854), all public domain in the US.</p>`;
   $$('#libBody [data-ls]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.ls]===b.dataset.v)));
   openSheet('libSheet');
   $('#libBody').onclick=async e=>{
@@ -363,26 +375,29 @@ async function splash(){
   let skip=false;$('#skip').onclick=sp.onclick=()=>{skip=true};
   if(!canInk()){await wait(250);done();return}
   try{
-    await document.fonts.load('420 60px "Literata V"');await document.fonts.load('italic 400 20px "Literata V"');
-    const W=innerWidth,H=innerHeight,cx=W/2,cy=H*0.44;const c=themeColours();
+    await Promise.all([document.fonts.load('800 60px "Bodoni V"'),document.fonts.load('italic 500 60px "Bodoni V"'),document.fonts.load('500 14px "Martian V"')]);
+    const W=innerWidth,H=innerHeight,cx=W/2;const c=risoInks();
     const {c:srcC,g}=sourceCanvas(W,H,Math.min(2,devicePixelRatio||1));
-    const title=S.name?libraryName():'Paperlight',sub=S.name?'a Paperlight library':'a library that reads like paper';
-    let size=Math.min(64,W*0.15);g.font=`420 ${size}px "Literata V"`;const tw=g.measureText(title).width;if(tw>W*.86)size*=W*.86/tw;
-    const bw=Math.min(64,W*.15)*1.25,by=cy-size*1.55-6;const bs=Math.min(64,W*.15);
-    const page=dir=>sampleCurve(t=>[cx+dir*bw*t,by+Math.sin(t*Math.PI)*-bs*0.16+t*t*bs*0.08],40);
-    inkPath(g,page(-1),2,0.00,0.16);inkPath(g,page(1),2,0.02,0.18);
-    inkPath(g,sampleCurve(t=>[cx-bw+(bw*2)*t,by+bs*0.34+Math.sin(t*Math.PI)*-bs*0.05],60),1.4,0.14,0.30);
-    inkPath(g,[[cx,by-bs*0.1],[cx,by+bs*0.32]],1.6,0.16,0.22);
-    inkText(g,title,cx,cy+size*0.32,`420 ${size}px "Literata V"`,0.24,0.68);
-    inkPath(g,sampleCurve(t=>[cx-W*0.2+W*0.4*t,cy+size*0.72+Math.sin(t*Math.PI*2)*2],80),1.3,0.70,0.86);
-    inkText(g,sub,cx,cy+size*0.72+Math.round(bs*0.3)+14,`italic 400 ${Math.round(bs*0.3)}px "Literata V"`,0.80,0.98);
-    const ink=new Ink(cv,{mode:'draw',scale:1.6,write:2.4,dry:1.0});
-    ink.colours(c.ink,c.bg);ink.setup(W,H,srcC);ink.draw(1);
+    const l1=S.name?possessive(S.name):'Paper',l2=S.name?'Library':'light',sub=S.name?'a Paperlight library':'a library that reads like paper';
+    const fit=(t,font,max)=>{g.font=font(100);return Math.min(max,100*(W*.84)/g.measureText(t).width)};
+    const f1=n=>`800 ${n}px "Bodoni V"`,f2=n=>`italic 500 ${n}px "Bodoni V"`;
+    const s1=fit(l1,f1,96),s2=Math.min(fit(l2,f2,96),s1*1.05);
+    const cy=H*.46,y1=cy-s1*.12,y2=y1+s2*.92;
+    /* a small open book, drawn with the nib first */
+    const bs=Math.min(54,W*.13),by=y1-s1*.95-bs*.5;
+    const page=dir=>sampleCurve(t=>[cx+dir*bs*1.2*t,by+Math.sin(t*Math.PI)*-bs*0.18+t*t*bs*0.1],40);
+    inkPath(g,page(-1),1.6,0.00,0.12);inkPath(g,page(1),1.6,0.02,0.14);
+    inkPath(g,sampleCurve(t=>[cx-bs*1.2+(bs*2.4)*t,by+bs*0.36+Math.sin(t*Math.PI)*-bs*0.06],60),1.1,0.1,0.22);
+    inkPath(g,[[cx,by-bs*0.12],[cx,by+bs*0.34]],1.3,0.12,0.17);
+    inkText(g,l1,cx,y1,f1(s1),0.2,0.56);
+    inkText(g,l2,cx,y2,f2(s2),0.5,0.82,{alt:true});
+    inkText(g,sub,cx,y2+s2*.42+18,'500 12.5px "Martian V"',0.82,0.97);
+    const ink=new Ink(cv,{mode:'draw',write:1.25,dry:.9});
+    ink.colours(c.ink,c.bg,c.ink2);ink.setup(W,H,srcC);
     const run=ink.play();
     await Promise.race([run,new Promise(r=>{const iv=setInterval(()=>{if(skip){clearInterval(iv);r()}},50)})]);
     ink.stop=true;
-    if(isInk())await fullFlash(done);
-    else{sp.style.transition='opacity .5s';sp.style.opacity='0';await wait(500);done()}
+    {sp.style.transition='opacity .5s';sp.style.opacity='0';await wait(500);done()}
     ink.destroy();
   }catch(e){console.warn(e);done()}
 }
@@ -417,18 +432,26 @@ async function drawEmpty(){
   const lx=W*.30+70;inkPath(g,[[lx,y],[lx+30,y-58],[lx+46,y-50],[lx+16,y]],1.6,.5,.66);
   inkPath(g,sampleCurve(t=>[W*.72+Math.cos(t*6.28)*10,y-10+Math.sin(t*6.28)*9],40),1.4,.68,.8);
   inkPath(g,[[W*.72,y-19],[W*.72-2,y-36],[W*.72+8,y-44]],1.2,.8,.9);
-  const c=themeColours();const ink=new Ink(cv,{mode:'draw',scale:1.4,write:1.8,dry:.8});ink.colours(c.ink,c.bg);ink.setup(W,H,src);ink.draw(1);await ink.play();
+  const c=risoInks();const ink=new Ink(cv,{mode:'draw',write:1.4,dry:.8});ink.colours(c.ink,c.bg,c.ink2);ink.setup(W,H,src);ink.draw(1);await ink.play();
 }
 
 /* ---------- start ---------- */
+const SAMPLES=[{id:'sample-gatsby',file:'gatsby',title:'The Great Gatsby',author:'F. Scott Fitzgerald',age:3000},
+  {id:'sample-moby',file:'moby',title:'Moby-Dick',author:'Herman Melville',age:2000},
+  {id:'sample-walden',file:'walden',title:'Walden',author:'Henry David Thoreau',age:1000}];
 async function seedSample(force){
-  if(!force&&(S.sampleRemoved||await Books.get('sample-gatsby').catch(()=>null)))return;
-  try{const r=await fetch('books/gatsby1.json',{cache:'no-cache'});if(!r.ok)throw new Error('download '+r.status);const data=await r.json();const id='sample-gatsby';
-    data.title='The Great Gatsby';data.author='F. Scott Fitzgerald';
-    await Files.put(id,new Blob([JSON.stringify(data)],{type:'application/json'}));
-    await Books.put({id,kind:'reflow',sample:true,title:'The Great Gatsby',author:'F. Scott Fitzgerald',cover:null,added:Date.now()-1000,opened:0,progress:{ch:0,frac:0,pct:0},marks:[]});
-    S.sampleRemoved=false;save();
-  }catch(e){console.warn('sample',e);toast('The sample book could not be added: '+(e.message||e),4200)}
+  if(S.sampleRemoved&&!S.samplesGone){S.samplesGone=['sample-gatsby'];delete S.sampleRemoved;save()}
+  if(force){S.samplesGone=[];save()}
+  for(const sm of SAMPLES){
+    if((S.samplesGone||[]).includes(sm.id))continue;
+    const old=await Books.get(sm.id).catch(()=>null);
+    /* the first Gatsby sample held chapter one only: swap in the whole book and keep the reader's place */
+    if(old){let one=false;try{const f=await Files.get(sm.id);one=f&&f.size<60000}catch(e){}if(!one)continue}
+    try{const r=await fetch(`books/${sm.file}.json`,{cache:'no-cache'});if(!r.ok)throw new Error('download '+r.status);const data=await r.json();
+      await Files.put(sm.id,new Blob([JSON.stringify(data)],{type:'application/json'}));
+      await Books.put(old?{...old,sample:true}:{id:sm.id,kind:'reflow',sample:true,title:sm.title,author:sm.author,cover:null,added:Date.now()-sm.age,opened:0,progress:{ch:0,frac:0,pct:0},marks:[]});
+    }catch(e){console.warn('sample',e);toast(`${sm.title} could not be added: `+(e.message||e),4200)}
+  }
 }
 $('#emptySample').onclick=async()=>{await seedSample(true);loadLib()};
 function registerSW(){
