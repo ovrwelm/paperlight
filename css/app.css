@@ -663,3 +663,27 @@ html body.lay-index:not(.reading) .acts .ib{border-radius:3px;background:var(--r
 .ix-filt button:last-child{border-right:1.5px solid var(--rb)}
 .ix-filt button[aria-pressed=true]{background:var(--rb);color:var(--rp)}
 body:has(.sheet.open) :is(.rg-filt,.ix-filt){display:none}
+
+/* v7 word marker + Wikipedia card */
+#selLayer{position:fixed;inset:0;z-index:30;pointer-events:none}
+#selLayer i{position:absolute;border-radius:3px;background:color-mix(in oklab,var(--ink) 19%,transparent)}
+body[data-t=night] #selLayer i,body[data-t=einkdark] #selLayer i{background:color-mix(in oklab,var(--ink) 30%,transparent)}
+#selLayer.grow i{transform-origin:left center;animation:mk .16s cubic-bezier(.23,1,.32,1) both;animation-delay:var(--d)}
+@keyframes mk{from{transform:scaleX(.2);opacity:.3}}
+@media (prefers-reduced-motion:reduce){#selLayer.grow i{animation:none}}
+#dictPop .w .lk{display:flex;gap:14px;align-items:baseline}
+#dictPop button.wk,#dictPop .wko button{font:inherit;font-size:13px;color:var(--mute);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+#dictPop .wkh{display:flex;justify-content:space-between}
+#dictPop .wkq{font:italic 15px/1.3 var(--serif);color:var(--mute)}
+#dictPop .wk1{display:flow-root}
+#dictPop .wk1 h3{margin:0;font:600 21px/1.18 var(--serif);text-wrap:balance}
+#dictPop .wkd{margin:3px 0 8px;font:italic 13.5px/1.3 var(--serif);color:var(--mute)}
+#dictPop .wkt{float:right;width:68px;height:68px;object-fit:cover;border-radius:4px;margin:2px 0 6px 12px}
+body.ink #dictPop .wkt{filter:grayscale(1) contrast(1.05);mix-blend-mode:multiply}
+body[data-t=einkdark] #dictPop .wkt{mix-blend-mode:normal}
+#dictPop .wkx{margin:0 0 7px;text-wrap:pretty}
+#dictPop .wko{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0 0;font-size:13px}
+#dictPop .wko span{color:var(--mute)}
+#dictPop .wko button{color:var(--ink)}
+#dictPop .wks{display:flex;justify-content:space-between;gap:10px;border-top:1px solid color-mix(in oklab,var(--ink) 14%,transparent);padding-top:8px}
+#dictPop .wks a{color:var(--ink);font-size:12.5px}

@@ -294,7 +294,7 @@ function caretAt(x,y){
    so instead: find the paragraph under the finger, split it into words with Intl.Segmenter,
    and measure each word's box until one contains the point. Works across bionic <b> pieces too. */
 function wordAt(x,y){
-  let el=document.elementFromPoint(x,y);if(!el||!flow.contains(el))return null;
+  const el=document.elementsFromPoint(x,y).find(n=>flow.contains(n));if(!el)return null;
   const block=el.closest('p,li,h1,h2,h3,h4,blockquote,td,figcaption,div')||el;if(!flow.contains(block))return null;
   const text=block.textContent;const seg=new Intl.Segmenter('en',{granularity:'word'});
   for(const s of seg.segment(text)){if(!s.isWordLike)continue;
@@ -311,16 +311,18 @@ function bindTouch(){
   const tz=$('#panel');
   /* scroll layout: press and hold a word for its definition */
   let sh=null,shx=0,shy=0;
-  tz.addEventListener('pointerdown',e=>{if(!(S.layout==='scroll'&&!isPdf()&&S.lookup==='hold'))return;shx=e.clientX;shy=e.clientY;clearTimeout(sh);sh=setTimeout(()=>{held=true;tryLookup(shx,shy)},430)});
-  tz.addEventListener('pointermove',e=>{if(sh&&Math.hypot(e.clientX-shx,e.clientY-shy)>8){clearTimeout(sh);sh=null}});
-  ['pointerup','pointercancel'].forEach(t=>tz.addEventListener(t,()=>{clearTimeout(sh);sh=null}));
+  tz.addEventListener('pointerdown',e=>{if(!(S.layout==='scroll'&&!isPdf()&&S.lookup==='hold'))return;shx=e.clientX;shy=e.clientY;clearTimeout(sh);sh=setTimeout(()=>{held=true;holdStart(shx,shy)},430)});
+  tz.addEventListener('pointermove',e=>{if(selecting&&S.layout==='scroll'){holdMove(e.clientX,e.clientY);return}if(sh&&Math.hypot(e.clientX-shx,e.clientY-shy)>8){clearTimeout(sh);sh=null}});
+  ['pointerup','pointercancel'].forEach(t=>tz.addEventListener(t,()=>{clearTimeout(sh);sh=null;if(selecting&&S.layout==='scroll')holdEnd()}));
+  /* while picking words, the page must not scroll under the finger */
+  document.addEventListener('touchmove',e=>{if(selecting&&e.cancelable)e.preventDefault()},{passive:false});
   tz.addEventListener('pointerdown',e=>{if(S.layout==='scroll'&&!isPdf())return;if(e.target.closest('#fl'))return;down=true;sx=e.clientX;sy=e.clientY;st0=performance.now();dx=0;drag=false;held=false;
     try{tz.setPointerCapture(e.pointerId)}catch(_){}
-    if(S.lookup==='hold'&&!isPdf()){clearTimeout(holdT);holdT=setTimeout(()=>{if(!drag&&down){held=true;tryLookup(sx,sy)}},430)}});
-  tz.addEventListener('pointermove',e=>{if(!down)return;dx=e.clientX-sx;const dy=e.clientY-sy;
+    if(S.lookup==='hold'&&!isPdf()){clearTimeout(holdT);holdT=setTimeout(()=>{if(!drag&&down){held=true;holdStart(sx,sy)}},430)}});
+  tz.addEventListener('pointermove',e=>{if(!down)return;if(selecting){holdMove(e.clientX,e.clientY);return}if(held)return;dx=e.clientX-sx;const dy=e.clientY-sy;
     if(!drag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){drag=true;clearTimeout(holdT)}
     if(drag&&!isPdf()){const maxP=Math.max(0,pages-perView);const edge=(page===0&&dx>0&&ch===0)||(page>=maxP&&dx<0&&ch===chCount-1);setX(-page*step+(edge?dx*0.3:dx),0)}});
-  tz.addEventListener('pointerup',e=>{if(!down)return;down=false;clearTimeout(holdT);if(held)return;
+  tz.addEventListener('pointerup',e=>{if(!down)return;down=false;clearTimeout(holdT);if(held){if(selecting)holdEnd();return}
     const dt=performance.now()-st0,v=dx/Math.max(1,dt);
     if(drag){if(dx<-W*0.16||v<-0.45)next();else if(dx>W*0.16||v>0.45)prev();else if(!isPdf())setX(-page*step,240);return}
     if(ui.isMenuOpen()){ui.closeMenus();return}
@@ -334,16 +336,55 @@ function bindTouch(){
       return ui.toggleMenu(true);
     }
     if(x<0.3)prev();else if(x>0.7)next();else ui.toggleMenu(true)});
-  tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(!isPdf())setX(-page*step,240)});
+  tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(selecting){holdEnd();return}if(!isPdf())setX(-page*step,240)});
   $('#panel').addEventListener('click',e=>{if(S.layout==='scroll'&&!isPdf()&&e.target.closest('#view')){
     if(held){held=false;return}
     if(S.lookup==='tap'&&tryLookup(e.clientX,e.clientY))return;ui.toggleMenu(!ui.isMenuOpen())}});
 }
 function tryLookup(x,y){
   const w=wordAt(x,y);if(!w)return false;
-  try{CSS.highlights?.set('lookup',new Highlight(w.range))}catch(e){}
-  const rect=w.range.getBoundingClientRect();
-  ui.showDict(w.word,rect,lookup(w.word));
+  paintSel(w.range);
+  ui.showDict(w.word,w.range.getBoundingClientRect(),lookup(w.word));
   return true;
 }
-export function clearHighlight(){try{CSS.highlights?.delete('lookup')}catch(e){}}
+/* press and hold: the word lights up and its definition opens.
+   keep holding and slide: the marker grows word by word, and letting go looks the phrase up on Wikipedia. */
+let selecting=false,selA=null,selB=null,selRange=null;
+function holdStart(x,y){
+  const w=wordAt(x,y);if(!w)return;
+  selecting=true;selA=selB=w;selRange=w.range;paintSel(w.range);
+  ui.showDict(w.word,w.range.getBoundingClientRect(),lookup(w.word));
+}
+function holdMove(x,y){
+  const w=wordAt(x,y-6);if(!w||sameWord(w,selB))return;
+  selB=w;selRange=spanOf(selA,selB);paintSel(selRange);
+  if(!sameWord(selA,selB))ui.closeDict(true);
+}
+function holdEnd(){
+  selecting=false;if(!selRange)return;
+  if(selA&&selB&&!sameWord(selA,selB)){
+    const text=selRange.toString().replace(/\s+/g,' ').trim();
+    ui.showWiki(text,selRange.getBoundingClientRect());
+  }
+}
+const sameWord=(a,b)=>a&&b&&a.range.compareBoundaryPoints(Range.START_TO_START,b.range)===0;
+function spanOf(a,b){
+  const r=document.createRange(),first=a.range.compareBoundaryPoints(Range.START_TO_START,b.range)<=0;
+  const s=first?a.range:b.range,e=first?b.range:a.range;
+  r.setStart(s.startContainer,s.startOffset);r.setEnd(e.endContainer,e.endOffset);return r;
+}
+/* the marker: one band per line, merged from the range's boxes, drawn on a layer above the page */
+function paintSel(range){
+  const L=document.getElementById('selLayer');if(!L)return;
+  const lines=[];
+  for(const r of range.getClientRects()){
+    if(r.width<1||r.height<1||r.right<0||r.left>innerWidth)continue;
+    const mid=(r.top+r.bottom)/2,l=lines.find(q=>Math.abs(q.mid-mid)<q.h*0.45);
+    if(l){l.left=Math.min(l.left,r.left);l.right=Math.max(l.right,r.right);l.top=Math.min(l.top,r.top);l.bottom=Math.max(l.bottom,r.bottom)}
+    else lines.push({mid,h:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+  }
+  const fresh=!L.childElementCount;
+  L.innerHTML=lines.map((q,i)=>`<i style="left:${(q.left-3).toFixed(1)}px;top:${(q.top+q.h*0.08).toFixed(1)}px;width:${(q.right-q.left+6).toFixed(1)}px;height:${(q.h*0.86).toFixed(1)}px;--d:${i*40}ms"></i>`).join('');
+  L.classList.toggle('grow',fresh);
+}
+export function clearHighlight(){selecting=false;selA=selB=selRange=null;const L=document.getElementById('selLayer');if(L)L.innerHTML='';try{CSS.highlights?.delete('lookup')}catch(e){}}

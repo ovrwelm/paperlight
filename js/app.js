@@ -1,4 +1,5 @@
 /* Paperlight: library, menus, settings, importing, backup, sounds, the opening screen. */
+import {wiki,cleanPhrase} from './wiki.js';
 import {S,save,DEF,FONTS,THEMES,DEV,AMB,isInk,ambientKey,applyTheme,initLook,themeColours,fullFlash,swapView,reduced,esc,wait} from './look.js';
 import {Books,Files,KV,uid,persist,usage} from './store.js';
 import {openEpub,pdfInfo,pdfToBook,bookToEpub,makeBackup,readBackup,needPdf} from './books.js';
@@ -79,24 +80,51 @@ const isMenuOpen=()=>B.classList.contains('menu')||!!$('.sheet.open');
 function closeMenus(){B.classList.remove('menu');closeSheets();closeDict()}
 
 /* ---------- dictionary popup ---------- */
-async function showDict(word,rect,pending){
-  const pop=$('#dictPop'),body=$('#dictBody');pop.hidden=false;B.classList.add('scrim');
+let popSeq=0,popRect=null;
+function placePop(rect){popRect=rect;
+  const pop=$('#dictPop');pop.hidden=false;B.classList.add('scrim');
   const below=rect.top<innerHeight*0.5;
   pop.style.top=below?Math.min(innerHeight*0.5,rect.bottom+12)+'px':'auto';
   pop.style.bottom=below?'auto':`calc(${innerHeight-rect.top+12}px)`;
+  pop.scrollTop=0;return ++popSeq;
+}
+async function showDict(word,rect,pending){
+  const body=$('#dictBody'),seq=placePop(rect);$('#dictPop').dataset.kind='dict';
   body.innerHTML=`<div class="w"><b>${esc(word)}</b></div><p class="pos">Looking up…</p>`;
   let r;try{r=await pending}catch(e){r=null}
-  if(pop.hidden)return;
-  if(!r){body.innerHTML=`<div class="w"><b>${esc(word)}</b></div><p class="pos">The dictionary isn’t available right now.</p>`}
+  if(seq!==popSeq||$('#dictPop').hidden)return;
+  const wbtn=`<button class="wk" data-wiki="${esc(word)}">Wikipedia</button>`;
+  if(!r){body.innerHTML=`<div class="w"><b>${esc(word)}</b>${wbtn}</div><p class="pos">The dictionary isn’t available right now.</p>`}
+  else if(!r.senses.length){return showWiki(word,rect)}
   else{
-    const head=`<div class="w"><b>${esc(r.word)}</b><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(r.word)}" target="_blank" rel="noopener">More online</a></div>`;
-    const senses=r.senses.length?r.senses.map(s=>`<p class="pos">${esc(s.pos)}</p><ol>${s.defs.map(d=>`<li>${esc(d[0])}${d[1]?` <span class="ex">“${esc(d[1])}”</span>`:''}</li>`).join('')}</ol>`).join('')
-      :`<p class="pos">No entry for this word in the offline dictionary.</p>`;
+    const head=`<div class="w"><b>${esc(r.word)}</b><span class="lk">${wbtn}<a href="https://en.wiktionary.org/wiki/${encodeURIComponent(r.word)}" target="_blank" rel="noopener">Wiktionary</a></span></div>`;
+    const senses=r.senses.map(s=>`<p class="pos">${esc(s.pos)}</p><ol>${s.defs.map(d=>`<li>${esc(d[0])}${d[1]?` <span class="ex">“${esc(d[1])}”</span>`:''}</li>`).join('')}</ol>`).join('');
     body.innerHTML=head+senses+`<p class="src">WordNet 3.1 · Princeton University · offline</p>`;
+  }
+  inkIn($('#dictPop'),{write:.35,dry:.3});
+}
+/* Wikipedia intro for a phrase (or a name the dictionary doesn't know) */
+async function showWiki(phrase,rect){
+  const body=$('#dictBody'),seq=placePop(rect),pop=$('#dictPop');pop.dataset.kind='wiki';
+  const q=cleanPhrase(phrase);
+  body.innerHTML=`<div class="wkh"><span class="wkq">“${esc(q)}”</span></div><p class="pos">Looking it up on Wikipedia…</p>`;
+  let r,err=false;try{r=await wiki(q)}catch(e){err=true}
+  if(seq!==popSeq||pop.hidden)return;
+  const others=l=>l&&l.length?`<p class="wko"><span>${r&&r.title?'Not it? Try':'Did you mean'}</span>${l.map(t=>`<button data-wiki="${esc(t)}">${esc(t)}</button>`).join('')}</p>`:'';
+  if(err)body.innerHTML=`<div class="wkh"><span class="wkq">“${esc(q)}”</span></div><p class="pos">Wikipedia needs an internet connection.</p>`;
+  else if(!r.title)body.innerHTML=`<div class="wkh"><span class="wkq">“${esc(q)}”</span></div><p class="pos">No Wikipedia article matches this.</p>${others(r.others)}`;
+  else{
+    const paras=r.extract.split(/\n+/).filter(Boolean).map(p=>`<p class="wkx">${esc(p)}</p>`).join('');
+    body.innerHTML=`<article class="wk1">${r.thumb?`<img class="wkt" src="${esc(r.thumb)}" alt="" loading="lazy">`:''}
+      <h3>${esc(r.title)}</h3>${r.desc?`<p class="wkd">${esc(r.desc)}</p>`:''}${paras}</article>
+      ${others(r.others)}
+      <p class="src wks"><span>Wikipedia · CC BY-SA</span><a href="${esc(r.url)}" target="_blank" rel="noopener">Read the full article</a></p>`;
   }
   inkIn(pop,{write:.35,dry:.3});
 }
-function closeDict(){const p=$('#dictPop');if(p.hidden)return;p.hidden=true;R.clearHighlight();if(!$('.sheet.open'))B.classList.remove('scrim')}
+$('#dictBody').addEventListener('click',e=>{const b=e.target.closest('[data-wiki]');if(!b)return;e.stopPropagation();
+  showWiki(b.dataset.wiki,popRect)});
+function closeDict(keepMark){const p=$('#dictPop');if(p.hidden)return;p.hidden=true;popSeq++;if(keepMark)return;R.clearHighlight();if(!$('.sheet.open'))B.classList.remove('scrim')}
 const dictOpen=()=>!$('#dictPop').hidden;
 
 /* ---------- display settings sheet ---------- */
@@ -479,7 +507,7 @@ function registerSW(){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!B.classList.contains('reading')){reloaded=true;location.reload()}had=true});
 }
 initLook();paperTex();
-R.initReader({toggleMenu,isMenuOpen,closeMenus,showDict,closeDict,dictOpen});
+R.initReader({toggleMenu,isMenuOpen,closeMenus,showDict,showWiki,closeDict,dictOpen});
 const sp=splash();
 await seedSample();
 await loadLib();
