@@ -1,7 +1,7 @@
 /* Paperlight read aloud, pronunciation pass: decides how each all-capitals word should be SAID before the voice sees it.
    Initialisms are spelled out letter by letter (VA, FBI, CEO), acronyms are said as words (NASA, NATO), Roman numerals become
    numbers (Wallach IX, Henry VIII), and shouting (a whole sentence in capitals) is left alone. */
-const NAMES={A:'ay',B:'bee',C:'see',D:'dee',E:'ee',F:'eff',G:'jee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'el',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'ar',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zee'};
+const NAMES={A:'eigh',B:'bee',C:'see',D:'dee',E:'ee',F:'ef',G:'jee',H:'aitch',I:'eye',J:'jay',K:'kay',L:'el',M:'em',N:'en',O:'oh',P:'pee',Q:'cue',R:'ar',S:'ess',T:'tee',U:'you',V:'vee',W:'double you',X:'ex',Y:'why',Z:'zee'};
 /* said as ordinary words */
 const WORDS=new Set('NASA NATO OPEC UNESCO UNICEF FIFA LASER RADAR SCUBA SONAR AIDS COVID NASCAR ASAP JPEG SWAT DARPA ASCII WASP YOLO LEGO IKEA ARPA AWOL BASIC FORTRAN GIF HIV? PIN SIM RAM ROM'.replace('HIV?','').split(' '));
 /* spelled out even though they have vowels or look like words */
