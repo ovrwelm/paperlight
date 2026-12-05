@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paperlight voice lab</title>
+<style>
+body{font:16px/1.4 -apple-system,system-ui,sans-serif;background:#f7ecdc;color:#4a3a2e;margin:0;padding:22px 18px 80px}
+h1{font:700 24px/1.1 Georgia,serif;margin:0 0 6px}p{margin:6px 0 14px;color:#6a5a4c}
+label{display:block;margin:14px 0 4px;font-weight:600}
+select,button{width:100%;padding:14px;border-radius:14px;border:0;font:16px -apple-system,system-ui,sans-serif;background:#f1e1cb;color:#4a3a2e}
+button{background:#b8663f;color:#fff;font-weight:600;margin-top:16px}button:disabled{opacity:.5}
+#log{font:13px/1.5 ui-monospace,Menlo,monospace;background:#fff8ec;border-radius:12px;padding:12px;white-space:pre-wrap;margin-top:14px;min-height:60px}
+audio{width:100%;margin-top:10px}
+</style></head><body>
+<h1>Voice lab</h1>
+<p>Pick a combination, tap Make and play, listen. Try a few and tell Claude which sounded best (by the numbers in the brackets).</p>
+<label>1. Voice model</label>
+<select id="m"><option value="KittenML/kitten-tts-nano-0.8">[A] Tiny, 25 MB (what you have now)</option><option value="KittenML/kitten-tts-micro-0.8">[B] Small, 40 MB</option><option value="KittenML/kitten-tts-mini-0.8">[C] Mini, 80 MB (slow to make, best sound)</option></select>
+<label>2. Polish filter</label>
+<select id="f"><option value="cur">[1] Current filter</option><option value="none">[2] No filter at all</option><option value="gentle">[3] Gentle: only rumble cut and even volume, no squashing</option></select>
+<label>3. How the speed is made</label>
+<select id="t"><option value="stretch">[x] Player stretches it (what you have now)</option><option value="model">[y] Voice model talks faster itself</option><option value="none">[z] Natural speed, nothing changed</option></select>
+<label>4. Voice</label>
+<select id="v"><option>Bella</option><option>Luna</option><option>Rosie</option><option>Kiki</option><option>Leo</option><option>Jasper</option><option>Bruno</option><option>Hugo</option></select>
+<button id="go">Make and play</button>
+<div id="log">Ready.</div><div id="aud"></div>
+<script type="module">
+const $=s=>document.querySelector(s),log=t=>{$('#log').textContent+='\n'+t};
+const TEXT='I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach. Wallach IX was far away, and the V A would not help.';
+const bq=(t,f,g,q,sr)=>{const w=2*Math.PI*f/sr,c=Math.cos(w),s=Math.sin(w),al=s/(2*q),A=Math.pow(10,g/40);let b0,b1,b2,a0,a1,a2;
+  if(t==='hp'){b0=(1+c)/2;b1=-(1+c);b2=b0;a0=1+al;a1=-2*c;a2=1-al}
+  else if(t==='lp'){b0=(1-c)/2;b1=1-c;b2=b0;a0=1+al;a1=-2*c;a2=1-al}
+  else if(t==='pk'){b0=1+al*A;b1=-2*c;b2=1-al*A;a0=1+al/A;a1=-2*c;a2=1-al/A}
+  else{const sa=2*Math.sqrt(A)*al;b0=A*((A+1)-(A-1)*c+sa);b1=2*A*((A-1)-(A+1)*c);b2=A*((A+1)-(A-1)*c-sa);a0=(A+1)+(A-1)*c+sa;a1=-2*((A-1)+(A+1)*c);a2=(A+1)+(A-1)*c-sa}   // low shelf
+  return {b0:b0/a0,b1:b1/a0,b2:b2/a0,a1:a1/a0,a2:a2/a0}};
+const run=(x,k)=>{let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=x[i],y=k.b0*v+k.b1*x1+k.b2*x2-k.a1*y1-k.a2*y2;x2=x1;x1=v;y2=y1;y1=y;x[i]=y}};
+function polish(x,sr){
+  run(x,bq('hp',90,0,.7,sr));run(x,bq('ls',220,1.5,.7,sr));run(x,bq('pk',3200,2.5,.8,sr));run(x,bq('lp',9500,0,.7,sr));
+  let e=0;for(let i=0;i<x.length;i++)e+=x[i]*x[i];const rms=Math.sqrt(e/Math.max(1,x.length)),g=Math.min(4,.07/Math.max(rms,1e-4));
+  for(let i=0;i<x.length;i++)x[i]=.92*Math.tanh(x[i]*g*1.2)/Math.tanh(1.2);
+  const fi=Math.round(sr*.008),fo=Math.round(sr*.03);
+  for(let i=0;i<fi&&i<x.length;i++)x[i]*=i/fi;
+  for(let i=0;i<fo&&i<x.length;i++)x[x.length-1-i]*=i/fo;
+  return x}
+const gentle=(x,sr)=>{run(x,bq('hp',80,0,.7,sr));let p=0;for(const v of x)p=Math.max(p,Math.abs(v));const g=p>0?.8/p:1;for(let i=0;i<x.length;i++)x[i]*=g;
+  const fi=Math.round(sr*.008),fo=Math.round(sr*.03);for(let i=0;i<fi;i++)x[i]*=i/fi;for(let i=0;i<fo;i++)x[x.length-1-i]*=i/fo;return x};
+function wav(f,sr){const n=f.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
+let lib=null;const models={};
+$('#go').onclick=async()=>{const btn=$('#go');btn.disabled=true;$('#log').textContent='Working...';$('#aud').innerHTML='';
+ try{
+  if(!lib){const ort=await import('https://esm.sh/onnxruntime-web@1.20.1');ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';lib=await import('https://esm.sh/kitten-tts-js@0.1.2?deps=onnxruntime-web@1.20.1')}
+  const id=$('#m').value;const t0=performance.now();models[id]??=await lib.KittenTTS.from_pretrained(id);log('Model ready ('+((performance.now()-t0)/1000).toFixed(1)+' s)');
+  const mode=$('#t').value,sp=mode==='model'?1.56:mode==='stretch'?1.15:1;
+  const t1=performance.now();const a=await models[id].generate(TEXT,{voice:$('#v').value,speed:sp});const took=(performance.now()-t1)/1000;
+  const sr=a.sampling_rate;let x=new Float32Array(a.data);const f=$('#f').value;
+  if(f==='cur')polish(x,sr);else if(f==='gentle')gentle(x,sr);
+  const rate=mode==='stretch'?1.56/1.15:1,len=x.length/sr/rate;
+  log('Made '+len.toFixed(1)+' s of speech in '+took.toFixed(1)+' s '+(took<len?'(fast enough)':'(TOO SLOW for live reading)'));
+  const el=document.createElement('audio');el.controls=true;el.preservesPitch=el.webkitPreservesPitch=true;el.src=URL.createObjectURL(wav(x,sr));el.defaultPlaybackRate=el.playbackRate=rate;$('#aud').appendChild(el);el.play().catch(()=>log('Tap play'));
+ }catch(e){log('FAILED: '+(e.message||e))}
+ btn.disabled=false};
+</script></body></html>
