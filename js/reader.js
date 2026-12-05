@@ -67,7 +67,9 @@ async function loadChapter(i,{frac=0,last=false,anchor=''}={}){
 }
 function renderChapter(){
   const isLast=ch===chCount-1;
-  flow.innerHTML=chapHTML+(isLast?`<p class="bookend">— End of ${esc(book.title)} —</p>`:'')+'<span class="endmark" id="endmark"></span>';
+  flow.innerHTML=chapHTML+(isLast?`<p class="bookend">— End of ${esc(book.title)} —</p>`:'');
+  /* added as a real element after parsing, so a book with a broken or unclosed tag can't swallow it */
+  const em=document.createElement('span');em.className='endmark';em.id='endmark';flow.appendChild(em);
   if(S.bionic!=='off')bionic(flow,S.bionic);
   B.dataset.bionic=S.bionic;
 }
@@ -116,7 +118,7 @@ function layout(){
   root.style.setProperty('--gap',gap+'px');root.style.setProperty('--colw',colw+'px');root.style.setProperty('--colh',H+'px');
   flow.style.width=W+'px';step=colw+gap;
   const left=flow.getBoundingClientRect().left;
-  const endX=$('#endmark').getBoundingClientRect().left-left;
+  const endX=($('#endmark')||flow.lastElementChild||flow).getBoundingClientRect().left-left;
   pages=Math.max(1,Math.floor((endX+1)/step)+1);
 }
 export function relayout(){
