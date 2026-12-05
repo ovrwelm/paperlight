@@ -12,12 +12,12 @@ button:disabled{opacity:.45}
 #log{font:13px/1.5 ui-monospace,Menlo,monospace;background:#fff8ec;border-radius:12px;padding:12px;white-space:pre-wrap;margin-top:14px;min-height:80px}
 audio{width:100%;margin-top:8px}
 </style></head><body>
-<h1>Voice speed test</h1>
+<h1>Voice speed test 2</h1>
 <p>Tap one button at a time and wait. When it finishes, screenshot the box at the bottom and send it to Claude.</p>
 <div id="env"></div>
-<button data-d="fp16" data-dev="webgpu">1. Kokoro on the graphics chip, small<small>about 163 MB download</small></button>
-<button data-d="fp32" data-dev="webgpu">2. Kokoro on the graphics chip, full<small>about 326 MB download</small></button>
-<button data-d="q8" data-dev="wasm">3. Kokoro on the processor, smallest<small>about 92 MB download (what we tried before)</small></button>
+<button data-m="KittenML/kitten-tts-nano-0.8">1. Kitten, tiny<small>about 25 MB download</small></button>
+<button data-m="KittenML/kitten-tts-micro-0.8">2. Kitten, small<small>about 40 MB download</small></button>
+<button data-m="KittenML/kitten-tts-mini-0.8">3. Kitten, mini (best sound)<small>about 80 MB download</small></button>
 <div id="log">Waiting for a tap.</div>
 <div id="aud"></div>
 <script type="module">
@@ -28,15 +28,13 @@ let lib=null;
 for(const b of document.querySelectorAll('button')){b.onclick=async()=>{
   document.querySelectorAll('button').forEach(x=>x.disabled=true);$('#log').textContent='Starting '+b.firstChild.textContent;$('#aud').innerHTML='';
   try{
-    if(b.dataset.dev==='webgpu'&&!navigator.gpu)throw new Error('This phone/browser has no graphics-chip access on this page.');
-    lib??=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
-    const t0=performance.now();let last=0;
-    const tts=await lib.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:b.dataset.d,device:b.dataset.dev,progress_callback:p=>{if(p.status==='progress'&&p.total>1e6&&performance.now()-last>1500){last=performance.now();$('#log').textContent='Downloading '+Math.round(p.loaded/p.total*100)+'%'}}});
+    if(!lib){const ort=await import('https://esm.sh/onnxruntime-web@1.20.1');ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';lib=await import('https://esm.sh/kitten-tts-js@0.1.2?deps=onnxruntime-web@1.20.1')}
+    const t0=performance.now();const tts=await lib.KittenTTS.from_pretrained(b.dataset.m);
     log('\nLoaded in '+((performance.now()-t0)/1000).toFixed(1)+' s');
     for(const [i,s] of TEXT.entries()){
       const t1=performance.now();log('Sentence '+(i+1)+'… working');
-      const a=await tts.generate(s,{voice:'af_heart',speed:1});
-      const took=(performance.now()-t1)/1000,len=a.audio.length/a.sampling_rate;
+      const a=await tts.generate(s,{voice:'Bella'});
+      const took=(performance.now()-t1)/1000,len=a.data.length/a.sampling_rate;
       log('Sentence '+(i+1)+': made '+len.toFixed(1)+' s of speech in '+took.toFixed(1)+' s'+(took<len?'  ✓ fast enough':'  ✗ too slow'));
       if(i===0){const blob=a.toBlob();const el=document.createElement('audio');el.controls=true;el.src=URL.createObjectURL(blob);$('#aud').appendChild(el)}
     }
