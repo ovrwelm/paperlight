@@ -69,9 +69,7 @@ function renderRidge(books){
   let y=0;const ridges=order.map((b,i)=>{const isNow=b===now;const amp=isNow?62:46;y+=i===0?(isNow?amp+40:amp+8):amp+20;return ridge(b,i,W,y,amp,isNow)}).join('');
   const H=y+46;
   const ax=[0,1,2,3,4].map(k=>{const x=W*k/4;return `<line x1="${x}" y1="0" x2="${x}" y2="${H-24}" class="rg-grid"/><text x="${x}" y="${H-10}" text-anchor="${k===0?'start':k===4?'end':'middle'}" class="rg-m">${k*25}%</text>`}).join('');
-  const name=X.S.name?X.possessive(X.S.name):'Your';
   el.innerHTML=`<div class="rg-head"><div class="rg-fig">FIG. 1<br>words per chapter,<br>${all.length} volume${all.length>1?'s':''}</div>
-    <h1><span>${X.esc(name)}</span><span class="o">Library</span></h1>
     <div class="rg-side">${now?`<b>${pct(now)}%</b>through <i>${X.esc(now.title)}</i>.<br>p. ${Math.min(pages(now),Math.floor((now.progress?.pct||0)*pages(now))+1)} of ${pages(now)}, ${fmt(minsLeft(now))} left.<br>Tap a ridge to open it.`:`<b>${all.length}</b>book${all.length>1?'s':''} on the chart.<br>Tap a ridge to open it.`}</div></div>
     ${list.length?`<svg class="rg-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${ax}${ridges}</svg>`:`<p class="rg-none">Nothing here. Try another filter.</p>`}
     ${filterBar('rg-filt',['<i></i>','<i class="r"></i>','<i class="n"></i>','<i class="d"></i>'])}`;
@@ -82,8 +80,7 @@ function renderIndex(books){
   const el=X.$('#alt');const all=books.filter(b=>!b.hiddenCopy),list=filtered(books),now=current(all);
   const order=now&&list.includes(now)?[now,...list.filter(b=>b!==now).sort((a,b)=>pct(b)-pct(a)||(b.opened||b.added)-(a.opened||a.added))]:list;
   const maxW=Math.max(...all.map(words)),minW=Math.min(...all.map(words));
-  const name=X.S.name?X.possessive(X.S.name):'Your';
-  el.innerHTML=`<div class="ix-mast"><b>${X.esc(name.toUpperCase())} LIBRARY</b>An index in ${all.length} entr${all.length>1?'ies':'y'}.<br>Weight = how far. Width = how long.</div>
+  el.innerHTML=`<div class="ix-mast">An index in ${all.length} entr${all.length>1?'ies':'y'}.<br>Weight = how far. Width = how long.</div>
     <div class="ix-list">${order.map((b,k)=>{const st=state(b);const wt=st==='done'?800:Math.round(160+(b.progress?.pct||0)*740);
       const wd=maxW===minW?90:Math.round(62+(words(b)-minW)/(maxW-minW)*63);
       const t=b.title.replace(/^the /i,'');
@@ -102,8 +99,34 @@ function fit(){
 }
 addEventListener('resize',()=>{if(X?.S.layout==='index')fit()});
 
+
+/* ---------------- Cozy: one big cover in the middle, neighbours leaning in ---------------- */
+function renderCozy(books){
+  const el=X.$('#alt');const all=books.filter(b=>!b.hiddenCopy),now=current(all);
+  const list=filtered(books).sort((a,b)=>(b===now)-(a===now)||(b.opened||b.added)-(a.opened||a.added));
+  el.innerHTML=list.length?`<div class="cz-rail">${list.map((b,i)=>`<div class="cz-s${i===0?' on':''}" data-open="${b.id}" data-i="${i}" role="button" tabindex="0" aria-label="${X.esc(b.title)}">${X.cover(b)}</div>`).join('')}</div>
+    <div class="cz-info" aria-live="polite"><div class="cz-t"></div><div class="cz-m"></div><div class="cz-bar"><i></i></div></div>`
+    :`<p class="cz-none">Nothing here. Try another filter.</p>`;
+  el.insertAdjacentHTML('beforeend',filterBar('cz-filt')+'<button type="button" class="cz-comm">Community shelf</button>');
+  el.querySelector('.cz-comm').onclick=()=>X.comm();
+  if(!list.length)return;
+  const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
+  const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open),st=state(b);
+    t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
+    m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'};
+  m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
+  let cur=-1,raf=0;
+  const update=()=>{raf=0;const c=rail.scrollLeft+rail.clientWidth/2;let best=0,bd=1e9;
+    slides.forEach((sl,i)=>{const mid=sl.offsetLeft+sl.offsetWidth/2,d=(mid-c)/sl.offsetWidth,a=Math.min(1,Math.abs(d));
+      sl.style.setProperty('--d',d.toFixed(3));sl.style.setProperty('--a',a.toFixed(3));if(a<bd){bd=a;best=i}});
+    if(best!==cur){cur=best;slides.forEach((sl,i)=>sl.classList.toggle('on',i===best));show(best)}};
+  rail.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+  update();
+}
+
 export function renderAlt(books){
-  if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
+  if(X.S.layout==='cozy')renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
+  if(X.S.layout==='cozy')X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
@@ -111,6 +134,7 @@ export function wireAlt(){
   el.addEventListener('pointerdown',e=>{const o=e.target.closest('[data-open]');if(!o)return;fired=false;lp=setTimeout(()=>{fired=true;X.menu(o.getAttribute('data-open'))},520)});
   ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>clearTimeout(lp)));
   el.addEventListener('click',e=>{
+    const sl=e.target.closest('.cz-s');if(sl&&!sl.classList.contains('on')&&!fired){sl.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});return}
     const f=e.target.closest('[data-af]');if(f){X.S.altFilter=f.dataset.af;X.save();return X.rerender()}
     const o=e.target.closest('[data-open]');if(o&&!fired)X.open(o.getAttribute('data-open'));
   });

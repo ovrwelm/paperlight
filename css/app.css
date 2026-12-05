@@ -213,8 +213,8 @@ body.ink .grab{display:none}
 .tabs button[aria-selected=true]{opacity:1;border-bottom-color:currentColor}
 body.ink .tabs button[aria-selected=true]{border-bottom-width:3px}
 .pane{display:none}.pane.on{display:block}
-.sws{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.sw{aspect-ratio:3/4;border-radius:10px;border:1.5px solid var(--rule);display:grid;place-items:center;align-content:center;gap:4px;padding:0;font:600 12px/1.1 var(--ui)}
+.sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sw{aspect-ratio:3/2;border-radius:10px;border:1.5px solid var(--rule);display:grid;place-items:center;align-content:center;gap:4px;padding:0;font:600 12px/1.1 var(--ui)}
 .sw b{font:500 22px/1 var(--serif)}
 .sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .step{display:flex;align-items:center;gap:8px}
@@ -271,7 +271,7 @@ body:not(.ink) #toast{border-radius:20px}
 #splash{position:fixed;inset:0;z-index:90;background:var(--bg);display:grid;place-items:center}
 #splash canvas{width:100%;height:100%;display:block}
 #splash.done{display:none}
-#skip{position:absolute;bottom:calc(var(--sb) + 18px);left:50%;transform:translateX(-50%);border:0;background:none;color:var(--mute);font-size:13px;padding:12px 18px;opacity:.8}
+#skip{position:absolute;bottom:calc(var(--sb) + 18px);left:50%;transform:translateX(-50%);border:0;background:none;color:#8a7767;font-size:13px;padding:12px 18px;opacity:.8}
 .inkcv{position:fixed;z-index:45;pointer-events:none}
 
 /* =================== v2: depth, texture and touch =================== */
@@ -587,7 +587,7 @@ html body:not(.reading) .bhead .a{font:500 11.5px/1.5 var(--mono);color:var(--mu
 html body:not(.reading) .bhead{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center}
 html body:not(.reading) .bhead .bk{width:84px}
 html body:not(.reading) #toast{background:var(--rb);color:var(--rp);font:600 14px/1.3 var(--grot);border-radius:16px}
-html body:not(.reading) #splash{background:var(--rp)}
+html body:not(.reading) #splash{background:#fae9d9}
 @media (prefers-reduced-motion:reduce){html body:not(.reading) .shelf-in .book{animation:none}html body:not(.reading) .fbar .chips .pill{transition:none}}
 html body:not(.reading) .hero .cv,html body:not(.reading) .bhead .cv{width:100%}
 
@@ -708,3 +708,92 @@ html.ios-pwa body{position:fixed;top:0;left:0;width:100%;height:100vh;contain:la
    must not stretch a line box, or the last line of a page gets pushed onto the next one */
 .flow :is(p,li,blockquote,div,td,figcaption) :is(i,em,b,strong,cite,span,a,small,abbr,q,u,s,mark,code){line-height:1}
 .flow :is(sup,sub){line-height:0}
+
+/* read aloud */
+#lbar{position:fixed;left:10px;right:10px;bottom:calc(var(--sb) + 10px);z-index:62;display:none;align-items:center;gap:2px;padding:4px 6px;background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);border-radius:12px;font-size:13px}
+#lbar.on{display:flex}body.menu #lbar{bottom:calc(var(--sb) + 96px)}body:not(.ink) #lbar{border-radius:26px}
+#lbar .ib{width:40px;height:40px}#lbar .st{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#lbar .tx{width:auto;min-width:40px;padding:0 6px;font:inherit;font-weight:600}
+
+/* ---- Cozy: a warm, light, soft library. One big cover in the middle. ---- */
+.libtop .logo{display:none}
+html body.lay-cozy:not(.reading){--cz-ink:#4a3a2e;--cz-mute:#8a7258;--cz-acc:#b8663f;--cz-track:#e8d6b8;--cz-chip:#f1e1cb;--cz-chip-on:#fbf3e6}
+html body.lay-cozy:not(.reading):is([data-t=einkdark],[data-t=night]){--cz-ink:#efe3d2;--cz-mute:#b3a089;--cz-acc:#e0906a;--cz-track:#4a3d33;--cz-chip:#3a3029;--cz-chip-on:#51443a}
+html body.lay-cozy:not(.reading) #app{background:radial-gradient(ellipse 85% 48% at 50% 46%,#fdf3df 0%,#f7ecdc 62%,#f0e1ca 100%)}
+html body.lay-cozy:not(.reading):is([data-t=einkdark],[data-t=night]) #app{background:radial-gradient(ellipse 85% 48% at 50% 46%,#33291f 0%,#241d17 70%)}
+html body.lay-cozy:not(.reading) #app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:30;opacity:.45;mix-blend-mode:multiply;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .9 -.35'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+html body.lay-cozy:not(.reading) .libtop{flex-direction:row;align-items:center;justify-content:space-between;padding-top:calc(var(--st) + 12px)}
+html body.lay-cozy:not(.reading) .libtop .logo{display:block;width:128px;height:auto;margin-left:2px}
+html body.lay-cozy:not(.reading) .libtop .acts{order:0}
+html body.lay-cozy:not(.reading) .acts .ib{border-radius:50%;background:var(--cz-chip);color:var(--cz-ink);box-shadow:0 2px 6px #b8996a33;width:42px;height:42px}
+html body.lay-cozy:not(.reading) :is(#lSounds){display:none}
+html body.lay-cozy:not(.reading) #lib{padding-left:0;padding-right:0}
+html body.lay-cozy:not(.reading) .libtop{padding-left:max(24px,var(--sl));padding-right:max(24px,var(--sr))}
+html body.lay-cozy:not(.reading) #alt{display:flex;flex-direction:column;min-height:calc(100dvh - var(--st) - var(--sb) - 90px);padding-bottom:calc(var(--sb) + 20px)}
+.cz-rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px calc(50% - min(30vw,120px)) 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-top:auto}
+.cz-rail::-webkit-scrollbar{display:none}
+.cz-s{flex:none;width:min(60vw,240px);scroll-snap-align:center;cursor:pointer;
+  transform:translateY(calc(var(--a,0) * 22px)) rotate(calc(var(--d,0) * 4deg)) scale(calc(1 - var(--a,0) * .18));opacity:calc(1 - var(--a,0) * .12);transition:filter .3s}
+.cz-s .bk{pointer-events:none}
+.cz-s .cv{border-radius:8px 14px 14px 8px;box-shadow:0 18px 26px -10px #7a5a3a77,0 3px 6px #7a5a3a33}
+.cz-s.on .bk{animation:czb 5s ease-in-out infinite}
+@keyframes czb{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.cz-s.on .bk{animation:none}}
+.cz-info{text-align:center;padding:6px 32px 0;margin-bottom:auto;min-height:84px}
+.cz-t{font:italic 500 26px/1.15 var(--disp,serif);color:var(--cz-ink);text-wrap:balance}
+.cz-m{font:500 14px/1 var(--ui2,sans-serif);color:var(--cz-mute);margin-top:9px}
+.cz-bar{width:200px;height:8px;border-radius:5px;background:var(--cz-track);margin:16px auto 0;overflow:hidden}
+.cz-bar i{display:block;height:100%;border-radius:5px;background:var(--cz-acc);transition:width .3s}
+.cz-filt{display:flex;gap:2px;justify-content:center;align-self:center;background:var(--cz-chip);border-radius:30px;padding:5px;box-shadow:0 2px 8px #b8996a33;margin-top:18px}
+.cz-filt button{border:0;background:none;padding:9px 14px;border-radius:24px;font:600 13px var(--ui2,sans-serif);color:var(--cz-mute)}
+.cz-filt button[aria-pressed=true]{background:var(--cz-chip-on);color:var(--cz-ink);box-shadow:0 1px 3px #b8996a44}
+.cz-none{text-align:center;color:var(--cz-mute);padding:60px 0}
+.cz-m.tap{cursor:pointer;display:inline-block;padding:8px 14px;margin-top:2px;border-radius:20px}
+.cz-m.tap:active{background:var(--cz-chip)}
+.cz-comm{align-self:center;border:0;background:none;margin-top:12px;padding:8px 14px;font:600 13px var(--ui2,sans-serif);color:var(--cz-mute);text-decoration:underline;text-decoration-color:var(--cz-track);text-underline-offset:4px}
+/* ---- Cozy reading theme: the same warm cream and paper grain as the library ---- */
+body[data-t=cozy] #app{background:radial-gradient(ellipse 90% 55% at 50% 45%,#fdf3df 0%,#f7ecdc 62%,#f0e1ca 100%)}
+body[data-t=cozy] #app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:30;opacity:.45;mix-blend-mode:multiply;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .9 -.35'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+/* ---- Cozy: the community shelf pop-up ---- */
+html body.lay-cozy #commSheet{--cz-grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .9 -.35'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background:var(--cz-grain),radial-gradient(ellipse 90% 60% at 50% 30%,#fdf3df 0%,#f7ecdc 65%,#f0e1ca 100%);background-blend-mode:multiply;border:0;border-radius:38px;left:12px;right:12px;bottom:calc(var(--sb) + 12px);padding-bottom:20px;box-shadow:0 24px 50px -14px #7a5a3a66,0 3px 8px #7a5a3a22;color:var(--cz-ink);padding-top:14px}
+html body.lay-cozy #commSheet .grab{background:#dcc9a8;width:44px;height:5px;border-radius:3px}
+html body.lay-cozy #commSheet .sh{font:700 30px/1.1 "Fraunces V",Georgia,serif;font-variation-settings:"SOFT" 100,"opsz" 48;letter-spacing:-.01em;color:var(--cz-ink);text-align:center;margin:10px 0 6px}
+html body.lay-cozy #commSheet .cj{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:26px 14px 18px}
+html body.lay-cozy #commSheet .cj .sh{font-size:32px;margin:0 0 4px}
+html body.lay-cozy #commSheet .field{height:58px;margin:0;border:0;border-radius:30px;background:var(--cz-chip);box-shadow:inset 0 2px 5px #b8996a33;text-align:center;font:600 20px var(--ui2,sans-serif);color:var(--cz-ink)}
+html body.lay-cozy #commSheet .sbtn{border:0;border-radius:30px;min-height:54px;background:var(--cz-chip);color:var(--cz-ink);box-shadow:0 2px 8px #b8996a33;font:700 16px var(--ui2,sans-serif)}
+html body.lay-cozy #commSheet .sbtn.dark{background:var(--cz-acc);color:#fff;box-shadow:0 10px 18px -8px #b8663faa}
+html body.lay-cozy #commSheet .crow{border-color:#e8d6b8}
+html body.lay-cozy #commSheet .ccv img{border-radius:6px 10px 10px 6px;box-shadow:0 8px 14px -6px #7a5a3a66}
+
+/* ---- Cozy: the library arrives after the opening: everything stays put and fades up in order ---- */
+@keyframes czIn{from{opacity:0}to{opacity:1}}
+@keyframes czCover{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+body.enter.lay-cozy:not(.reading) .libtop .logo{animation:czIn 1s ease-out .1s both}
+body.enter.lay-cozy:not(.reading) .acts{animation:czIn 1s ease-out .3s both}
+body.enter.lay-cozy:not(.reading) .cz-rail{animation:czCover 1.3s cubic-bezier(.3,0,.2,1) .35s both}
+body.enter.lay-cozy:not(.reading) .cz-info{animation:czIn 1s ease-out .9s both}
+body.enter.lay-cozy:not(.reading) .cz-filt{animation:czIn 1s ease-out 1.2s both}
+body.enter.lay-cozy:not(.reading) .cz-comm{animation:czIn 1s ease-out 1.4s both}
+@media (prefers-reduced-motion:reduce){body.enter .libtop .logo,body.enter .acts,body.enter .cz-rail,body.enter .cz-info,body.enter .cz-filt,body.enter .cz-comm{animation:none!important}}
+html body.lay-cozy #commSheet .sh::after,html body.lay-cozy #commSheet .sh::before{display:none}
+html body.lay-cozy #commSheet .cj .sh{font-size:27px;white-space:nowrap}
+html body.lay-cozy #commSheet .sh{text-decoration:none;border:0;background-image:none;box-shadow:none}
+/* the join window is the logo's sage green */
+html body.lay-cozy #commSheet:has(.cj){background:var(--cz-grain),radial-gradient(ellipse 90% 60% at 50% 25%,#8fb09f 0%,#7fa08f 70%,#759a88 100%);background-blend-mode:multiply;color:#24302a}
+html body.lay-cozy #commSheet:has(.cj) .grab{background:#5f7f6e}
+html body.lay-cozy #commSheet .cj{padding-top:18px}
+html body.lay-cozy #commSheet .cj .sh{color:#24302a;font-size:25px;margin:0}
+html body.lay-cozy #commSheet .cj2{margin:-8px 0 6px;text-align:center;font:italic 500 19px/1.2 "Fraunces V",Georgia,serif;color:#2f3d35}
+html body.lay-cozy #commSheet:has(.cj) .field{background:#ffffff4d;box-shadow:inset 0 2px 5px #3a5a4a44;color:#24302a}
+html body.lay-cozy #commSheet .cj .sh{font-size:22px;white-space:normal;text-wrap:balance}
+@keyframes czSheet{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+html body.lay-cozy #commSheet.open{animation:czSheet .45s cubic-bezier(.2,.8,.2,1) both}
+/* reading: menus and sheets show instantly, no pop or ink */
+body.reading.menu .bar,body.reading .sheet.open,body.reading #dictPop{animation:none!important}
+html body.lay-cozy #commSheet.open{animation:czSlide .55s cubic-bezier(.2,.85,.25,1) both}
+@keyframes czSlide{from{transform:translateY(calc(100% + 40px))}to{transform:none}}
