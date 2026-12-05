@@ -77,9 +77,19 @@ export async function openEpub(blob){
     if(sizes[i]>BIG){try{
       const d=parseXml(await txt(spine[i].href)),c=holder(bodyOf(d)),kids=[...c.childNodes];
       const lens=kids.map(n=>(n.textContent||'').length),tot=lens.reduce((a,b)=>a+b,0);
-      if(tot>PART*1.5){cuts=[0];let acc=0;
-        kids.forEach((n,k)=>{const head=n.nodeType===1&&/^h[1-4]$/i.test(n.localName);
-          if(k&&((head&&acc>=MINCUT)||acc>=PART*1.5)){cuts.push(k);acc=0}acc+=lens[k]});
+      if(tot>PART*1.5){
+        /* 1. the book's own contents list: cut exactly where its chapters start (top level only, if there are enough of those) */
+        const own=toc.filter(t=>t.ch===i&&t.anchor),top=own.filter(t=>!t.depth),use=top.length>=3?top:own;
+        const at=new Set();
+        for(const t of use){const el=c.ownerDocument.getElementById(t.anchor)||[...c.ownerDocument.getElementsByTagName('*')].find(e=>e.getAttribute('name')===t.anchor||e.getAttribute('id')===t.anchor);
+          let n=el;while(n&&n.parentNode!==c)n=n.parentNode;const k=n?kids.indexOf(n):-1;if(k>0)at.add(k)}
+        const base=at.size>=2?[0,...[...at].sort((x,y)=>x-y)]:[0];
+        /* 2. inside a stretch that is still huge (or when the book has no usable contents list): headings, then plain size */
+        cuts=[];const sum=(f,t)=>lens.slice(f,t).reduce((x,y)=>x+y,0);
+        base.forEach((f,bi)=>{const t=bi+1<base.length?base[bi+1]:kids.length;cuts.push(f);
+          if(base.length>1&&sum(f,t)<PART*4)return;
+          let acc=0;for(let k=f;k<t;k++){const head=kids[k].nodeType===1&&/^h[1-4]$/i.test(kids[k].localName);
+            if(k>f&&((head&&acc>=MINCUT)||acc>=PART*1.5)){cuts.push(k);acc=0}acc+=lens[k]}});
         cuts.push(kids.length);
         cuts.slice(0,-1).forEach((from,pi)=>{const vi=items.length;items.push({s:spine[i],from,to:cuts[pi+1],size:Math.max(1,Math.round(sizes[i]*lens.slice(from,cuts[pi+1]).reduce((a,b)=>a+b,0)/tot))});
           for(let k=from;k<cuts[pi+1];k++){const n=kids[k];if(n.nodeType!==1)continue;for(const e of [n,...n.querySelectorAll('[id],a[name]')]){const id=e.getAttribute('id')||e.getAttribute('name');if(id)anchors.set(i+'#'+id,vi)}}});
