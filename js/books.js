@@ -6,6 +6,7 @@ export const needZip=()=>loadScript('vendor/jszip.min.js').then(()=>window.JSZip
 export async function needPdf(){await loadScript('vendor/pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';return L}
 
 const resolve=(base,href)=>{try{const u=new URL(href,'https://x/'+base);return decodeURIComponent(u.pathname.slice(1))}catch(e){return href}};
+const resolveH=(b,h)=>resolve(b,h)+(h.includes('#')?'#'+h.split('#')[1]:'');   /* keeps the #section part, for contents entries and links */
 const dir=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
 const parseXml=s=>{let d=new DOMParser().parseFromString(s,'application/xhtml+xml');if(d.querySelector('parsererror'))d=new DOMParser().parseFromString(s,'text/html');return d};
 const byLocal=(el,name)=>[...el.getElementsByTagName('*')].filter(e=>e.localName===name);
@@ -60,19 +61,47 @@ export async function openEpub(blob){
   const hrefToIdx=h=>{const [p,a]=h.split('#');const i=spine.findIndex(s=>s.href===p);return i<0?null:{ch:i,anchor:a||''}};
   try{
     if(navItem){const nd=parseXml(await txt(navItem.href));const nav=byLocal(nd,'nav').find(n=>/toc/.test(n.getAttribute('epub:type')||n.getAttributeNS('http://www.idpf.org/2007/ops','type')||''))||byLocal(nd,'nav')[0];
-      for(const a of nav?byLocal(nav,'a'):[]){const t=hrefToIdx(resolve(dir(navItem.href),a.getAttribute('href')||''));if(t)toc.push({label:a.textContent.trim().replace(/\s+/g,' '),...t,depth:byLocalDepth(a,nav)})}}
+      for(const a of nav?byLocal(nav,'a'):[]){const t=hrefToIdx(resolveH(dir(navItem.href),a.getAttribute('href')||''));if(t)toc.push({label:a.textContent.trim().replace(/\s+/g,' '),...t,depth:byLocalDepth(a,nav)})}}
     if(!toc.length){const ncxId=spineEl?.getAttribute('toc');const ncx=ncxId?man[ncxId]:Object.values(man).find(m=>/ncx/.test(m.type));
       if(ncx){const nd=parseXml(await txt(ncx.href));for(const np of byLocal(nd,'navPoint')){const lab=byLocal(np,'text')[0]?.textContent.trim();const src=byLocal(np,'content')[0]?.getAttribute('src');
-        const t=src&&hrefToIdx(resolve(dir(ncx.href),src));if(t&&lab)toc.push({label:lab,...t,depth:depthOf(np,'navPoint')})}}}
+        const t=src&&hrefToIdx(resolveH(dir(ncx.href),src));if(t&&lab)toc.push({label:lab,...t,depth:depthOf(np,'navPoint')})}}}
   }catch(e){console.warn('toc',e)}
+  /* A book whose whole text sits in one or two giant files would read as a single endless chapter. Such files are cut into
+     "virtual" parts of roughly 20 to 40 pages, at headings where possible: the book keeps one spine, but each part loads on its own. */
+  const BIG=150000,PART=60000,MINCUT=15000;
+  const bodyOf=d=>d.body||byLocal(d,'body')[0]||d.documentElement;
+  const holder=body=>{let c=body;while(true){const el=[...c.childNodes].filter(n=>n.nodeType===1||(n.nodeType===3&&n.nodeValue.trim()));if(el.length===1&&el[0].nodeType===1&&/^(div|section|article|main)$/i.test(el[0].localName))c=el[0];else return c}};
+  const items=[];const anchors=new Map();let vToc=null;
+  for(let i=0;i<spine.length;i++){
+    let cuts=null;
+    if(sizes[i]>BIG){try{
+      const d=parseXml(await txt(spine[i].href)),c=holder(bodyOf(d)),kids=[...c.childNodes];
+      const lens=kids.map(n=>(n.textContent||'').length),tot=lens.reduce((a,b)=>a+b,0);
+      if(tot>PART*1.5){cuts=[0];let acc=0;
+        kids.forEach((n,k)=>{const head=n.nodeType===1&&/^h[1-4]$/i.test(n.localName);
+          if(k&&((head&&acc>=MINCUT)||acc>=PART*1.5)){cuts.push(k);acc=0}acc+=lens[k]});
+        cuts.push(kids.length);
+        cuts.slice(0,-1).forEach((from,pi)=>{const vi=items.length;items.push({s:spine[i],from,to:cuts[pi+1],size:Math.max(1,Math.round(sizes[i]*lens.slice(from,cuts[pi+1]).reduce((a,b)=>a+b,0)/tot))});
+          for(let k=from;k<cuts[pi+1];k++){const n=kids[k];if(n.nodeType!==1)continue;for(const e of [n,...n.querySelectorAll('[id],a[name]')]){const id=e.getAttribute('id')||e.getAttribute('name');if(id)anchors.set(i+'#'+id,vi)}}});
+      }}catch(e){console.warn('split',e);cuts=null}}
+    if(!cuts)items.push({s:spine[i],from:-1,size:sizes[i],orig:i});
+    items.filter(x=>x.s===spine[i]).forEach(x=>x.orig=i);
+  }
+  const first=new Map();items.forEach((x,vi)=>{if(!first.has(x.orig))first.set(x.orig,vi)});
+  const toVirtual=t=>{const vi=anchors.get(t.ch+'#'+t.anchor);return {ch:vi??first.get(t.ch)??t.ch,anchor:t.anchor}};
+  if(items.length!==spine.length){toc=toc.map(t=>({...t,...toVirtual(t)}))}
+  const vsizes=items.map(x=>x.size);
   const urls=new Map();
   const img=async p=>{if(urls.has(p))return urls.get(p);const f=zip.file(p);if(!f)return '';const u=URL.createObjectURL(await f.async('blob'));urls.set(p,u);return u};
   return {
-    title:meta('title')||'Untitled',author:meta('creator'),count:spine.length,sizes,toc,
+    title:meta('title')||'Untitled',author:meta('creator'),count:items.length,sizes:vsizes,toc,
     async cover(){if(!coverHref||!zip.file(coverHref))return null;return shrink(await zip.file(coverHref).async('blob'))},
-    async chapter(i){const s=spine[i];const d=parseXml(await txt(s.href));const body=d.body||byLocal(d,'body')[0]||d.documentElement;
+    async chapter(i){const it=items[i],s=it.s;const d=parseXml(await txt(s.href));let body=bodyOf(d);
+      if(it.from>=0)body={childNodes:[...holder(body).childNodes].slice(it.from,it.to)};
       return {html:await sanitize(body,{prefix:`c${i}-`,base:dir(s.href),img}),title:toc.find(t=>t.ch===i)?.label||''}},
-    resolveHref(fromCh,h){if(/^[a-z]+:/i.test(h))return null;if(h.startsWith('#'))return {ch:fromCh,anchor:h.slice(1)};return hrefToIdx(resolve(dir(spine[fromCh].href),h))},
+    resolveHref(fromCh,h){if(/^[a-z]+:/i.test(h))return null;const cur=items[fromCh];
+      const t=h.startsWith('#')?{ch:cur.orig,anchor:h.slice(1)}:hrefToIdx(resolveH(dir(cur.s.href),h));if(!t)return null;
+      return items.length!==spine.length?toVirtual(t):t},
     dispose(){urls.forEach(u=>URL.revokeObjectURL(u))}
   };
 }
