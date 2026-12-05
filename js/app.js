@@ -4,13 +4,15 @@ import {S,save,DEF,FONTS,THEMES,DEV,AMB,isInk,ambientKey,applyTheme,initLook,the
 import {Books,Files,KV,uid,persist,usage} from './store.js';
 import {openEpub,pdfInfo,pdfToBook,bookToEpub,makeBackup,readBackup,needPdf} from './books.js';
 import * as R from './reader.js';
+import {toggleListen,stopListen} from './listen.js';
 import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
-import {initCommunity,openCommunity,shareBook} from './community.js';
-import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js';
+import {initCommunity,openCommunity,shareBook} from './community.js?v=52';
+import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=52';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
+import {openingMap} from './opening.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const B=document.body;
@@ -18,17 +20,7 @@ const inSandbox=(()=>{try{return window.self!==window.top}catch(e){return true}}
 let books=[],filter='all',query='';
 S.inkfx=S.inkfx??'on';S.snd=S.snd||{};S.beat=S.beat||'calm';
 
-/* ---------- the reader's name, set on the app like a bookplate ---------- */
-try{const q=new URLSearchParams(location.search);const n=(q.get('for')||q.get('name')||'').trim().slice(0,24);
-  if(n){S.name=n;S.nameAsked=true;save();history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-const possessive=n=>/s$/i.test(n)?`${n}’`:`${n}’s`;
-const libraryName=()=>S.name?`${possessive(S.name)} Library`:'Library';
-function setTitles(){$('#libName').style.setProperty('--n',Math.max(7,(S.name?possessive(S.name):'Your').length));$('#libName').innerHTML=`<span class="l1">${esc(S.name?possessive(S.name):'Your')}</span><span class="l2">Library</span>`;$('#libEy').textContent=S.name?'Paperlight':'Paperlight';document.title=S.name?libraryName():'Paperlight';
-  const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=S.name?libraryName():'Paperlight'}
-function askName(){$('#nameIn').value=S.name||'';openSheet('nameSheet');setTimeout(()=>$('#nameIn').focus(),350)}
-$('#nameForm').addEventListener('submit',e=>{e.preventDefault();S.name=$('#nameIn').value.trim().slice(0,24);S.nameAsked=true;save();closeSheets();setTitles();
-  inkIn($('.libtop'),{write:.55,dry:.5});if(S.name)toast(`Welcome to ${libraryName()}`)});
-$('#nameSkip').onclick=()=>{S.nameAsked=true;save();closeSheets()};
+function setTitles(){document.title='Paperlight'}
 
 /* ---------- toast ---------- */
 let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
@@ -40,7 +32,7 @@ function canInk(){if(inkOK===null)inkOK=!!document.createElement('canvas').getCo
 const risoInks=()=>{const cs=getComputedStyle(B);return {ink:cs.getPropertyValue('--rb').trim()||'#2f4a36',bg:cs.getPropertyValue('--rp').trim()||'#ebe3d2',ink2:cs.getPropertyValue('--ra').trim()||'#b8532f'}}
 const inkRuns=new Set();
 async function inkIn(el,{write=.5,dry=.45,from}={}){
-  if(!canInk())return;
+  if(!canInk()||B.classList.contains('reading'))return; /* reader menus appear at once */
   await new Promise(r=>requestAnimationFrame(r));
   const s=revealSource(el);if(s.W<4||s.H<4)return;
   const cv=document.createElement('canvas');cv.className='inkcv';
@@ -60,7 +52,7 @@ async function inkIn(el,{write=.5,dry=.45,from}={}){
   ink?.destroy();cv.remove();
 }
 document.addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY};
-  if(!canInk())return;
+  if(!canInk()||B.classList.contains('reading'))return;
   const onPage=e.target.closest('#panel')&&!B.classList.contains('menu');if(onPage)return;
   try{if(!touchInk)touchInk=new TouchInk();const c=B.classList.contains('reading')?themeColours():risoInks();touchInk.colours(c.ink);touchInk.touch(e.clientX,e.clientY,e.target.closest('button,.book,.hero')?1.15:.8)}catch(err){inkOK=false}
 },true);
@@ -68,7 +60,7 @@ document.addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY};
 function stopInk(){inkRuns.forEach(j=>{j.ink.stop=true;j.cv.remove()});inkRuns.clear()}
 
 /* ---------- sheets ---------- */
-function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;inkIn(el);return el}
+function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;if(!(id==='commSheet'&&B.classList.contains('lay-cozy')))inkIn(el);return el}
 function closeSheets(keepScrim){stopInk();$$('.sheet.open').forEach(s=>s.classList.remove('open'));if(!keepScrim)B.classList.remove('scrim')}
 $('#scrim').addEventListener('click',()=>{closeSheets();closeDict()});
 function toggleMenu(on){
@@ -148,17 +140,13 @@ function syncSheet(){
 document.addEventListener('themechange',()=>{if($('#sheet').classList.contains('open'))syncSheet();emptyDrawn=false});
 function restyle(){applyTheme();R.applyType();R.relayout();syncSheet();save();renderLib()}
 function setTheme(t,origin){
-  const was=isInk(),to=t==='eink'||t==='einkdark';
-  const apply=()=>{S.theme=t;restyle()};
-  if(was||to)fullFlash(apply);
-  else if(document.startViewTransition&&origin&&!reduced()){const r=origin.getBoundingClientRect();
-    document.documentElement.style.setProperty('--vx',r.left+r.width/2+'px');document.documentElement.style.setProperty('--vy',r.top+r.height/2+'px');document.startViewTransition(apply)}
-  else apply();
+    const apply=()=>{S.theme=t;restyle()};
+  apply(); /* settings react at once, no refresh flash or crossfade */
 }
 $('#swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setTheme(b.dataset.theme,b)});
 $$('#sheet .seg[data-set]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.set;let v=b.dataset.v;
   if(k==='bold')v=+v;
-  if(k==='device'){S.device=v;S.chrome=DEV[v].chrome;return fullFlash(restyle)}
+  if(k==='device'){S.device=v;S.chrome=DEV[v].chrome;return restyle()}
   S[k]=v;restyle()}));
 $('#fs').addEventListener('input',e=>{S.size=+e.target.value;$('#fsOut').textContent=S.size+' px';R.applyType();clearTimeout(window.__fsT);window.__fsT=setTimeout(()=>{R.relayout();save()},160)});
 $$('[data-step]').forEach(b=>b.onclick=()=>{S.size=Math.max(14,Math.min(30,S.size+ +b.dataset.step));restyle()});
@@ -207,10 +195,11 @@ function sorted(){
   return list.sort(by);
 }
 let altReady=false;
-function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,possessive,Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
+function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,cover:coverHTML,paint:paintCovers,comm:()=>openCommunity(),Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
-  if(!['riso','ridge','index'].includes(S.layout))S.layout='riso';
-  const alt=S.layout!=='riso';B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
+  if(!S.cozyDone){S.cozyDone=1;S.layout='cozy';save()}
+  if(!['cozy','riso','ridge','index'].includes(S.layout))S.layout='cozy';
+  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',S.layout==='cozy');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
   if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
@@ -271,7 +260,8 @@ async function openBookById(id){
   try{await R.openBook(b)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
 }
 async function backToLib(){closeMenus();R.closeBook();await swapView(async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()})}
-$('#bLib').onclick=backToLib;
+$('#bLib').onclick=()=>{stopListen();backToLib()};
+$('#bListen').onclick=()=>{B.classList.remove('menu');toggleListen(toast)};
 
 function bookMenu(id){
   const b=books.find(x=>x.id===id);if(!b)return;
@@ -357,11 +347,10 @@ async function openLibSettings(){
   const sw=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' MB';
   $('#libBody').innerHTML=`<h2 class="sh">Settings</h2>
-    <div class="row"><span class="k">Name on the library</span><button class="sbtn" data-s="name" style="min-height:40px">${S.name?esc(S.name):'Add your name'}</button></div>
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="layout"><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
+    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>
@@ -383,7 +372,6 @@ async function openLibSettings(){
     const seg=e.target.closest('[data-ls] button');if(seg){S[seg.parentElement.dataset.ls]=seg.dataset.v;save();openLibSettings();if(seg.parentElement.dataset.ls==='layout')renderLib();return}
     const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
     if(s==='display'){syncSheet();openSheet('sheet')}
-    if(s==='name')askName();
     if(s==='comm'){closeSheets(true);openCommunity()}
     if(s==='dict'){e.target.textContent='Saving…';await downloadAll(p=>e.target.textContent=`Saving ${Math.round(p*100)}%`);e.target.textContent='Saved';await KV.set('dictSaved',true)}
     if(s==='persist'){const ok=await persist();e.target.textContent=ok?'Protected':'Not allowed';if(!ok)toast('iPhone allows this once Paperlight is on your Home Screen.',3600)}
@@ -413,37 +401,18 @@ function renderToc(){
 $$('#tocSheet .tabs button').forEach(b=>b.onclick=()=>{$$('#tocSheet .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#tocList').hidden=b.dataset.tt!=='toc';$('#markList').hidden=b.dataset.tt!=='marks'});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus()}});
 
-/* ---------- opening screen: the library's name is written in ink ---------- */
+/* ---------- opening screen: the Phonebook drawing is inked onto the paper ---------- */
 async function splash(){
   const sp=$('#splash'),cv=$('#splashC');
-  const done=()=>{sp.classList.add('done')};
+  const enter=()=>{B.classList.add('enter');setTimeout(()=>B.classList.remove('enter'),2400)};
+  const done=()=>{enter();sp.classList.add('done')};
   let skip=false;$('#skip').onclick=sp.onclick=()=>{skip=true};
   if(!canInk()){await wait(250);done();return}
   try{
-    await Promise.all([document.fonts.load('800 60px "Bodoni V"'),document.fonts.load('italic 500 60px "Bodoni V"'),document.fonts.load('500 14px "Martian V"')]);
-    const W=innerWidth,H=innerHeight,cx=W/2;const c=risoInks();
-    const {c:srcC,g}=sourceCanvas(W,H,Math.min(2,devicePixelRatio||1));
-    const l1=S.name?possessive(S.name):'Paper',l2=S.name?'Library':'light',sub=S.name?'a Paperlight library':'a library that reads like paper';
-    const fit=(t,font,max)=>{g.font=font(100);return Math.min(max,100*(W*.84)/g.measureText(t).width)};
-    const f1=n=>`800 ${n}px "Bodoni V"`,f2=n=>`italic 500 ${n}px "Bodoni V"`;
-    const s1=fit(l1,f1,96),s2=Math.min(fit(l2,f2,96),s1*1.05);
-    const cy=H*.46,y1=cy-s1*.12,y2=y1+s2*.92;
-    /* a small open book, drawn with the nib first */
-    const bs=Math.min(54,W*.13),by=y1-s1*.95-bs*.5;
-    const page=dir=>sampleCurve(t=>[cx+dir*bs*1.2*t,by+Math.sin(t*Math.PI)*-bs*0.18+t*t*bs*0.1],40);
-    inkPath(g,page(-1),1.6,0.00,0.12);inkPath(g,page(1),1.6,0.02,0.14);
-    inkPath(g,sampleCurve(t=>[cx-bs*1.2+(bs*2.4)*t,by+bs*0.36+Math.sin(t*Math.PI)*-bs*0.06],60),1.1,0.1,0.22);
-    inkPath(g,[[cx,by-bs*0.12],[cx,by+bs*0.34]],1.3,0.12,0.17);
-    inkText(g,l1,cx,y1,f1(s1),0.2,0.56);
-    inkText(g,l2,cx,y2,f2(s2),0.5,0.82,{alt:true});
-    inkText(g,sub,cx,y2+s2*.42+18,'500 12.5px "Martian V"',0.82,0.97);
-    const ink=new Ink(cv,{mode:'draw',write:1.25,dry:.9});
-    ink.colours(c.ink,c.bg,c.ink2);ink.setup(W,H,srcC);
-    const run=ink.play();
-    await Promise.race([run,new Promise(r=>{const iv=setInterval(()=>{if(skip){clearInterval(iv);r()}},50)})]);
-    ink.stop=true;
-    {sp.style.transition='opacity .5s';sp.style.opacity='0';await wait(500);done()}
-    ink.destroy();
+    const op=openingMap(cv,{W:innerWidth,H:innerHeight});
+    let iv;await Promise.race([op.done,new Promise(r=>{iv=setInterval(()=>{if(skip)r()},50)})]);clearInterval(iv);
+    op.stop();
+    {enter();sp.style.transition='opacity .7s';sp.style.opacity='0';await wait(700);sp.classList.add('done')}
   }catch(e){console.warn(e);done()}
 }
 
@@ -516,7 +485,6 @@ books=books.filter(b=>!b.hiddenCopy);renderLib();
 registerSW();
 window.__pl={S,R,openBookById,loadLib,importFile,inkIn};
 await sp;
-if(!S.nameAsked)setTimeout(askName,500);
 
 /* definitions now need a press and hold; move everyone over once */
 if(!S.lookupHold){S.lookup='hold';S.lookupHold=1;save()}

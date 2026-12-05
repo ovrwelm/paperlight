@@ -22,15 +22,13 @@ const when=t=>{const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'to
 export async function openCommunity(){
   const body=X.$('#commBody');
   if(!X.S.shelfCode){
-    body.innerHTML=`<h2 class="sh">Community shelf</h2>
-      <p class="note" style="margin-top:4px">A shared shelf for you and your friends. Anyone with the invite code can add EPUBs to it and copy books from it onto their own phone.</p>
-      <form id="commJoin" class="btns" autocomplete="off"><input class="field" id="commCode" placeholder="Invite code" autocapitalize="none" spellcheck="false" style="text-align:left;font-size:18px">
-      <button class="sbtn dark" type="submit">Join the shelf</button></form>
-      <p class="note">Only share books you’re allowed to share: your own writing, public-domain books, or files the author gave away.</p>`;
+    body.innerHTML=`<form id="commJoin" class="cj" autocomplete="off"><h2 class="sh">you wouldn’t happen to have</h2><p class="cj2">a secret code, would you?</p>
+      <input class="field" id="commCode" aria-label="Password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off">
+      <button class="sbtn dark" type="submit">maybe</button></form>`;
     X.openSheet('commSheet');
     X.$('#commJoin').onsubmit=async e=>{e.preventDefault();const code=X.$('#commCode').value.trim().toLowerCase();if(!code)return;
-      const btn=e.target.querySelector('button');btn.textContent='Checking…';
-      try{await call('check',{},code);X.S.shelfCode=code;X.save();openCommunity()}catch(err){btn.textContent='Join the shelf';X.toast(err.message,3600)}};
+      const btn=e.target.querySelector('button');btn.textContent='…';
+      try{await call('check',{},code);X.S.shelfCode=code;X.save();openCommunity()}catch(err){btn.textContent='maybe';X.toast(err.message,3600)}};
     return;
   }
   body.innerHTML=`<h2 class="sh">Community shelf</h2><p class="note" style="margin-top:4px">Loading the shelf…</p>`;
@@ -41,7 +39,6 @@ export async function openCommunity(){
     body.onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c==='retry')openCommunity();if(c==='leave'){delete X.S.shelfCode;X.save();openCommunity()}};return}
   const have=X.S.commAdded||{};
   body.innerHTML=`<h2 class="sh">Community shelf</h2>
-    <p class="note" style="margin-top:4px">${list.length} book${list.length===1?'':'s'} shared. Tap Add to copy one onto this phone.</p>
     <div class="btns"><button class="sbtn dark" data-c="share">Share one of my EPUBs</button></div>
     <div class="comm">${list.map(b=>`<div class="crow" data-id="${b.id}">
       <div class="ccv">${b.cover?`<img src="${X.esc(b.cover)}" alt="" loading="lazy">`:`<img data-gen="${b.id}" alt="">`}</div>

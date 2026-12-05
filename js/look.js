@@ -1,17 +1,18 @@
 /* Paperlight look: settings, the e-paper light model, panel grain, refresh flashes, springs. */
-export const DEF={theme:'eink',device:'pw',ambient:'auto',light:35,warmth:20,font:'literata',size:18,bold:1,lh:'1.5',align:'justify',
+export const DEF={theme:'cozy',device:'pw',ambient:'auto',light:35,warmth:20,font:'literata',size:18,bold:1,lh:'1.5',align:'justify',
   layout:'single',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',bars:'page',
-  sort:'recent',view:'grid',pdfMode:'ask',sleep:0};
+  voice:'af_heart',speed:1,sort:'recent',view:'grid',pdfMode:'ask',sleep:0};
 export const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('paperlight')||'{}'))}catch(e){}
 try{if(!localStorage.getItem('paperlight')&&document.documentElement.dataset.theme==='dark')S.theme='night'}catch(e){}
+if(!S.czTheme){S.czTheme=1;S.theme='cozy'} /* once: Cozy becomes the reading theme */
 export const save=()=>{try{localStorage.setItem('paperlight',JSON.stringify(S))}catch(e){}};
 
 export const FONTS={literata:['Literata','"Literata V",Georgia,serif'],newyork:['New York','ui-serif,"New York","Iowan Old Style",Georgia,serif'],
   charter:['Charter','Charter,"Bitstream Charter","Charis SIL",Georgia,serif'],iowan:['Iowan','"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif'],
   georgia:['Georgia','Georgia,serif'],sans:['System sans','-apple-system,system-ui,"Segoe UI",Roboto,sans-serif']};
 export const THEMES={eink:['E-ink','Paper-grey panel, lit like a real device'],einkdark:['Ink dark','Dark mode on e-paper: light ink on the dark state'],
-  paper:['Paper','Crisp white for a backlit screen'],sepia:['Sepia','The same page and ink colours as the Kindle app sepia mode'],night:['Night','True black for OLED, dim warm text']};
+  paper:['Paper','Crisp white for a backlit screen'],sepia:['Sepia','The same page and ink colours as the Kindle app sepia mode'],night:['Night','True black for OLED, dim warm text'],cozy:['Cozy','Warm cream paper with a soft grain, like the library']};
 /* device presets: contrast ratio, white-state offset, bezel, page chrome, grain and ghosting strength */
 export const DEV={pw:{name:'Kindle Paperwhite',cr:20,dL:0,bezel:'flush',chrome:'kindle',grain:1,ghost:0.016,note:'Carta 1300 · 20:1 · flush glass'},
   clara:{name:'Kobo Clara BW',cr:19,dL:-1,bezel:'recessed',chrome:'kobo',grain:1.1,ghost:0.022,note:'Carta 1300 · recessed panel'},
@@ -47,7 +48,7 @@ export function panelColours(){
   const ink=sc(mix(tint,[1.05,0.99,0.90],0.5),pY/d.cr+veil);
   return {paper,ink,f,ambShare:Ea/(Ea+Ef+1e-6)};
 }
-const LIT={paper:['#fbfaf7','#1c1b19','#7d7970'],sepia:['#fbf0d9','#5f4b32','#8c7656'],night:['#000000','#a7a29a','#5c5852']};
+const LIT={paper:['#fbfaf7','#1c1b19','#7d7970'],sepia:['#fbf0d9','#5f4b32','#8c7656'],night:['#000000','#a7a29a','#5c5852'],cozy:['#f7ecdc','#4a3a2e','#8a7258']};
 export function themeColours(t=S.theme){
   if(t==='eink'||t==='einkdark'){const P=panelColours();let p=P.paper,k=P.ink;
     if(t==='einkdark'){const x=p;p=k;k=sc(x,0.9)}

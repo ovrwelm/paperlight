@@ -5,6 +5,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 
 ## Opening
 - [ ] Opening animation plays, and "Tap to skip" skips it
+- [ ] The opening is the Phonebook drawing: title and booth ink in together (outline fades in, splashes fill details), rain falls behind the title, then it fades into the library
 - [ ] Library shows books with cover, title, author and status (New / Reading / Finished)
 - [ ] No errors in the browser console
 
@@ -15,7 +16,8 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] "+" adds a book (EPUB and PDF)
 - [ ] Book options menu ("...") opens
 - [ ] The three sample books are there (Gatsby, Moby-Dick, Walden) with printed covers
-- [ ] Library layouts all work: Riso (default), Ridgeline, Index
+- [ ] Library layouts all work: Cozy (default), Riso, Ridgeline, Index
+- [ ] Cozy: one big cover in the middle, neighbours lean in, swiping changes the title/time left under it, tapping the middle opens it, the green phonebook logo is top-left, the filter pill fits on screen without scrolling
 - [ ] The now-reading cover fills its column
 - [ ] A PDF converts into a resizable book, with pictures if that option is on
 
@@ -34,6 +36,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Bionic-style reading can be turned on and off
 - [ ] Reading sounds play, can be switched off, and can be turned back on again
 - [ ] Settings (look, text size, etc.) change the page
+- [ ] The Cozy reading theme (Display settings > Theme) matches the library: warm cream, soft grain, brown ink
 - [ ] Book titles don't get their bottoms cut off (letters like g, p, y)
 
 ## Sharing

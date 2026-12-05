@@ -416,3 +416,24 @@ function paintSel(range){
   L.classList.toggle('grow',fresh);
 }
 export function clearHighlight(){selecting=false;selA=selB=selRange=null;const L=document.getElementById('selLayer');if(L)L.innerHTML='';try{CSS.highlights?.delete('lookup')}catch(e){}}
+
+/* ---------- read aloud: sentences from the top of this page, and follow-along ---------- */
+export function listenSentences(){
+  if(!book||isPdf())return [];
+  const seg=new Intl.Segmenter('en',{granularity:'sentence'}),out=[];
+  const blocks=[...flow.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')].filter(b=>!b.querySelector('p,h1,h2,h3,h4,li,blockquote,figcaption'));
+  for(const b of blocks){const t=b.textContent;for(const s of seg.segment(t)){const text=s.segment.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(text))out.push({text,block:b,a:s.index,b:s.index+s.segment.length})}}
+  const vr=view.getBoundingClientRect(),scroll=S.layout==='scroll';
+  const startsOnOrAfter=s=>{const r=rangeFor(s.block,s.a,s.b).getClientRects()[0];if(!r)return true;return scroll?r.top>=vr.top-2:r.left>=vr.left-2};
+  let lo=0,hi=out.length;while(lo<hi){const m=(lo+hi)>>1;if(startsOnOrAfter(out[m]))hi=m;else lo=m+1}
+  return out.slice(Math.min(lo,Math.max(0,out.length-1)));
+}
+/* light up the sentence being read; turn the page first if it sits on another page */
+export async function focusSentence(s){
+  const range=rangeFor(s.block,s.a,s.b),r=range.getClientRects()[0];if(!r)return;
+  if(S.layout==='scroll'){const vr=view.getBoundingClientRect();if(r.bottom>vr.bottom-20||r.top<vr.top)view.scrollTo({top:view.scrollTop+r.top-vr.top-vr.height*.3,behavior:'smooth'});await wait(350)}
+  else{let p=Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step));if(S.layout==='spread')p-=p%2;
+    if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon();await wait(TURN+60)}}
+  paintSel(rangeFor(s.block,s.a,s.b));
+}
+export async function listenNextChapter(){if(!book||isPdf()||ch>=chCount-1)return false;await chapterJump(ch+1,{});return true}
