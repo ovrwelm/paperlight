@@ -117,8 +117,10 @@ function renderCozy(books){
   m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
   let cur=-1,raf=0;
   const update=()=>{raf=0;const c=rail.scrollLeft+rail.clientWidth/2;let best=0,bd=1e9;
-    slides.forEach((sl,i)=>{const mid=sl.offsetLeft+sl.offsetWidth/2,d=(mid-c)/sl.offsetWidth,a=Math.min(1,Math.abs(d));
-      sl.style.setProperty('--d',d.toFixed(3));sl.style.setProperty('--a',a.toFixed(3));if(a<bd){bd=a;best=i}});
+    slides.forEach((sl,i)=>{const w=sl.offsetWidth,d=(sl.offsetLeft+w/2-c)/w,a=Math.min(1,Math.abs(d));
+      if(a<bd){bd=a;best=i}
+      if(Math.abs(d)>2.6){if(sl._far)return;sl._far=1}else sl._far=0; /* off-screen slides are left alone */
+      sl.style.transform=`translate3d(0,${(a*22).toFixed(1)}px,0) rotate(${(d*4).toFixed(2)}deg) scale(${(1-a*.18).toFixed(3)})`;sl.style.opacity=(1-a*.12).toFixed(3);sl.style.setProperty('--d',d.toFixed(3))});
     if(best!==cur){cur=best;slides.forEach((sl,i)=>sl.classList.toggle('on',i===best));show(best)}};
   rail.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
   update();
