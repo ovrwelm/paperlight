@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paperlight voice test</title>
+<style>
+body{font:16px/1.4 -apple-system,system-ui,sans-serif;background:#f7ecdc;color:#4a3a2e;margin:0;padding:22px 18px 60px}
+h1{font:700 24px/1.1 Georgia,serif;margin:0 0 6px}
+p{margin:6px 0 14px;color:#6a5a4c}
+button{display:block;width:100%;margin:10px 0;padding:16px 14px;border:0;border-radius:18px;background:#b8663f;color:#fff;font:600 16px -apple-system,system-ui,sans-serif;text-align:left}
+button small{display:block;font-weight:400;opacity:.85;margin-top:3px}
+button:disabled{opacity:.45}
+#env{font:13px ui-monospace,Menlo,monospace;background:#f1e1cb;border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+#log{font:13px/1.5 ui-monospace,Menlo,monospace;background:#fff8ec;border-radius:12px;padding:12px;white-space:pre-wrap;margin-top:14px;min-height:80px}
+audio{width:100%;margin-top:8px}
+</style></head><body>
+<h1>Voice speed test 2</h1>
+<p>Tap one button at a time and wait. When it finishes, screenshot the box at the bottom and send it to Claude.</p>
+<div id="env"></div>
+<button data-m="KittenML/kitten-tts-nano-0.8">1. Kitten, tiny<small>about 25 MB download</small></button>
+<button data-m="KittenML/kitten-tts-micro-0.8">2. Kitten, small<small>about 40 MB download</small></button>
+<button data-m="KittenML/kitten-tts-mini-0.8">3. Kitten, mini (best sound)<small>about 80 MB download</small></button>
+<div id="log">Waiting for a tap.</div>
+<div id="aud"></div>
+<script type="module">
+const $=s=>document.querySelector(s),log=t=>{$('#log').textContent+='\n'+t};
+$('#env').textContent=['Graphics chip (WebGPU): '+(navigator.gpu?'available':'NOT available'),'Secure page: '+(isSecureContext?'yes':'no'),'Threads possible: '+(self.crossOriginIsolated?'yes':'no'),'Phone: '+navigator.userAgent.replace(/^.*?\(/,'(').slice(0,60)].join('\n');
+const TEXT=['It was a bright cold day in April, and the clocks were striking thirteen.','Call me Ishmael. Some years ago, never mind how long precisely, I thought I would sail about a little.','I went to the woods because I wished to live deliberately, to front only the essential facts of life.'];
+let lib=null;
+for(const b of document.querySelectorAll('button')){b.onclick=async()=>{
+  document.querySelectorAll('button').forEach(x=>x.disabled=true);$('#log').textContent='Starting '+b.firstChild.textContent;$('#aud').innerHTML='';
+  try{
+    if(!lib){const ort=await import('https://esm.sh/onnxruntime-web@1.20.1');ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';lib=await import('https://esm.sh/kitten-tts-js@0.1.2?deps=onnxruntime-web@1.20.1')}
+    const t0=performance.now();const tts=await lib.KittenTTS.from_pretrained(b.dataset.m);
+    log('\nLoaded in '+((performance.now()-t0)/1000).toFixed(1)+' s');
+    for(const [i,s] of TEXT.entries()){
+      const t1=performance.now();log('Sentence '+(i+1)+'… working');
+      const a=await tts.generate(s,{voice:'Bella'});
+      const took=(performance.now()-t1)/1000,len=a.data.length/a.sampling_rate;
+      log('Sentence '+(i+1)+': made '+len.toFixed(1)+' s of speech in '+took.toFixed(1)+' s'+(took<len?'  ✓ fast enough':'  ✗ too slow'));
+      if(i===0){const blob=a.toBlob();const el=document.createElement('audio');el.controls=true;el.src=URL.createObjectURL(blob);$('#aud').appendChild(el)}
+    }
+    log('\nDone. Tap play above to hear sentence 1.');
+  }catch(e){log('\nFAILED: '+(e.message||e))}
+  document.querySelectorAll('button').forEach(x=>x.disabled=false)}}
+</script></body></html>
