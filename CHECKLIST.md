@@ -34,6 +34,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] A plain tap on a word does not select text by accident
 - [ ] Hold and drag across a phrase shows a Wikipedia summary
 - [ ] Bionic-style reading can be turned on and off
+- [ ] Read aloud (Kitten voice): the bar shows "1 / N", the sentence is marked, pages turn by themselves, voice and speed buttons work
 - [ ] Reading sounds play, can be switched off, and can be turned back on again
 - [ ] Settings (look, text size, etc.) change the page
 - [ ] The Cozy reading theme (Display settings > Theme) matches the library: warm cream, soft grain, brown ink
@@ -41,6 +42,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 
 ## Sharing
 - [ ] Community shelf: joining with an invite code works, and an EPUB can be shared with friends
+- [ ] A book added from the community shelf opens without an error
 
 ## Saving
 - [ ] Closing and reopening keeps my place and my books

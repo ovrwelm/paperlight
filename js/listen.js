@@ -1,13 +1,13 @@
-/* Paperlight read aloud: a neural voice (Kokoro, runs on the phone) reads the page; the sentence being read is marked and pages turn by themselves.
-   The voice engine and its ~90 MB model download once, the first time you press Listen. */
+/* Paperlight read aloud: a neural voice (Kitten, runs on the phone) reads the page; the sentence being read is marked and pages turn by themselves.
+   The voice engine and its ~25 MB model download once, the first time you press Listen. */
 import {S,save} from './look.js';
 import * as R from './reader.js';
 
-const VOICES=[['af_heart','Heart'],['af_bella','Bella'],['bf_emma','Emma'],['am_michael','Michael'],['bm_george','George']];
+const VOICES=[['Bella','Bella'],['Luna','Luna'],['Rosie','Rosie'],['Kiki','Kiki'],['Leo','Leo'],['Jasper','Jasper'],['Bruno','Bruno'],['Hugo','Hugo']];
 const SPEEDS=[.9,1,1.15,1.3];
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const $=s=>document.querySelector(s);
-let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,inPlay=false,playing=false,jumped=false,toast=()=>{};
+let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,fails=0,lastErr="",inPlay=false,playing=false,jumped=false,toast=()=>{};
 const audio=new Audio();audio.preload='auto';
 
 function bar(){let b=$('#lbar');if(b)return b;b=document.createElement('div');b.id='lbar';
@@ -31,6 +31,7 @@ function paint(){const b=bar();b.classList.toggle('on',on);if(!on)return;
 let worker=null,jobs=new Map(),jid=0;
 function engine(){
   if(loading)return loading;
+  if(!VOICES.some(v=>v[0]===S.voice)){S.voice='Bella';save()}   // an old voice name from the previous engine
   status('Loading…');worker=new Worker(new URL('./kokoro-worker.js',import.meta.url),{type:'module'});
   loading=new Promise((ok,bad)=>{
     worker.onmessage=e=>{const m=e.data;
