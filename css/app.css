@@ -801,3 +801,9 @@ html body.lay-cozy #commSheet.open{animation:czSheet .45s cubic-bezier(.2,.8,.2,
 body.reading.menu .bar,body.reading .sheet.open,body.reading #dictPop{animation:none!important}
 html body.lay-cozy #commSheet.open{animation:czSlide .55s cubic-bezier(.2,.85,.25,1) both}
 @keyframes czSlide{from{transform:translateY(calc(100% + 40px))}to{transform:none}}
+
+/* iPhone Safari (a normal tab, not the home-screen app) softly blurs and fades whatever sits just under its status bar.
+   Keep the first line of text out of that zone by giving the page at least 46px under the status bar. */
+@supports (-webkit-touch-callout:none){@media (display-mode:browser){
+  #view{top:calc(var(--st) + max(var(--hd),46px) + var(--lift,0px))}
+}}
