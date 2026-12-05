@@ -4,11 +4,13 @@ import {S,save} from './look.js';
 import * as R from './reader.js';
 
 const VOICES=[['Bella','Bella'],['Luna','Luna'],['Rosie','Rosie'],['Kiki','Kiki'],['Leo','Leo'],['Jasper','Jasper'],['Bruno','Bruno'],['Hugo','Hugo']];
-const SPEEDS=[.9,1,1.15,1.3];
+const SPEEDS=[.8,1,1.25,1.5,1.75,2],BASE=1.56/1.15;   // 1× is now what 1.3× used to be; the player stretches the sound (pitch kept), the model stays at its natural pace
+const rate=()=>Math.min(4,Math.max(.5,(+S.speed||1)*BASE));
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const $=s=>document.querySelector(s);
 let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,fails=0,lastErr="",inPlay=false,playing=false,jumped=false,toast=()=>{};
-const audio=new Audio();audio.preload='auto';
+const audio=new Audio();audio.preload='auto';audio.preservesPitch=audio.webkitPreservesPitch=true;
+function setRate(){audio.defaultPlaybackRate=audio.playbackRate=rate()}
 
 function bar(){let b=$('#lbar');if(b)return b;b=document.createElement('div');b.id='lbar';
   b.innerHTML=`<button class="ib" data-a="back" aria-label="Previous sentence"><svg viewBox="0 0 24 24"><path d="M18 5v14M16 12L7 5v14z"/></svg></button>
@@ -19,7 +21,7 @@ function bar(){let b=$('#lbar');if(b)return b;b=document.createElement('div');b.
   <button class="ib" data-a="x" aria-label="Stop reading aloud"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
   b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;e.stopPropagation();
     if(a==='x')stopListen();else if(a==='pp')pause(!paused);else if(a==='fwd')skip(1);else if(a==='back')skip(-1);
-    else if(a==='speed'){S.speed=SPEEDS[(SPEEDS.indexOf(+S.speed)+1)%SPEEDS.length];save();drop();paint()}
+    else if(a==='speed'){S.speed=SPEEDS[(SPEEDS.indexOf(+S.speed)+1)%SPEEDS.length];save();setRate();paint()}
     else if(a==='voice'){const i=VOICES.findIndex(v=>v[0]===S.voice);S.voice=VOICES[(i+1)%VOICES.length][0];save();drop();paint()}});
   document.body.appendChild(b);return b}
 const status=t=>{const b=bar();b.querySelector('.st').textContent=t};
@@ -31,6 +33,7 @@ function paint(){const b=bar();b.classList.toggle('on',on);if(!on)return;
 let worker=null,jobs=new Map(),jid=0;
 function engine(){
   if(loading)return loading;
+  if(!SPEEDS.includes(+S.speed)){S.speed=1;save()}   // speeds from before the 1× recalibration
   if(!VOICES.some(v=>v[0]===S.voice)){S.voice='Bella';save()}   // an old voice name from the previous engine
   status('Loading…');worker=new Worker(new URL('./kokoro-worker.js',import.meta.url),{type:'module'});
   loading=new Promise((ok,bad)=>{
@@ -48,7 +51,7 @@ function wav(f,sr){const n=f.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o
   for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
 /* one sentence at a time, in order; changing voice or speed throws away what was made ahead */
 function synth(i){if(bufs.has(i))return bufs.get(i);const my=tok;
-  const p=q=q.then(async()=>{if(my!==tok)return null;const a=await gen(plan[i].text,S.voice,+S.speed);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null});
+  const p=q=q.then(async()=>{if(my!==tok)return null;const a=await gen(plan[i].text,S.voice,1);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null});
   bufs.set(i,p);return p}
 function drop(){tok++;for(const [i,p] of bufs)if(i!==idx)p.then(u=>u&&URL.revokeObjectURL(u));for(const i of [...bufs.keys()])if(i!==idx)bufs.delete(i)}
 
@@ -60,7 +63,7 @@ async function loop(my){
     if(!url){if(++fails>=3){status('Voice error');toast('The voice failed: '+(lastErr||'unknown').slice(0,80),6000);stopListen();return}idx++;continue}fails=0;
     paint();status(`${idx+1} / ${plan.length}`);
     R.focusSentence(plan[idx]);
-    audio.src=url;inPlay=true;
+    audio.src=url;setRate();inPlay=true;
     try{await audio.play()}catch(e){if(e.name==='NotAllowedError'){toast('Tap play to start the voice');paused=true;paint()}}
     inPlay=false;if(my!==run)return;if(jumped){jumped=false;idx++;continue}   // a skip landed while the sound was starting
     playing=true;await new Promise(res=>{endHook=res;audio.onended=res;audio.onerror=res});playing=false;
