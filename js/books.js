@@ -67,8 +67,8 @@ export async function openEpub(blob){
         const t=src&&hrefToIdx(resolveH(dir(ncx.href),src));if(t&&lab)toc.push({label:lab,...t,depth:depthOf(np,'navPoint')})}}}
   }catch(e){console.warn('toc',e)}
   /* A book whose whole text sits in one or two giant files would read as a single endless chapter. Such files are cut into
-     "virtual" parts of roughly 20 to 40 pages, at headings where possible: the book keeps one spine, but each part loads on its own. */
-  const BIG=150000,PART=60000,MINCUT=15000;
+     "virtual" parts, but only where the book itself shows where chapters start (its contents list, else its headings). */
+  const BIG=150000,PART=60000;
   const bodyOf=d=>d.body||byLocal(d,'body')[0]||d.documentElement;
   const holder=body=>{let c=body;while(true){const el=[...c.childNodes].filter(n=>n.nodeType===1||(n.nodeType===3&&n.nodeValue.trim()));if(el.length===1&&el[0].nodeType===1&&/^(div|section|article|main)$/i.test(el[0].localName))c=el[0];else return c}};
   const items=[];const anchors=new Map();let vToc=null;
@@ -83,17 +83,17 @@ export async function openEpub(blob){
         const at=new Set();
         for(const t of use){const el=c.ownerDocument.getElementById(t.anchor)||[...c.ownerDocument.getElementsByTagName('*')].find(e=>e.getAttribute('name')===t.anchor||e.getAttribute('id')===t.anchor);
           let n=el;while(n&&n.parentNode!==c)n=n.parentNode;const k=n?kids.indexOf(n):-1;if(k>0)at.add(k)}
-        const base=at.size>=2?[0,...[...at].sort((x,y)=>x-y)]:[0];
-        /* 2. inside a stretch that is still huge (or when the book has no usable contents list): headings, then plain size */
-        cuts=[];const sum=(f,t)=>lens.slice(f,t).reduce((x,y)=>x+y,0);
-        base.forEach((f,bi)=>{const t=bi+1<base.length?base[bi+1]:kids.length;cuts.push(f);
-          if(base.length>1&&sum(f,t)<PART*4)return;
-          let acc=0;for(let k=f;k<t;k++){const head=kids[k].nodeType===1&&/^h[1-4]$/i.test(kids[k].localName);
-            if(k>f&&((head&&acc>=MINCUT)||acc>=PART*1.5)){cuts.push(k);acc=0}acc+=lens[k]}});
+        let base=at.size>=2?[0,...[...at].sort((x,y)=>x-y)]:null;
+        /* 2. no usable contents list: the book's own headings (h1 to h4) are the next real sign of where chapters start.
+              Never cut by size alone: with no sign, the file stays one chapter. */
+        if(!base){const hs=[];kids.forEach((n,k)=>{if(k&&n.nodeType===1&&/^h[1-4]$/i.test(n.localName)&&(n.textContent||'').trim())hs.push(k)});
+          if(hs.length>=2)base=[0,...hs]}
+        if(!base)throw 0;
+        cuts=base;
         cuts.push(kids.length);
         cuts.slice(0,-1).forEach((from,pi)=>{const vi=items.length;items.push({s:spine[i],from,to:cuts[pi+1],size:Math.max(1,Math.round(sizes[i]*lens.slice(from,cuts[pi+1]).reduce((a,b)=>a+b,0)/tot))});
           for(let k=from;k<cuts[pi+1];k++){const n=kids[k];if(n.nodeType!==1)continue;for(const e of [n,...n.querySelectorAll('[id],a[name]')]){const id=e.getAttribute('id')||e.getAttribute('name');if(id)anchors.set(i+'#'+id,vi)}}});
-      }}catch(e){console.warn('split',e);cuts=null}}
+      }}catch(e){if(e!==0)console.warn('split',e);cuts=null}}
     if(!cuts)items.push({s:spine[i],from:-1,size:sizes[i],orig:i});
     items.filter(x=>x.s===spine[i]).forEach(x=>x.orig=i);
   }

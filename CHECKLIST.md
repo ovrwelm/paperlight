@@ -26,7 +26,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Tapping the right edge turns forward, the left edge turns back
 - [ ] Page turns are one quick, smooth slide, with e-ink ghosting after it
 - [ ] Chapter turns are fast too
-- [ ] A book with all its text in one giant file is cut into chapters of about 20-40 pages, and its contents list jumps to the right place
+- [ ] A book with all its text in one giant file is cut into chapters only where the book shows them (contents list, else headings), never by size; its contents list jumps to the right place
 - [ ] The last line never spills onto the next page, in portrait and landscape
 - [ ] The gap above the page number looks the same in portrait and landscape
 - [ ] Page count and % at the bottom update
