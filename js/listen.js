@@ -9,7 +9,7 @@ const SPEEDS=[.8,1,1.25,1.5,1.75,2],BASE=1.56/1.15;   // 1× is now what 1.3× u
 const rate=()=>Math.min(4,Math.max(.5,(+S.speed||1)*BASE));
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const $=s=>document.querySelector(s);
-let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,fails=0,lastErr="",inPlay=false,playing=false,jumped=false,toast=()=>{};
+let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,fails=0,lastErr="",pre=new Map(),peeked=false,inPlay=false,playing=false,jumped=false,toast=()=>{};
 const audio=new Audio();audio.preload='auto';audio.preservesPitch=audio.webkitPreservesPitch=true;
 function setRate(){audio.defaultPlaybackRate=audio.playbackRate=rate()}
 
@@ -35,7 +35,7 @@ let worker=null,jobs=new Map(),jid=0;
 function engine(){
   if(loading)return loading;
   if(!SPEEDS.includes(+S.speed)){S.speed=1;save()}   // speeds from before the 1× recalibration
-  if(!VOICES.some(v=>v[0]===S.voice)){S.voice='Bella';save()}   // an old voice name from the previous engine
+  if(!VOICES.some(v=>v[0]===S.voice)){S.voice='Luna';save()}   // an old voice name from the previous engine
   status('Loading…');worker=new Worker(new URL('./kokoro-worker.js',import.meta.url),{type:'module'});
   loading=new Promise((ok,bad)=>{
     worker.onmessage=e=>{const m=e.data;
@@ -51,14 +51,16 @@ function wav(f,sr){const n=f.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o
   w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
   for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
 /* one sentence at a time, in order; changing voice or speed throws away what was made ahead */
-function synth(i){if(bufs.has(i))return bufs.get(i);const my=tok;
-  const p=q=q.then(async()=>{if(my!==tok)return null;const a=await gen(speakable(plan[i].text),S.voice,1);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null});
+const make=text=>{const my=tok;return q=q.then(async()=>{if(my!==tok)return null;const a=await gen(speakable(text),S.voice,1);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null})};
+function synth(i){if(bufs.has(i))return bufs.get(i);const t=plan[i].text,p=pre.get(t)||make(t);pre.delete(t);   // the next chapter's opening sentences may already be made
   bufs.set(i,p);return p}
-function drop(){tok++;for(const [i,p] of bufs)if(i!==idx)p.then(u=>u&&URL.revokeObjectURL(u));for(const i of [...bufs.keys()])if(i!==idx)bufs.delete(i)}
+function dropPre(){for(const p of pre.values())p.then(u=>u&&URL.revokeObjectURL(u));pre.clear()}
+function drop(){tok++;dropPre();for(const [i,p] of bufs)if(i!==idx)p.then(u=>u&&URL.revokeObjectURL(u));for(const i of [...bufs.keys()])if(i!==idx)bufs.delete(i)}
 
 async function loop(my){
   while(my===run&&idx<plan.length){
     for(let k=0;k<3&&idx+k<plan.length;k++)synth(idx+k);
+    if(!peeked&&idx>=plan.length-3){peeked=true;R.listenPeek().then(ts=>{if(my===run)for(const t of ts)if(!pre.has(t))pre.set(t,make(t))}).catch(()=>{})}
     const t0=Date.now(),tm=setInterval(()=>status(`Preparing ${Math.round((Date.now()-t0)/1000)}s`),1000);status('Preparing 0s');
     const i0=idx,url=await synth(i0);clearInterval(tm);if(my!==run)return;if(idx!==i0)continue;   // skipped while waiting
     if(!url){if(++fails>=3){status('Voice error');toast('The voice failed: '+(lastErr||'unknown').slice(0,80),6000);stopListen();return}idx++;continue}fails=0;
@@ -73,7 +75,7 @@ async function loop(my){
     for(const [i,p] of bufs)if(i<idx){p.then(u=>u&&URL.revokeObjectURL(u));bufs.delete(i)}
   }
   if(my!==run)return;
-  if(await R.listenNextChapter()){plan=R.listenSentences();idx=0;bufs.clear();return loop(my)}
+  if(await R.listenNextChapter()){plan=R.listenSentences();idx=0;bufs.clear();peeked=false;return loop(my)}
   stopListen();toast('Finished reading aloud');
 }
 function pause(p){paused=p;if(p)audio.pause();else audio.play().catch(()=>{});paint();if('mediaSession'in navigator)navigator.mediaSession.playbackState=p?'paused':'playing'}
@@ -85,7 +87,7 @@ export async function toggleListen(t){
   if(on)return stopListen();
   const book=R.currentBook();if(!book||book.kind==='pdf'){toast('Read aloud works with books, not PDF pages');return}
   plan=R.listenSentences();if(!plan.length){toast('Nothing to read here');return}
-  on=true;paused=false;idx=0;bufs.clear();tok++;const my=++run;paint();
+  on=true;paused=false;idx=0;bufs.clear();dropPre();peeked=false;tok++;const my=++run;paint();
   audio.src=SILENT;audio.play().catch(()=>{});          // lets the phone allow sound later, since this runs from your tap
   try{await engine()}catch(e){if(my===run){stopListen();toast('Could not load the voice. Check your connection and try again.')}console.warn(e);return}
   if(my!==run)return;
@@ -95,5 +97,5 @@ export async function toggleListen(t){
 }
 export function stopListen(){
   if(!on&&!$('#lbar'))return;on=false;paused=false;run++;tok++;audio.pause();endHook?.();endHook=null;
-  for(const p of bufs.values())p.then(u=>u&&URL.revokeObjectURL(u));bufs.clear();R.clearHighlight();paint();
+  for(const p of bufs.values())p.then(u=>u&&URL.revokeObjectURL(u));bufs.clear();dropPre();R.clearHighlight();paint();
 }
