@@ -1,0 +1,47 @@
+# Paperlight checklist
+
+What "working right" looks like. Check these (at phone size) before calling a change done.
+Add a line whenever a note gets repeated or a bug comes back.
+
+## Opening
+- [ ] Opening animation plays, and "Tap to skip" skips it
+- [ ] Library shows books with cover, title, author and status (New / Reading / Finished)
+- [ ] No errors in the browser console
+
+## Library
+- [ ] Filters work: All, Reading, New, Finished
+- [ ] Sort menu works
+- [ ] Search finds books by title or author
+- [ ] "+" adds a book (EPUB and PDF)
+- [ ] Book options menu ("...") opens
+- [ ] The three sample books are there (Gatsby, Moby-Dick, Walden) with printed covers
+- [ ] Library layouts all work: Riso (default), Ridgeline, Index
+- [ ] The now-reading cover fills its column
+- [ ] A PDF converts into a resizable book, with pictures if that option is on
+
+## Reading
+- [ ] Tapping a book opens it at the right page
+- [ ] Tapping the right edge turns forward, the left edge turns back
+- [ ] Page turns are one quick, smooth slide, with e-ink ghosting after it
+- [ ] Chapter turns are fast too
+- [ ] The last line never spills onto the next page, in portrait and landscape
+- [ ] The gap above the page number looks the same in portrait and landscape
+- [ ] Page count and % at the bottom update
+- [ ] Clock is hidden by default; the setting can hide or show the clock and page number
+- [ ] Press and hold a word shows its dictionary meaning (in every layout, including scroll) with a gray marker on it
+- [ ] A plain tap on a word does not select text by accident
+- [ ] Hold and drag across a phrase shows a Wikipedia summary
+- [ ] Bionic-style reading can be turned on and off
+- [ ] Reading sounds play, can be switched off, and can be turned back on again
+- [ ] Settings (look, text size, etc.) change the page
+- [ ] Book titles don't get their bottoms cut off (letters like g, p, y)
+
+## Sharing
+- [ ] Community shelf: joining with an invite code works, and an EPUB can be shared with friends
+
+## Saving
+- [ ] Closing and reopening keeps my place and my books
+- [ ] Backups can be made and restored
+- [ ] Works offline once loaded (installed to iPhone home screen)
+- [ ] On the iPhone home screen, the app fills the full screen
+- [ ] A new version shows up right away (the app reloads itself)
