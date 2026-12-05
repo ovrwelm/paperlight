@@ -2,6 +2,7 @@
    The voice engine and its ~25 MB model download once, the first time you press Listen. */
 import {S,save} from './look.js';
 import * as R from './reader.js';
+import {speakable} from './pronounce.js';
 
 const VOICES=[['Bella','Bella'],['Luna','Luna'],['Rosie','Rosie'],['Kiki','Kiki'],['Leo','Leo'],['Jasper','Jasper'],['Bruno','Bruno'],['Hugo','Hugo']];
 const SPEEDS=[.8,1,1.25,1.5,1.75,2],BASE=1.56/1.15;   // 1× is now what 1.3× used to be; the player stretches the sound (pitch kept), the model stays at its natural pace
@@ -51,7 +52,7 @@ function wav(f,sr){const n=f.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o
   for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
 /* one sentence at a time, in order; changing voice or speed throws away what was made ahead */
 function synth(i){if(bufs.has(i))return bufs.get(i);const my=tok;
-  const p=q=q.then(async()=>{if(my!==tok)return null;const a=await gen(plan[i].text,S.voice,1);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null});
+  const p=q=q.then(async()=>{if(my!==tok)return null;const a=await gen(speakable(plan[i].text),S.voice,1);return URL.createObjectURL(wav(a.audio,a.sr))}).catch(e=>{lastErr=e.message;return null});
   bufs.set(i,p);return p}
 function drop(){tok++;for(const [i,p] of bufs)if(i!==idx)p.then(u=>u&&URL.revokeObjectURL(u));for(const i of [...bufs.keys()])if(i!==idx)bufs.delete(i)}
 
