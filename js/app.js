@@ -9,7 +9,7 @@ import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
 import {initCommunity,openCommunity,shareBook} from './community.js?v=54';
-import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=55';
+import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=56';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 import {openingMap} from './opening.js';
@@ -198,8 +198,8 @@ let altReady=false;
 function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,cover:coverHTML,paint:paintCovers,comm:()=>openCommunity(),Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
   if(!S.cozyDone){S.cozyDone=1;S.libLayout='cozy';save()}
-  if(!['cozy','depth','open','riso','ridge','index'].includes(S.libLayout))S.libLayout='cozy';
-  const alt=S.libLayout!=='riso';B.classList.toggle('lay-cozy',['cozy','depth','open'].includes(S.libLayout));B.classList.toggle('lay-open',S.libLayout==='open');B.classList.toggle('lay-depth',S.libLayout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.libLayout==='ridge');B.classList.toggle('lay-index',S.libLayout==='index');
+  if(!['cozy','depth','open','colour','riso','ridge','index'].includes(S.libLayout))S.libLayout='cozy';
+  const alt=S.libLayout!=='riso';B.classList.toggle('lay-cozy',['cozy','depth','open'].includes(S.libLayout));B.classList.toggle('lay-open',S.libLayout==='open');B.classList.toggle('lay-depth',S.libLayout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.libLayout==='ridge');B.classList.toggle('lay-index',S.libLayout==='index');B.classList.toggle('lay-colour',S.libLayout==='colour');
   if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();syncBackdrop();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
@@ -350,7 +350,7 @@ async function openLibSettings(){
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="libLayout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="open">Booth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
+    <div class="seg" data-ls="libLayout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="open">Booth</button><button data-v="colour">Colour</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>
