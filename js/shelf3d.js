@@ -19,7 +19,7 @@ function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLo
 const glowTex=(()=>{let t;return()=>t||(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
   r.addColorStop(0,'#fff');r.addColorStop(.35,'#ffffff55');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,128,128);t=new THREE.CanvasTexture(c);return t})()})();
 const lampGlow=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);
-  const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,183,102,1)');r.addColorStop(.35,'rgba(255,183,102,.33)');r.addColorStop(1,'rgba(255,183,102,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+  const r=g.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=12;i++){const u=i/12;r.addColorStop(u,`rgba(255,183,102,${Math.exp(-u*u*6).toFixed(3)})`)}   /* soft bell-shaped fall-off, no visible rim */g.fillStyle=r;g.fillRect(0,0,128,128);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
 function fabricTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#d9772f';g.fillRect(0,0,64,64);
   for(let i=0;i<64;i+=2){g.fillStyle=i%4?'rgba(255,190,120,.2)':'rgba(120,45,5,.18)';g.fillRect(i,0,1,64);g.fillStyle=i%4?'rgba(120,45,5,.15)':'rgba(255,190,120,.18)';g.fillRect(0,i,64,1)}
@@ -138,19 +138,19 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.scale.setScalar(p.s);bk.pose=p};
 
   /* desk props: the models arrive a moment after the shelf, so books never wait for them */
-  const LAMP=7,lampLight=new THREE.PointLight('#ffae55',0,0,2),steam=[],glows=[];shelf.add(lampLight);
+  const LAMP=4.5,lampLight=new THREE.PointLight('#ffae55',0,0,2),steam=[],glows=[];shelf.add(lampLight);
   loadModels().then(M=>{if(ac.signal.aborted)return;
     gaps.forEach((g,gi)=>{const [file,h]=PROPS[g.kind],w=new THREE.Group();w.position.set(g.x,0,1.05);
       if(file){const o=M[file].clone(true),v=new THREE.Vector3();o.rotation.y=g.kind==='lamp'?.5:(gi%2?.4:-.35);
         const b0=new THREE.Box3().setFromObject(o).getSize(v);o.scale.setScalar(Math.min(h/v.y,PROPS[g.kind][2]*.9/Math.max(v.x,v.z)));const bb=new THREE.Box3().setFromObject(o);
         o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
-        o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material){m.material.roughness=.85;m.material.metalness=0}}});w.add(o);
+        o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material){m.material.roughness=.85;m.material.metalness=0;if(g.kind==='lamp'){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffc57a');m.material.emissiveIntensity=.5}}}});w.add(o);
         if(g.kind==='mug'){const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,top=new THREE.Mesh(new THREE.CircleGeometry(sz*.36,24),new THREE.MeshStandardMaterial({color:'#8a4a1f',roughness:.25}));   /* the model is a beer mug with foam: a dark tea surface covers the foam; the handle sticks out to one side, so the body is centred sz/2 from that edge */
           top.rotation.x=-Math.PI/2;top.position.set(-sx/2+sz/2,bb.max.y-bb.min.y-.015,0);w.add(top)}}
       else w.add(notebook());
-      if(g.kind==='lamp'){lampLight.position.set(g.x,h*.78,1.5);
-        const m=cloth.material,GS=5.2,e=m.emissiveMap=lampGlow(),uc=(g.x-cur/2)/len+.5,vc=(h*.8-(cloth.position.y-3.75))/7.5;   /* the glow is part of the cloth */
-        e.repeat.set(len/GS,7.5/GS);e.offset.set(.5-uc*e.repeat.x,.5-vc*e.repeat.y);m.emissive.set('#fff');m.emissiveIntensity=2.4;m.needsUpdate=true}
+      if(g.kind==='lamp'){lampLight.position.set(g.x,h*.9,-.3);   /* close to the fabric so it washes the folds like a real lamp */
+        const m=cloth.material,GS=8,e=m.emissiveMap=lampGlow(),uc=(g.x-cur/2)/len+.5,vc=(h*.8-(cloth.position.y-3.75))/7.5;   /* the glow is part of the cloth */
+        e.repeat.set(len/GS,7.5/GS);e.offset.set(.5-uc*e.repeat.x,.5-vc*e.repeat.y);m.emissive.set('#fff');m.emissiveIntensity=1.6;m.needsUpdate=true}
       if(g.kind==='mug')for(let k=0;k<3;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#fff4e2',transparent:true,opacity:0,depthWrite:false}));sp.userData={x:g.x,y:h+.08,k};steam.push(sp);w.add(sp)}
       furniture.add(w)})}).catch(e=>console.warn('desk props unavailable',e));
   const tick=ts=>{lampLight.intensity=furniture.visible?LAMP:0;
