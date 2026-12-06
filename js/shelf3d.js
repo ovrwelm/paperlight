@@ -9,12 +9,13 @@ import {INKS} from './covers.js';
 
 /* ---- desk props: CC0 models from KayKit (see assets/desk), plus a few things drawn in code ---- */
 const PROPS={   /* file, height in shelf units (a book is 1.97 tall), width of the gap it gets */
-  lamp:['lamp_table',1.6,.9],mug:['mug_full',.5,.55],plant:['cactus_small_A',.62,.55],frame:['pictureframe_standing_A',1.05,.75],stack:['book_set',.62,.85],notebook:[null,0,1.05]};
-const CYCLE=['mug','plant','notebook','frame','stack'];
+  lamp:['desk/lamp_table',1.6,.9],mug:['desk/mug_full',.5,.55],plant:['desk/cactus_small_A',.62,.55],frame:['desk/pictureframe_standing_A',1.05,.75],stack:['desk/book_set',.62,.85],notebook:[null,0,1.05],
+  candles:['fantasy/CandleStick_Triple',.8,.75],candle:['fantasy/Candle_2',.65,.4],scroll:['fantasy/Scroll_1',.25,.9],potion:['fantasy/Potion_2',.75,.5],books:['fantasy/Book_Stack_1',.6,.8]};   /* desk/: KayKit Furniture Bits; fantasy/: Quaternius Fantasy Props MegaKit (both CC0) */
+const CYCLE=['mug','candles','plant','scroll','notebook','candle','potion','frame','stack','books'];
 let MODELS=null;
 function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
   const ld=new GLTFLoader(),out={};
-  await Promise.all([...new Set(Object.values(PROPS).map(p=>p[0]).filter(Boolean))].map(async f=>{out[f]=(await ld.loadAsync(`assets/desk/${f}.gltf`)).scene}));
+  await Promise.all([...new Set(Object.values(PROPS).map(p=>p[0]).filter(Boolean))].map(async f=>{out[f]=(await ld.loadAsync(`assets/${f}.gltf`)).scene}));
   return out}).catch(e=>{MODELS=null;throw e}))}
 const lampGlow=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);
   const r=g.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=12;i++){const u=i/12;r.addColorStop(u,`rgba(255,183,102,${Math.exp(-u*u*6).toFixed(3)})`)}   /* soft bell-shaped fall-off, no visible rim */g.fillStyle=r;g.fillRect(0,0,128,128);
@@ -124,14 +125,17 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.rotation.x=p.pit||0;bk.content.scale.setScalar(p.s);bk.pose=p};
 
   /* desk props: the models arrive a moment after the shelf, so books never wait for them */
-  const LAMP=30,lampLight=new THREE.PointLight('#ffae55',0,0,2);   /* the lamp is the only light that casts shadows, so every shadow points away from it */
+  const LAMP=30,flames=[],lampLight=new THREE.PointLight('#ffae55',0,0,2);   /* the lamp is the only light that casts shadows, so every shadow points away from it */
   lampLight.castShadow=true;lampLight.shadow.mapSize.set(1024,1024);lampLight.shadow.camera.near=.2;lampLight.shadow.camera.far=24;lampLight.shadow.bias=-.002;lampLight.shadow.normalBias=.03;shelf.add(lampLight);
   loadModels().then(M=>{if(ac.signal.aborted)return;
     gaps.forEach((g,gi)=>{const [file,h]=PROPS[g.kind],w=new THREE.Group();w.position.set(g.x,H/2,CLOTH_Z+.06);w.rotation.x=Math.PI/2;   /* lying on the table: its top faces the camera */
-      if(file){const o=M[file].clone(true),v=new THREE.Vector3();o.rotation.y=g.kind==='lamp'?.5:(gi%2?.4:-.35);
+      if(file){const o=M[file].clone(true),v=new THREE.Vector3();o.rotation.y=g.kind==='lamp'?.5:g.kind.startsWith('candle')?0:(gi%2?.4:-.35);
         const b0=new THREE.Box3().setFromObject(o).getSize(v);o.scale.setScalar(Math.min(h/v.y,PROPS[g.kind][2]*.9/Math.max(v.x,v.z)));const bb=new THREE.Box3().setFromObject(o);
         o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
         o.traverse(m=>{if(m.isMesh){m.castShadow=g.kind!=='lamp';m.receiveShadow=true;if(m.material){m.material.roughness=.85;m.material.metalness=0;if(g.kind==='lamp'){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffc57a');m.material.emissiveIntensity=.5}}}});w.add(o);
+        if(g.kind.startsWith('candle')){const top=bb.max.y-bb.min.y,sc=o.scale.x;   /* each candle gets a small flame and a small warm light that flickers */
+          (g.kind==='candles'?[-.17,0,.17]:[0]).forEach((fx,k)=>{const fl=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:'#ffe2a0'}));fl.scale.set(1,1.7,1);fl.position.set(fx*sc,top+.03,0);
+            const li=new THREE.PointLight('#ffb060',0,3.5,2);li.position.set(fx*sc,top+.2,0);w.add(fl,li);flames.push({li,k:k+gi})})}
         if(g.kind==='mug'){const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,top=new THREE.Mesh(new THREE.CircleGeometry(sz*.36,24),new THREE.MeshStandardMaterial({color:'#8a4a1f',roughness:.25}));   /* the model is a beer mug with foam: a dark tea surface covers the foam; the handle sticks out to one side, so the body is centred sz/2 from that edge */
           top.rotation.x=-Math.PI/2;top.position.set(-sx/2+sz/2,bb.max.y-bb.min.y-.015,0);w.add(top)}}
       else w.add(notebook());
@@ -139,7 +143,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
         const m=cloth.material,GS=8,e=m.emissiveMap=lampGlow(),uc=(g.x-cur/2)/len+.5,vc=(H/2-(cloth.position.y-CLOTH_H/2))/CLOTH_H;   /* the glow is part of the cloth */
         e.repeat.set(len/GS,CLOTH_H/GS);e.offset.set(.5-uc*e.repeat.x,.5-vc*e.repeat.y);m.emissive.set('#fff');m.emissiveIntensity=1.6;m.needsUpdate=true}
       furniture.add(w)})}).catch(e=>console.warn('desk props unavailable',e));
-  const tick=()=>{lampLight.intensity=furniture.visible?LAMP:0};
+  const tick=ts=>{lampLight.intensity=furniture.visible?LAMP:0;flames.forEach(f=>f.li.intensity=furniture.visible?1.6+Math.sin(ts*.011+f.k*2.1)*.25+Math.sin(ts*.023+f.k)*.15:0)};
 
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
@@ -220,7 +224,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
     shelf.position.x=-(N>1?lerp(centre[f],centre[g],u):centre[0]);
-    tick();
+    tick(ts);
     /* the table and props are drawn by a fixed camera; a book being inspected is drawn on top by the moving camera */
     const out=mode!=='browse',sl=books[selected]?.slot;
     r.clear();
