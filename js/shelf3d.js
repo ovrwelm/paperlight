@@ -158,6 +158,10 @@ export function mountShelf(stage,list,{img,tint,cb}){
 
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
+  /* the two panes (header above, foreground below) cast soft shadows into the opening; drawn inside the window only, so a book pushed out stays unshaded */
+  const ovScene=new THREE.Scene(),ovCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+  ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'varying vec2 v;void main(){float a=(1.-smoothstep(0.,.2,1.-v.y))*.5+(1.-smoothstep(0.,.14,v.y))*.38+(1.-smoothstep(0.,.05,min(v.x,1.-v.x)))*.1;gl_FragColor=vec4(.1,.04,.01,a);}'})));
   const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
@@ -166,7 +170,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33/2))*H2/h));   /* taller canvas, same scale */
     /* back far enough that the presented book plus a sliver of its neighbours fills the width, and its full height fits */
     const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));camera.updateProjectionMatrix();
-    home.set(0,1.25,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt);
+    home.set(0,1.1,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt);
     camA.fov=camera.fov;camA.aspect=camera.aspect;camA.position.copy(home);camA.lookAt(homeTgt);camA.updateProjectionMatrix()};
   new ResizeObserver(size).observe(stage);
   canvas.style.cssText=`top:-${OVER}px;height:calc(100% + ${2*OVER}px);--m:${OVER}px`;   /* the canvas reaches past the stage so a book can overlap the header and the area below */
@@ -235,6 +239,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     const out=mode!=='browse',h=stage.clientHeight,tt=winK.v=out?Math.min(1,winK.v+dt/.5):Math.max(0,winK.v-dt/.4),t=h*.18*(tt*tt*(3-2*tt)),sl=books[selected]?.slot;
     r.setScissorTest(false);r.clear();r.setScissorTest(true);r.setScissor(0,OVER+t,stage.clientWidth,h-2*t);
     if(out&&sl)sl.visible=false;r.render(scene,out?camA:camera);
+    r.setViewport(0,OVER+t,stage.clientWidth,h-2*t);r.render(ovScene,ovCam);r.setViewport(0,0,stage.clientWidth,h+2*OVER);
     if(out&&sl){r.setScissorTest(false);r.clearDepth();sl.visible=true;const vis=books.map(b=>b.slot.visible);books.forEach((b,i)=>b.slot.visible=i===selected);furniture.visible=false;
       r.render(scene,camera);furniture.visible=true;books.forEach((b,i)=>b.slot.visible=vis[i])}};
   raf=requestAnimationFrame(frame);

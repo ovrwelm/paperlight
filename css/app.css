@@ -979,5 +979,5 @@ html body.lay-shelf #app{--booth-tint:#fff}
 .sh-act .sh-read{background:var(--cz-acc);color:#fff}
 
 /* ---- Shelf: header and foreground get a soft wool-bouclé texture (ambientCG Carpet016, CC0), lit from the top left ---- */
-html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) #app{background:url(../assets/tex/wool.jpg) 0 0/520px fixed}
-html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .libtop{background:url(../assets/tex/wool.jpg) 0 0/520px fixed}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) #lib{background:url(../assets/tex/wool.jpg) 0 0/520px local}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .libtop{background:url(../assets/tex/wool.jpg) 0 0/520px}
