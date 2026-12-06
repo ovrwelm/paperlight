@@ -796,9 +796,9 @@ html body.lay-open:not(.reading) .op-fg .cz-filt{margin-top:auto;background:#3a2
 html body.lay-open:not(.reading) .op-fg .cz-filt button{color:#bfa98e}
 html body.lay-open:not(.reading) .op-fg .cz-filt button[aria-pressed=true]{background:#54402f;color:#f4e7d3;box-shadow:none}
 html body.lay-open:not(.reading) .op-fg .cz-comm{margin-top:6px;color:#bfa98e;text-decoration-color:#6a5442}
-html body #tint{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:multiply;background:var(--booth-tint,#fff);transition:background-color .9s ease,opacity .9s ease}
-html body.lay-open:not(.reading) #tint{display:block}
-html body.lay-open.op-a #tint,html body.lay-open.op-b #tint{opacity:0}
+html body #boothTint{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:multiply;background:var(--booth-tint,#fff);transition:background-color .9s ease,opacity .9s ease}
+html body.lay-open:not(.reading) #boothTint{display:block}
+html body.lay-open.op-a #boothTint,html body.lay-open.op-b #boothTint{opacity:0}
 /* the intro: the panel waits below the screen, then slides up; the books and the info pop in after it */
 body.lay-open.op-a .op-fg{transform:translateY(105%);transition:none}
 body.lay-open.op-a .cz-rail,body.lay-open.op-b .cz-rail{visibility:hidden}
