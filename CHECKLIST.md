@@ -51,3 +51,5 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Works offline once loaded (installed to iPhone home screen)
 - [ ] On the iPhone home screen, the app fills the full screen
 - [ ] A new version shows up right away (the app reloads itself)
+- Feed layout (Reading look → Layout → Feed): every chapter is a list of posts; each post has 3 swipe-able slides cut only between sentences; like, note, share and bookmark buttons work and are kept after reopening the book; double-tap a slide to like; Read aloud says it isn't in Feed yet.
+- The library layout and the reading layout (single page / two pages / scroll / feed) are separate settings and must not change each other.
