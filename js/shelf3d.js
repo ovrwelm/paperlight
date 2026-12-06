@@ -37,7 +37,7 @@ function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMateri
   tip.position.y=-.34;pen.add(body,tip);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(.36,.15,-.28);pen.traverse(o=>o.castShadow=true);g.add(pen);
   return g}
 
-const W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-2,REST_Z=CLOTH_Z+.12,CLOTH_H=10,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
+const W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-2,REST_Z=CLOTH_Z+.12,CLOTH_H=16,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
 const DUR=[.16,.05,.05,.05,.2,.05];   /* 0: the shown book sinks onto the table; 3-5: the next one lifts into the angled pose */
 const PRES={z:PRESENT_Z,yaw:PY1,s:P_SCALE};
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
@@ -146,15 +146,21 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const camA=new THREE.PerspectiveCamera(33,1,.1,60),home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?PRES:b.rest));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
-  const size=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),a=w/h;
-    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;camera.fov=33;
+  const lib=stage.closest('#lib')||document.documentElement;
+  const size=()=>{canvas.style.height='0px';   /* measure the page without the canvas holding it open */
+    const w=Math.max(1,lib.clientWidth),Hv=Math.max(1,lib.clientHeight),Hc=Math.max(Hv,lib.scrollHeight),a=w/Hv,
+      lr=lib.getBoundingClientRect(),sr=stage.getBoundingClientRect(),top=sr.top-lr.top+lib.scrollTop,left=sr.left-lr.left;   /* the stage's place in the scrolling page */
+    /* the table is as tall as the whole page and scrolls with it: every object stays attached to one spot on it */
+    canvas.style.cssText=`left:${-left}px;top:${-top}px;width:${w}px;height:${Hc}px`;
+    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,Hc,false);camera.aspect=w/Hc;
+    camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33/2))*Hc/Hv));   /* taller canvas, same scale */
     /* back far enough that the presented book plus a sliver of its neighbours fills the width */
     const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));
     home.set(0,1.1,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));
-    const cr=canvas.getBoundingClientRect(),sr=stage.getBoundingClientRect(),oy=h/2-(sr.top+sr.height/2-cr.top);   /* slide the picture so the book sits in the stage's area, between the header and the title */
-    camera.setViewOffset(w,h,0,oy,w,h);camera.updateProjectionMatrix();if(mode==='browse'){camera.position.copy(home);camera.lookAt(homeTgt)}
-    camA.fov=33;camA.aspect=a;camA.position.copy(home);camA.lookAt(homeTgt);camA.setViewOffset(w,h,0,oy,w,h);camA.updateProjectionMatrix()};
-  const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(canvas);setTimeout(size,400);
+    const oy=Hc/2-(top+sr.height/2);   /* slide the picture so the book sits in the stage's area, between the header and the title */
+    camera.setViewOffset(w,Hc,0,oy,w,Hc);camera.updateProjectionMatrix();if(mode==='browse'){camera.position.copy(home);camera.lookAt(homeTgt)}
+    camA.fov=camera.fov;camA.aspect=camera.aspect;camA.position.copy(home);camA.lookAt(homeTgt);camA.setViewOffset(w,Hc,0,oy,w,Hc);camA.updateProjectionMatrix()};
+  const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(lib);if(lib.firstElementChild)ro.observe(lib.firstElementChild);setTimeout(size,400);
   stage.prepend(canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
   const hit=e=>{const b=canvas.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
