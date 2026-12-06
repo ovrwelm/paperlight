@@ -85,6 +85,7 @@ function skip(d){if(!on)return;paused=false;const n=plan.length;
 export async function toggleListen(t){
   if(t)toast=t;
   if(on)return stopListen();
+  if(S.layout==='feed'){toast('Read aloud is not in Feed yet');return}
   const book=R.currentBook();if(!book||book.kind==='pdf'){toast('Read aloud works with books, not PDF pages');return}
   plan=R.listenSentences();if(!plan.length){toast('Nothing to read here');return}
   on=true;paused=false;idx=0;bufs.clear();dropPre();peeked=false;tok++;const my=++run;paint();

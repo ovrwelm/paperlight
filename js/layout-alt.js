@@ -111,12 +111,12 @@ function fit(){
   const W=rows[0].clientWidth-46;
   rows.forEach(r=>{const t=r.querySelector('.t');t.style.fontSize='40px';const w=t.getBoundingClientRect().width;if(w)t.style.fontSize=Math.min(118,40*W/w)+'px'});
 }
-addEventListener('resize',()=>{if(X?.S.layout==='index')fit()});
+addEventListener('resize',()=>{if(X?.S.libLayout==='index')fit()});
 
 
 /* ---------------- Cozy: one big cover in the middle, neighbours leaning in ---------------- */
 function renderCozy(books){
-  const el=X.$('#alt'),open=X.S.layout==='open';   /* open: the info sits on a foreground panel */
+  const el=X.$('#alt'),open=X.S.libLayout==='open';   /* open: the info sits on a foreground panel */
   const all=books.filter(b=>!b.hiddenCopy),now=current(all);
   const list=filtered(books).sort((a,b)=>(b===now)-(a===now)||(b.opened||b.added)-(a.opened||a.added));
   el.innerHTML=list.length?`<div class="cz-rail">${list.map((b,i)=>`<div class="cz-s${i===0?' on':''}" data-open="${b.id}" data-i="${i}" role="button" tabindex="0" aria-label="${X.esc(b.title)}">${X.cover(b)}</div>`).join('')}</div>
@@ -127,7 +127,7 @@ function renderCozy(books){
   if(!list.length)return;
   const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
   const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open),st=state(b);
-    if(X.S.layout==='open'||X.S.layout==='cozy'){const im=slides[i].querySelector('img');if(im)tint(im)}
+    if(X.S.libLayout==='open'||X.S.libLayout==='cozy'){const im=slides[i].querySelector('img');if(im)tint(im)}
     t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
     m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'};
   m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
@@ -143,8 +143,8 @@ function renderCozy(books){
 }
 
 export function renderAlt(books){
-  if(['cozy','depth','open'].includes(X.S.layout))renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
-  if(['cozy','depth','open'].includes(X.S.layout))X.paint(X.$('#alt'));
+  if(['cozy','depth','open'].includes(X.S.libLayout))renderCozy(books);else if(X.S.libLayout==='ridge')renderRidge(books);else renderIndex(books);
+  if(['cozy','depth','open'].includes(X.S.libLayout))X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
@@ -156,5 +156,5 @@ export function wireAlt(){
     const f=e.target.closest('[data-af]');if(f){X.S.altFilter=f.dataset.af;X.save();return X.rerender()}
     const o=e.target.closest('[data-open]');if(o&&!fired)X.open(o.getAttribute('data-open'));
   });
-  if(document.fonts)document.fonts.ready.then(()=>{if(X.S.layout==='index')fit()});
+  if(document.fonts)document.fonts.ready.then(()=>{if(X.S.libLayout==='index')fit()});
 }

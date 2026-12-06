@@ -197,9 +197,9 @@ function sorted(){
 let altReady=false;
 function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,cover:coverHTML,paint:paintCovers,comm:()=>openCommunity(),Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
-  if(!S.cozyDone){S.cozyDone=1;S.layout='cozy';save()}
-  if(!['cozy','depth','open','riso','ridge','index'].includes(S.layout))S.layout='cozy';
-  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',['cozy','depth','open'].includes(S.layout));B.classList.toggle('lay-open',S.layout==='open');B.classList.toggle('lay-depth',S.layout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
+  if(!S.cozyDone){S.cozyDone=1;S.libLayout='cozy';save()}
+  if(!['cozy','depth','open','riso','ridge','index'].includes(S.libLayout))S.libLayout='cozy';
+  const alt=S.libLayout!=='riso';B.classList.toggle('lay-cozy',['cozy','depth','open'].includes(S.libLayout));B.classList.toggle('lay-open',S.libLayout==='open');B.classList.toggle('lay-depth',S.libLayout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.libLayout==='ridge');B.classList.toggle('lay-index',S.libLayout==='index');
   if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();syncBackdrop();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
@@ -350,7 +350,7 @@ async function openLibSettings(){
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="open">Booth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
+    <div class="seg" data-ls="libLayout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="open">Booth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>
@@ -369,7 +369,7 @@ async function openLibSettings(){
   $$('#libBody [data-ls]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.ls]===b.dataset.v)));
   openSheet('libSheet');
   $('#libBody').onclick=async e=>{
-    const seg=e.target.closest('[data-ls] button');if(seg){S[seg.parentElement.dataset.ls]=seg.dataset.v;save();openLibSettings();if(seg.parentElement.dataset.ls==='layout')renderLib();return}
+    const seg=e.target.closest('[data-ls] button');if(seg){S[seg.parentElement.dataset.ls]=seg.dataset.v;save();openLibSettings();if(seg.parentElement.dataset.ls==="libLayout")renderLib();return}
     const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
     if(s==='display'){syncSheet();openSheet('sheet')}
     if(s==='comm'){closeSheets(true);openCommunity()}
@@ -407,7 +407,7 @@ async function splash(){
   const enter=()=>{B.classList.add('enter');setTimeout(()=>B.classList.remove('enter'),2400)};
   const done=()=>{enter();sp.classList.add('done')};
   let skip=false;$('#skip').onclick=sp.onclick=()=>{skip=true};
-  const open=S.layout==='open';
+  const open=S.libLayout==='open';
   if(!canInk()){await wait(250);done();syncBackdrop();return}
   try{
     const op=openingMap(cv,{W:innerWidth,H:innerHeight,keep:open});
@@ -427,7 +427,7 @@ async function splash(){
 /* Booth layout, chosen later in Settings (no intro): show the finished drawing, booth and rain already gone, as the backdrop */
 let bdBusy=false;
 function syncBackdrop(){const sp=$('#splash');
-  if(S.layout!=='open'){if(sp.classList.contains('bg')){sp.classList.remove('bg');sp.classList.add('done')}return}
+  if(S.libLayout!=='open'){if(sp.classList.contains('bg')){sp.classList.remove('bg');sp.classList.add('done')}return}
   if(!sp.classList.contains('done')||bdBusy)return;
   bdBusy=true;const op=openingMap($('#splashC'),{W:innerWidth,H:innerHeight,still:true});
   op.done.then(()=>{sp.style.opacity='';sp.style.transition='';sp.classList.remove('done');sp.classList.add('bg')}).catch(()=>{}).finally(()=>{bdBusy=false})}
@@ -492,7 +492,7 @@ function registerSW(){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!B.classList.contains('reading')){reloaded=true;location.reload()}had=true});
 }
 initLook();paperTex();
-R.initReader({toggleMenu,isMenuOpen,closeMenus,showDict,showWiki,closeDict,dictOpen});
+R.initReader({toast,toggleMenu,isMenuOpen,closeMenus,showDict,showWiki,closeDict,dictOpen});
 const sp=splash();
 await seedSample();
 await loadLib();

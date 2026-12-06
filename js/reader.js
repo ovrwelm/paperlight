@@ -4,6 +4,7 @@ import {S,save,isInk,DEV,wait,reduced,fullFlash,isFlashing,esc} from './look.js'
 import {Books,Files} from './store.js';
 import {openEpub,openReflow,needPdf} from './books.js';
 import {lookup} from './dict.js';
+import {feedHTML,wireFeed} from './feed.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const B=document.body,root=document.documentElement;
@@ -16,7 +17,10 @@ let ui={};
 export function initReader(hooks){
   ui=hooks;view=$('#view');flow=$('#flow');ghosts=$('#ghosts');pdfBox=$('#pdfBox');pdfC=$('#pdfC');
   bindTouch();
-  view.addEventListener('scroll',()=>{if(S.layout!=='scroll'||isPdf())return;updateChrome();savePosSoon()},{passive:true});
+  wireFeed(flow,{book:()=>book,save:()=>Books.put(book),chapter:d=>chapterJump(ch+d,{}),tap:feedTap,mark:feedMark,
+    share:async(t,title)=>{const txt=`“${t}”
+— ${title}`;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);ui.toast?.('Copied to your clipboard')}}catch(e){}}});
+  view.addEventListener('scroll',()=>{if(!scrollish()||isPdf())return;updateChrome();savePosSoon()},{passive:true});
   $('#fl').addEventListener('click',e=>{e.stopPropagation();S.progIdx=((S.progIdx||0)+1)%PROG.length;updateChrome();save()});
   $('#scrub').addEventListener('input',e=>{const f=+e.target.value/1000;$('#scrubOut').textContent=Math.round(f*100)+'%'});
   $('#scrub').addEventListener('change',e=>goFraction(+e.target.value/1000));
@@ -26,6 +30,8 @@ export function initReader(hooks){
   setInterval(()=>{if(active())updateChrome()},30000);
 }
 const active=()=>!$('#read').hidden&&book;
+const scrollish=()=>S.layout==='scroll'||S.layout==='feed';   // Feed scrolls like the Scroll layout
+const isFeed=()=>S.layout==='feed'&&!isPdf();
 const isPdf=()=>book?.kind==='pdf';
 
 /* ---------- opening a book ---------- */
@@ -58,8 +64,8 @@ async function loadChapter(i,{frac=0,last=false,anchor=''}={}){
   await document.fonts.ready;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   await imagesReady();
-  layout();
-  if(anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el)goPage(pageOf(el),true)}
+  layout();lastScroll=scrollish();
+  if(anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el)toEl(el)}
   else if(last)goPage(pages-1,true);
   else goPage(Math.round(frac*Math.max(0,pages-perView)),true);
   updateChrome();savePosSoon();
@@ -67,10 +73,10 @@ async function loadChapter(i,{frac=0,last=false,anchor=''}={}){
 }
 function renderChapter(){
   const isLast=ch===chCount-1;
-  flow.innerHTML=chapHTML+(isLast?`<p class="bookend">— End of ${esc(book.title)} —</p>`:'');
+  flow.innerHTML=isFeed()?feedHTML(chapHTML,{book,ch,chCount,label:chapterLabel()}):chapHTML+(isLast?`<p class="bookend">— End of ${esc(book.title)} —</p>`:'');
   /* added as a real element after parsing, so a book with a broken or unclosed tag can't swallow it */
   const em=document.createElement('span');em.className='endmark';em.id='endmark';flow.appendChild(em);
-  if(S.bionic!=='off')bionic(flow,S.bionic);
+  if(S.bionic!=='off')isFeed()?flow.querySelectorAll('.fp-t').forEach(e=>bionic(e,S.bionic)):bionic(flow,S.bionic);
   B.dataset.bionic=S.bionic;
 }
 function imagesReady(){const imgs=[...flow.querySelectorAll('img')].filter(i=>!i.complete);
@@ -98,13 +104,13 @@ export function applyType(){
   /* Kindle's typesetting falls back to ragged-right when lines get short */
   st.setProperty('--align',S.align==='justify'&&measure<34?'left':S.align);
   st.setProperty('--mx',(isPdf()?6:+S.margin)+'px');
-  B.dataset.layout=isPdf()?'single':S.layout;B.dataset.chrome=S.chrome;B.dataset.bars=S.bars||'page';B.dataset.bionic=S.bionic;
+  B.dataset.layout=isPdf()?'single':S.layout==='feed'?'scroll':S.layout;B.classList.toggle('feed',isFeed());B.dataset.chrome=S.chrome;B.dataset.bars=S.bars||'page';B.dataset.bionic=S.bionic;
 }
 const pageOf=el=>{const r=el.getClientRects()[0];if(!r)return 0;return Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step))};
 function layout(){
   root.style.setProperty('--lift','0px');
   if(isPdf())return;
-  if(S.layout==='scroll'){perView=1;flow.style.transform='none';flow.style.width='';flow.style.transition='none';ghosts.innerHTML='';
+  if(scrollish()){perView=1;flow.style.transform='none';flow.style.width='';flow.style.transition='none';ghosts.innerHTML='';
     pages=Math.max(1,Math.round(flow.scrollHeight/Math.max(1,view.clientHeight)));return}
   /* the page holds a whole number of lines; the leftover sliver goes above the text, not below it,
      so the gap between the last line and the page number stays the same in portrait and landscape */
@@ -124,16 +130,19 @@ function layout(){
 export function relayout(){
   if(!book)return;applyType();
   if(isPdf()){renderPdf();return}
-  const f=pages>perView?page/Math.max(1,pages-perView):0;
+  const wasScroll=lastScroll,sf=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight),f=pages>perView?page/Math.max(1,pages-perView):0;
   renderChapter();
-  requestAnimationFrame(()=>{layout();goPage(Math.round(f*Math.max(0,pages-perView)),true);updateChrome()});
+  requestAnimationFrame(()=>{layout();lastScroll=scrollish();
+    if(scrollish()){const fr=wasScroll?sf:f;view.scrollTop=fr*Math.max(0,view.scrollHeight-view.clientHeight)}
+    else goPage(Math.round((wasScroll?sf:f)*Math.max(0,pages-perView)),true);updateChrome()});
 }
+let lastScroll=false;
 let rt;function relayoutSoon(){clearTimeout(rt);rt=setTimeout(relayout,140)}
 /* page turns: one quick, smooth slide on every theme (no e-ink flash or ghosting) */
 const TURN=280;let ghostT;
 function setX(x,anim){curX=x;flow.style.transition=anim?`transform ${anim}ms cubic-bezier(.22,.9,.3,1)`:'none';flow.style.transform=`translate3d(${x}px,0,0)`}
 function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Math.min(maxP,p));if(S.layout==='spread')p-=p%2;page=p;
-  if(S.layout==='scroll'){view.scrollTop=p/Math.max(1,pages-1)*(view.scrollHeight-view.clientHeight);return}
+  if(scrollish()){view.scrollTop=p/Math.max(1,pages-1)*(view.scrollHeight-view.clientHeight);return}
   setX(-p*step,instant?0:TURN)}
 
 /* ---------- e-paper page update ---------- */
@@ -196,8 +205,8 @@ async function chapterJump(i,opts){
   else if(document.startViewTransition&&!reduced())await document.startViewTransition(go).finished.catch(()=>{});
   else await go();
 }
-export function next(){if(isPdf())return pdfTurn(pdfPage+1);if(S.layout==='scroll')return;turnTo(page+perView)}
-export function prev(){if(isPdf())return pdfTurn(pdfPage-1);if(S.layout==='scroll')return;turnTo(page-perView)}
+export function next(){if(isPdf())return pdfTurn(pdfPage+1);if(scrollish())return;turnTo(page+perView)}
+export function prev(){if(isPdf())return pdfTurn(pdfPage-1);if(scrollish())return;turnTo(page-perView)}
 export async function goFraction(f){
   if(isPdf())return pdfTurn(Math.max(1,Math.round(f*(pdfPages-1))+1));
   const target=f*total;let i=0;while(i<chCount-1&&cum[i+1]<=target)i++;
@@ -205,7 +214,8 @@ export async function goFraction(f){
   if(i===ch){goPage(Math.round(fr*Math.max(0,pages-perView)),true);updateChrome();savePosSoon()}
   else await chapterJump(i,{frac:fr});
 }
-export async function goTo(i,anchor){if(i===ch&&anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el){goPage(pageOf(el),true);updateChrome();return}}
+const toEl=el=>{if(isFeed())view.scrollTop+=el.getBoundingClientRect().top-view.getBoundingClientRect().top-8;else goPage(pageOf(el),true)};
+export async function goTo(i,anchor){if(i===ch&&anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el){toEl(el);updateChrome();return}}
   await chapterJump(i,{anchor})}
 
 /* ---------- PDF pages ---------- */
@@ -250,12 +260,12 @@ const fmtMin=m=>m<1?'less than a minute':m<60?`${Math.round(m)} min`:`${Math.flo
 function stats(){
   if(isPdf())return {f:pdfPages>1?(pdfPage-1)/(pdfPages-1):1,cur:pdfPage,of:pdfPages,chLeft:0,bookLeft:0};
   let pf;
-  if(S.layout==='scroll'){pf=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight)}
+  if(scrollish()){pf=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight)}
   else pf=pages<=perView?1:(page+perView)/pages;
   pf=Math.min(1,pf);
   const done=cum[ch]+sizes[ch]*pf;
   const cpm=5.6*250;
-  return {f:done/total,cur:S.layout==='scroll'?Math.round(pf*Math.max(1,pages-1))+1:page+1,curEnd:perView>1?Math.min(pages,page+2):0,of:pages,
+  return {f:done/total,cur:scrollish()?Math.round(pf*Math.max(1,pages-1))+1:page+1,curEnd:perView>1?Math.min(pages,page+2):0,of:pages,
     chLeft:sizes[ch]*(1-pf)/cpm,bookLeft:(total-done)/cpm,loc:Math.max(1,Math.round(done/150)),locs:Math.round(total/150)};
 }
 export function updateChrome(){
@@ -276,7 +286,7 @@ export function updateChrome(){
     el.hl.textContent=tocLabel;el.hr.textContent=`${pg} of ${s.of}`;
     el.fl.textContent=book.title;el.fr.textContent=prog==='chapter'?fmtMin(s.chLeft)+' left':prog==='book'?fmtMin(s.bookLeft)+' left':`${pct}% read`;
   }else if(S.chrome==='book'){el.hc.textContent=s.cur%2?book.title:tocLabel;el.fc.textContent=pg}
-  $('#bar').style.width=S.layout==='scroll'&&!isPdf()?'':`calc(${pct}% + ${S.chrome==='kobo'?0:2*(isPdf()?6:S.margin)}px)`;
+  $('#bar').style.width=scrollish()&&!isPdf()?'':`calc(${pct}% + ${S.chrome==='kobo'?0:2*(isPdf()?6:S.margin)}px)`;
   $('#scrub').value=Math.round(s.f*1000);$('#scrubOut').textContent=pct+'%';
   $('#mChap').textContent=isPdf()?`Page ${s.cur} of ${s.of}`:tocLabel;
   $('#mPct').textContent=isPdf()?`${pct}%`:`${pct}% · ${fmtMin(s.bookLeft)} left`;
@@ -288,13 +298,20 @@ function chapterLabel(){if(!src)return '';let best=null;for(const t of src.toc||
 let st;function savePosSoon(){clearTimeout(st);st=setTimeout(savePos,400)}
 async function savePos(){
   if(!book)return;const s=stats();
-  const frac=isPdf()?0:(S.layout==='scroll'?view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight):pages>perView?page/(pages-perView):0);
+  const frac=isPdf()?0:(scrollish()?view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight):pages>perView?page/(pages-perView):0);
   let excerpt=book.progress?.excerpt||'';if(!isPdf()){try{excerpt=pageText().slice(0,180)}catch(e){}}
   book.progress={ch,frac,page:pdfPage,pct:s.f,excerpt};book.opened=Date.now();
   if(s.f>=0.995&&!book.finished)book.finished=true;
   try{await Books.put(book)}catch(e){}
 }
 export const position=()=>book?.progress;
+/* Feed: a tap on a slide (after the double-tap wait) works like a tap on the Scroll layout */
+function feedTap(e){if(ui.isMenuOpen()){ui.closeMenus();return}if(ui.dictOpen()){ui.closeDict();return}
+  if(S.lookup==='tap'&&tryLookup(e.clientX,e.clientY))return;ui.toggleMenu(true)}
+/* Feed: the bookmark on a post */
+function feedMark(id,pf,text){book.marks=book.marks||[];const k='post:'+id,f=book.marks.find(m=>m.k===k);
+  if(f)book.marks=book.marks.filter(m=>m!==f);else book.marks.push({ch,f:(cum[ch]+sizes[ch]*pf)/total,page:0,label:chapterLabel(),text:text.slice(0,90),at:Date.now(),k});
+  Books.put(book);updateChrome();return !f}
 
 /* ---------- bookmarks and contents ---------- */
 function markKey(){const s=stats();return isPdf()?`p${pdfPage}`:`${ch}:${(s.f).toFixed(4)}`}
@@ -341,12 +358,12 @@ function bindTouch(){
   const tz=$('#panel');
   /* scroll layout: press and hold a word for its definition */
   let sh=null,shx=0,shy=0;
-  tz.addEventListener('pointerdown',e=>{if(!(S.layout==='scroll'&&!isPdf()&&S.lookup==='hold'))return;shx=e.clientX;shy=e.clientY;clearTimeout(sh);sh=setTimeout(()=>{held=true;holdStart(shx,shy)},430)});
-  tz.addEventListener('pointermove',e=>{if(selecting&&S.layout==='scroll'){holdMove(e.clientX,e.clientY);return}if(sh&&Math.hypot(e.clientX-shx,e.clientY-shy)>8){clearTimeout(sh);sh=null}});
-  ['pointerup','pointercancel'].forEach(t=>tz.addEventListener(t,()=>{clearTimeout(sh);sh=null;if(selecting&&S.layout==='scroll')holdEnd()}));
+  tz.addEventListener('pointerdown',e=>{if(!(scrollish()&&!isPdf()&&S.lookup==='hold'))return;shx=e.clientX;shy=e.clientY;clearTimeout(sh);sh=setTimeout(()=>{held=true;holdStart(shx,shy)},430)});
+  tz.addEventListener('pointermove',e=>{if(selecting&&scrollish()){holdMove(e.clientX,e.clientY);return}if(sh&&Math.hypot(e.clientX-shx,e.clientY-shy)>8){clearTimeout(sh);sh=null}});
+  ['pointerup','pointercancel'].forEach(t=>tz.addEventListener(t,()=>{clearTimeout(sh);sh=null;if(selecting&&scrollish())holdEnd()}));
   /* while picking words, the page must not scroll under the finger */
   document.addEventListener('touchmove',e=>{if(selecting&&e.cancelable)e.preventDefault()},{passive:false});
-  tz.addEventListener('pointerdown',e=>{if(S.layout==='scroll'&&!isPdf())return;if(e.target.closest('#fl'))return;down=true;sx=e.clientX;sy=e.clientY;st0=performance.now();dx=0;drag=false;held=false;
+  tz.addEventListener('pointerdown',e=>{if(scrollish()&&!isPdf())return;if(e.target.closest('#fl'))return;down=true;sx=e.clientX;sy=e.clientY;st0=performance.now();dx=0;drag=false;held=false;
     try{tz.setPointerCapture(e.pointerId)}catch(_){}
     if(S.lookup==='hold'&&!isPdf()){clearTimeout(holdT);holdT=setTimeout(()=>{if(!drag&&down){held=true;holdStart(sx,sy)}},430)}});
   tz.addEventListener('pointermove',e=>{if(!down)return;if(selecting){holdMove(e.clientX,e.clientY);return}if(held)return;dx=e.clientX-sx;const dy=e.clientY-sy;
@@ -367,7 +384,7 @@ function bindTouch(){
     }
     if(x<0.3)prev();else if(x>0.7)next();else ui.toggleMenu(true)});
   tz.addEventListener('pointercancel',()=>{down=false;clearTimeout(holdT);if(selecting){holdEnd();return}if(!isPdf())setX(-page*step,240)});
-  $('#panel').addEventListener('click',e=>{if(S.layout==='scroll'&&!isPdf()&&e.target.closest('#view')){
+  $('#panel').addEventListener('click',e=>{if(scrollish()&&!isPdf()&&e.target.closest('#view')){
     if(held){held=false;return}
     if(S.lookup==='tap'&&tryLookup(e.clientX,e.clientY))return;ui.toggleMenu(!ui.isMenuOpen())}});
 }
@@ -425,7 +442,7 @@ export function listenSentences(){
   const seg=new Intl.Segmenter('en',{granularity:'sentence'}),out=[];
   const blocks=[...flow.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')].filter(b=>!b.querySelector('p,h1,h2,h3,h4,li,blockquote,figcaption'));
   for(const b of blocks){const t=b.textContent;for(const s of seg.segment(t)){const text=s.segment.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(text))out.push({text,block:b,a:s.index,b:s.index+s.segment.length})}}
-  const vr=view.getBoundingClientRect(),scroll=S.layout==='scroll';
+  const vr=view.getBoundingClientRect(),scroll=scrollish();
   const startsOnOrAfter=s=>{const r=rangeFor(s.block,s.a,s.b).getClientRects()[0];if(!r)return true;return scroll?r.top>=vr.top-2:r.left>=vr.left-2};
   let lo=0,hi=out.length;while(lo<hi){const m=(lo+hi)>>1;if(startsOnOrAfter(out[m]))hi=m;else lo=m+1}
   return out.slice(Math.min(lo,Math.max(0,out.length-1)));
@@ -433,7 +450,7 @@ export function listenSentences(){
 /* light up the sentence being read; turn the page first if it sits on another page */
 export async function focusSentence(s){
   const range=rangeFor(s.block,s.a,s.b),r=range.getClientRects()[0];if(!r)return;
-  if(S.layout==='scroll'){const vr=view.getBoundingClientRect();if(r.bottom>vr.bottom-20||r.top<vr.top)view.scrollTo({top:view.scrollTop+r.top-vr.top-vr.height*.3,behavior:'smooth'});await wait(350)}
+  if(scrollish()){const vr=view.getBoundingClientRect();if(r.bottom>vr.bottom-20||r.top<vr.top)view.scrollTo({top:view.scrollTop+r.top-vr.top-vr.height*.3,behavior:'smooth'});await wait(350)}
   else{let p=Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step));if(S.layout==='spread')p-=p%2;
     if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon();await wait(TURN+60)}}
   paintSel(rangeFor(s.block,s.a,s.b));

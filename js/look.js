@@ -5,6 +5,10 @@ export const DEF={theme:'cozy',device:'pw',ambient:'auto',light:35,warmth:20,fon
 export const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('paperlight')||'{}'))}catch(e){}
 try{if(!localStorage.getItem('paperlight')&&document.documentElement.dataset.theme==='dark')S.theme='night'}catch(e){}
+/* the library layout used to share the key S.layout with the reading layout (single / two pages / scroll); now it has its own */
+const LIBL=['cozy','depth','open','riso','ridge','index'];
+if(!S.libLayout)S.libLayout=LIBL.includes(S.layout)?S.layout:'cozy';
+if(LIBL.includes(S.layout))S.layout='single';
 if(!S.czTheme){S.czTheme=1;S.theme='cozy'} /* once: Cozy becomes the reading theme */
 export const save=()=>{try{localStorage.setItem('paperlight',JSON.stringify(S))}catch(e){}};
 

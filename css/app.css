@@ -863,3 +863,51 @@ html body.lay-cozy #commSheet.open{animation:czSheet .45s cubic-bezier(.2,.8,.2,
 body.reading.menu .bar,body.reading .sheet.open,body.reading #dictPop{animation:none!important}
 html body.lay-cozy #commSheet.open{animation:czSlide .55s cubic-bezier(.2,.85,.25,1) both}
 @keyframes czSlide{from{transform:translateY(calc(100% + 40px))}to{transform:none}}
+
+/* ---- Feed layout: the book as a feed of Instagram-style posts, three swipe-able slides of text each ---- */
+body.feed #hd,body.feed #ft{display:none}
+body.feed #panel{touch-action:pan-x pan-y}
+body.feed #view{top:var(--st);bottom:var(--sb);left:var(--sl);right:var(--sr);touch-action:pan-x pan-y}
+body.feed .flow{padding:0 0 22vh;text-align:left;hyphens:manual;-webkit-hyphens:manual}
+.fpost{border-bottom:1px solid color-mix(in oklab,var(--ink) 14%,transparent);padding-bottom:12px}
+.fp-hdr{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.fp-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#f7ecdc;font:700 16px var(--serif)}
+.fp-who{min-width:0}
+.fp-who b{display:block;font:600 14px/1.15 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-who span{display:block;font:400 12px/1.25 var(--ui);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-media{position:relative}
+.fp-slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.fp-slides::-webkit-scrollbar{display:none}
+.fp-s{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;aspect-ratio:4/5;display:flex;align-items:center;padding:30px 30px;background:var(--soft)}
+.fp-t{width:100%}
+.fp-t p,.fp-t blockquote{margin:0 0 .75em;font-family:var(--font);font-size:var(--fs);line-height:var(--lh);font-weight:var(--fw,400);text-align:left;color:var(--ink)}
+.fp-t blockquote{padding-left:14px;border-left:3px solid color-mix(in oklab,var(--ink) 30%,transparent);font-style:italic}
+.fp-t .fp-hd{margin:0 0 .7em;font:700 1.4em/1.2 var(--font);font-style:normal;text-align:left;color:var(--ink)}
+.fp-a{display:block;height:0}
+.fp-n{position:absolute;top:10px;right:10px;padding:3px 9px;border-radius:12px;background:#000000b3;color:#fff;font:600 12px var(--ui);pointer-events:none}
+.fp-big{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.fp-big svg{width:92px;height:92px;fill:#fff;stroke:none;filter:drop-shadow(0 4px 14px #00000066)}
+.fp-big.pop{animation:fpPop .8s ease both}
+@keyframes fpPop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.18)}40%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.fp-btns{display:flex;align-items:center;gap:2px;padding:6px 6px 0}
+.fp-b{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--ink);padding:0}
+.fp-b svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fp-like.on svg{fill:#e0354b;stroke:#e0354b;animation:fpLike .35s ease}
+@keyframes fpLike{40%{transform:scale(1.3)}}
+.fp-mk.on svg{fill:currentColor}
+.fp-dots{flex:1;display:flex;justify-content:center;gap:5px}
+.fp-dots i{width:6px;height:6px;border-radius:50%;background:color-mix(in oklab,var(--ink) 25%,transparent)}
+.fp-dots i.on{background:#3b82f6}
+.fp-lk{padding:2px 14px 0;font:600 14px var(--ui)}
+.fp-cap{padding:4px 14px 0;font:400 14px/1.35 var(--ui)}
+.fp-cap b{font-weight:600}
+.fp-vn{display:block;padding:6px 14px 0;font:400 14px var(--ui);color:var(--mute);background:none;border:0;text-align:left}
+.fp-cm{padding:6px 14px 0}
+.fp-note{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font:400 14px/1.35 var(--ui)}
+.fp-note b{font-weight:600}
+.fp-note button{background:none;border:0;color:var(--mute);font-size:20px;line-height:1;padding:0 6px}
+.fp-form{display:flex;gap:8px;margin-top:6px}
+.fp-form input{flex:1;min-width:0;height:40px;border:0;border-bottom:1px solid var(--mute);background:transparent;color:var(--ink);font:400 16px var(--ui);outline:none;user-select:auto;-webkit-user-select:auto;border-radius:0}
+.fp-form button{border:0;background:none;color:#3b82f6;font:600 14px var(--ui)}
+.fp-nav{display:block;margin:18px auto;padding:12px 22px;border:1.5px solid var(--rule);border-radius:24px;background:none;color:var(--ink);font:600 14px var(--ui)}
+.fp-end{text-align:center;color:var(--mute);padding:32px 0;font:italic 15px var(--serif)}
