@@ -967,7 +967,7 @@ html body.lay-shelf:not(.reading) .cz-info{margin-top:6px}
 
 /* 3D version: the canvas replaces the flat spines; the flat ones stay as the fallback */
 .sh-stage.sh3 .sh-i,.sh-stage.sh3 .sh-plank{display:none}
-.sh-stage.sh3{overflow:visible;height:clamp(300px,calc(100dvh - 405px),520px);touch-action:pan-y}
+.sh-stage.sh3{overflow:visible;height:clamp(300px,108vw,520px);touch-action:pan-y}
 .sh-stage[data-mode=inspect],.sh-stage[data-mode=focusing]{touch-action:none}
 .sh-gl{position:absolute;left:0;right:0;width:100%;display:block;outline:0;z-index:6;clip-path:inset(var(--m,0px) 0);filter:drop-shadow(0 0 0 #0000);transition:clip-path .4s,filter .5s}
 .sh-stage[data-mode=focusing] .sh-gl,.sh-stage[data-mode=inspect] .sh-gl,.sh-stage[data-mode=returning] .sh-gl{clip-path:inset(0);filter:drop-shadow(0 16px 14px #0008)}

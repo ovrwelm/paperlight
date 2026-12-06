@@ -89,7 +89,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,60);
   scene.add(new THREE.HemisphereLight('#ffeccd','#6e5848',1.45));
   const key=new THREE.DirectionalLight('#ffe9c9',2.1);key.position.set(-3.5,6,5.5);key.castShadow=true;
-  Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-2,near:.5,far:22});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;scene.add(key,key.target);
+  Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-2,near:.5,far:22});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.04;scene.add(key,key.target);
   const rim=new THREE.DirectionalLight('#c8d5e5',.9);rim.position.set(5,3,-4);scene.add(rim);
 
   /* the shelf: one long plank and a lip */
@@ -103,11 +103,11 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const lip=new THREE.Mesh(new RoundedBoxGeometry(len,.14,.16,3,.03),new THREE.MeshStandardMaterial({color:'#7d5942',roughness:.6}));lip.position.set(cur/2,-.07,2.15);furniture.add(lip);
 
   /* orange fabric hung behind the books, in soft vertical folds */
-  const fab=fabricTex();fab.repeat.set(len*2.2,14);
+  const fab=fabricTex();fab.repeat.set(len*1.1,7);
   const fg=new THREE.PlaneGeometry(len,7.5,Math.ceil(len*7),20),fpos=fg.attributes.position;
   for(let i=0;i<fpos.count;i++){const x=fpos.getX(i);fpos.setZ(i,Math.sin(x*2.3)*.3+Math.sin(x*.8+1.3)*.4)}
   fg.computeVertexNormals();
-  const cloth=new THREE.Mesh(fg,new THREE.MeshPhysicalMaterial({color:'#fff',map:fab,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color('#ffb36b')}));
+  const cloth=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({color:'#fff',map:fab}));
   cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;furniture.add(cloth);
   /* books */
   const lane=layoutLane(Math.max(...thick)),picks=[],textures=[];
