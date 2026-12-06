@@ -16,7 +16,8 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] "+" adds a book (EPUB and PDF)
 - [ ] Book options menu ("...") opens
 - [ ] The three sample books are there (Gatsby, Moby-Dick, Walden) with printed covers
-- [ ] Library layouts all work: Cozy (default), Riso, Ridgeline, Index
+- [ ] Library layouts all work: Cozy (default), Colour, Riso, Ridgeline, Index
+- [ ] Colour layout: covers only, no words; each cover is grey above and in colour from the bottom up to how far you've read (new = all grey, done = all colour); filters, "+", search and Community shelf still work; tapping a cover opens it; the 7 layout buttons in Settings fit on two rows
 - [ ] Cozy: one big cover in the middle, neighbours lean in, swiping changes the title/time left under it, tapping the middle opens it, the green phonebook logo is top-left, the filter pill fits on screen without scrolling
 - [ ] The now-reading cover fills its column
 - [ ] A PDF converts into a resizable book, with pictures if that option is on

@@ -142,9 +142,20 @@ function renderCozy(books){
   update();
 }
 
+/* ---------------- Colouring in: covers start grey and gain colour from the bottom as you read ---------------- */
+function renderColour(books){
+  const el=X.$('#alt'),all=books.filter(b=>!b.hiddenCopy),now=current(all);
+  const list=filtered(books).sort((a,b)=>(b===now)-(a===now)||(b.opened||b.added)-(a.opened||a.added));
+  const img=b=>X.cover(b).match(/<img[^>]*>/)[0];   /* just the picture: no spine or tilt, this layout is flat */
+  el.innerHTML=(list.length?`<div class="co-grid">${list.map(b=>{const p=pct(b);return `<div class="co-c" data-open="${b.id}" role="button" tabindex="0" aria-label="${X.esc(b.title)}, ${state(b)==='done'?'finished':p+'% read'}"><div class="co-g">${img(b)}<div class="co-gr" style="--cut:${p}%">${img(b)}</div></div></div>`}).join('')}</div>`:`<p class="cz-none">Nothing here. Try another filter.</p>`)
+    +`<div class="co-foot">${filterBar('co-filt')}<button type="button" class="co-comm">Community shelf</button></div>`;
+  el.querySelector('.co-comm').onclick=()=>X.comm();
+}
+
 export function renderAlt(books){
-  if(['cozy','depth','open'].includes(X.S.libLayout))renderCozy(books);else if(X.S.libLayout==='ridge')renderRidge(books);else renderIndex(books);
-  if(['cozy','depth','open'].includes(X.S.libLayout))X.paint(X.$('#alt'));
+  const L=X.S.libLayout;
+  if(['cozy','depth','open'].includes(L))renderCozy(books);else if(L==='colour')renderColour(books);else if(L==='ridge')renderRidge(books);else renderIndex(books);
+  if(['cozy','depth','open','colour'].includes(L))X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
