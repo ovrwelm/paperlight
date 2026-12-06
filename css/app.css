@@ -978,6 +978,10 @@ html body.lay-shelf #app{--booth-tint:#fff}
 .sh-act button{border:0;border-radius:24px;padding:11px 20px;font:600 14px var(--ui2,sans-serif);background:var(--cz-chip);color:var(--cz-ink);box-shadow:0 2px 8px #0003}
 .sh-act .sh-read{background:var(--cz-acc);color:#fff}
 
-/* ---- Shelf: header and foreground get a soft wool-bouclé texture (ambientCG Carpet016, CC0), lit from the top left ---- */
-html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) #lib{background:url(../assets/tex/wool.jpg) 0 0/520px local}
-html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .libtop{background:url(../assets/tex/wool.jpg) 0 0/520px}
+/* ---- Shelf: header and foreground are cream painted Liquid Glass: frosted slabs with a lit rim, a soft inner glow and a faint paint grain ---- */
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) #lib{background:radial-gradient(120% 45% at 15% 0,#fffdf8cc,#fffdf800 70%),linear-gradient(180deg,#f9efdcd9,#f1e2c6d9 55%,#ead8b8d9),url(../assets/tex/wool.jpg) 0 0/520px local;background-blend-mode:normal,normal,soft-light}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .libtop{background:linear-gradient(180deg,#fffaf0e6,#f6e8d0e6 70%,#efdfc2e6),url(../assets/tex/wool.jpg) 0 0/520px;background-blend-mode:normal,soft-light;box-shadow:inset 0 1.5px 0 #fff,inset 0 -2px 0 #fffc,inset 0 -14px 20px -10px #fff9,0 6px 16px -8px #5a3a1a40}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .libtop .ib,html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .sh-act button:not(.sh-read){background:linear-gradient(160deg,#fffdf6d9,#f3e5ca99);box-shadow:inset 0 1.5px 0 #fff,inset 0 -1.5px 0 #d9c39a66,0 3px 10px -3px #6a4a2a50;border:1px solid #fff9;backdrop-filter:blur(6px)}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .sh-stage.sh3[data-mode=browse]::before,html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .sh-stage.sh3[data-mode=browse]::after{content:"";position:absolute;left:0;right:0;height:2px;z-index:7;pointer-events:none;background:linear-gradient(90deg,#fff0,#fffe 20%,#fff9 70%,#fff0)}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .sh-stage.sh3[data-mode=browse]::before{top:0}
+html body.lay-shelf:not(.reading):not(.lay-open):not(.lay-depth):not([data-t=einkdark],[data-t=night]) .sh-stage.sh3[data-mode=browse]::after{bottom:0}
