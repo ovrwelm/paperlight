@@ -161,7 +161,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   /* the two panes (header above, foreground below) cast soft shadows into the opening; drawn inside the window only, so a book pushed out stays unshaded */
   const ovScene=new THREE.Scene(),ovCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:'varying vec2 v;void main(){float a=(1.-smoothstep(0.,.2,1.-v.y))*.5+(1.-smoothstep(0.,.14,v.y))*.38+(1.-smoothstep(0.,.05,min(v.x,1.-v.x)))*.1;gl_FragColor=vec4(.1,.04,.01,a);}'})));
+    fragmentShader:'varying vec2 v;void main(){float t=1.-smoothstep(0.,.3,1.-v.y),b=1.-smoothstep(0.,.22,v.y),a=t*t*.24+b*b*.18+(1.-smoothstep(0.,.05,min(v.x,1.-v.x)))*.1;gl_FragColor=vec4(.1,.04,.01,a);}'})));
   const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},shiftK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:PY1,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
@@ -234,6 +234,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
     shelf.position.x=-(N>1?lerp(centre[f],centre[g],u):centre[0]);
+    books.forEach((b,i)=>{const d=i-scroll;b.slot.position.x=centre[i]+Math.sign(d)*.5*Math.max(0,1-Math.abs(Math.abs(d)-1))});   /* the books beside the centred one step aside so their spines show */
     tick(ts);
     /* the scene (backdrop, shelf, props) is drawn by a fixed camera inside a window whose top and bottom close in while a book is out; the book itself is drawn on top, uncropped, by the moving camera */
     const out=mode!=='browse',h=stage.clientHeight,tt=winK.v=out?Math.min(1,winK.v+dt/.5):Math.max(0,winK.v-dt/.4),t=h*.18*(tt*tt*(3-2*tt)),sl=books[selected]?.slot;
