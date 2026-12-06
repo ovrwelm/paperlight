@@ -198,9 +198,9 @@ let altReady=false;
 function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,cover:coverHTML,paint:paintCovers,comm:()=>openCommunity(),Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
   if(!S.cozyDone){S.cozyDone=1;S.layout='cozy';save()}
-  if(!['cozy','depth','riso','ridge','index'].includes(S.layout))S.layout='cozy';
-  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',S.layout==='cozy'||S.layout==='depth');B.classList.toggle('lay-depth',S.layout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
-  if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();return}
+  if(!['cozy','depth','open','riso','ridge','index'].includes(S.layout))S.layout='cozy';
+  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',['cozy','depth','open'].includes(S.layout));B.classList.toggle('lay-open',S.layout==='open');B.classList.toggle('lay-depth',S.layout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
+  if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();syncBackdrop();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
   const cont=[...books].filter(b=>status(b)==='reading').sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
@@ -350,7 +350,7 @@ async function openLibSettings(){
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
+    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="open">Booth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>
@@ -407,14 +407,30 @@ async function splash(){
   const enter=()=>{B.classList.add('enter');setTimeout(()=>B.classList.remove('enter'),2400)};
   const done=()=>{enter();sp.classList.add('done')};
   let skip=false;$('#skip').onclick=sp.onclick=()=>{skip=true};
-  if(!canInk()){await wait(250);done();return}
+  const open=S.layout==='open';
+  if(!canInk()){await wait(250);done();syncBackdrop();return}
   try{
-    const op=openingMap(cv,{W:innerWidth,H:innerHeight});
+    const op=openingMap(cv,{W:innerWidth,H:innerHeight,keep:open});
+    if(open)B.classList.add('op-a');   // the library waits, hidden, under the drawing
     let iv;await Promise.race([op.done,new Promise(r=>{iv=setInterval(()=>{if(skip)r()},50)})]);clearInterval(iv);
+    if(open){
+      /* Booth layout: the drawing stays as the library's backdrop. The booth and rain fade out while the foreground panel slides up, then the books and their info pop in. */
+      if(skip)op.seek(6);
+      sp.classList.add('bg');
+      const fade=op.fadeOut(1300);B.classList.remove('op-a');B.classList.add('op-b');
+      (async()=>{await wait(800);B.classList.remove('op-b');B.classList.add('op-c');await fade;await wait(1500);B.classList.remove('op-c')})();
+      return}
     op.stop();
     {enter();sp.style.transition='opacity .7s';sp.style.opacity='0';await wait(700);sp.classList.add('done')}
-  }catch(e){console.warn(e);done()}
+  }catch(e){console.warn(e);B.classList.remove('op-a','op-b','op-c');done()}
 }
+/* Booth layout, chosen later in Settings (no intro): show the finished drawing, booth and rain already gone, as the backdrop */
+let bdBusy=false;
+function syncBackdrop(){const sp=$('#splash');
+  if(S.layout!=='open'){if(sp.classList.contains('bg')){sp.classList.remove('bg');sp.classList.add('done')}return}
+  if(!sp.classList.contains('done')||bdBusy)return;
+  bdBusy=true;const op=openingMap($('#splashC'),{W:innerWidth,H:innerHeight,still:true});
+  op.done.then(()=>{sp.style.opacity='';sp.style.transition='';sp.classList.remove('done');sp.classList.add('bg')}).catch(()=>{}).finally(()=>{bdBusy=false})}
 
 /* ---------- paper texture for backlit themes ---------- */
 function paperTex(){const N=420,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');

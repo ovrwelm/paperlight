@@ -102,12 +102,13 @@ addEventListener('resize',()=>{if(X?.S.layout==='index')fit()});
 
 /* ---------------- Cozy: one big cover in the middle, neighbours leaning in ---------------- */
 function renderCozy(books){
-  const el=X.$('#alt');const all=books.filter(b=>!b.hiddenCopy),now=current(all);
+  const el=X.$('#alt'),open=X.S.layout==='open';   /* open: the info sits on a foreground panel */
+  const all=books.filter(b=>!b.hiddenCopy),now=current(all);
   const list=filtered(books).sort((a,b)=>(b===now)-(a===now)||(b.opened||b.added)-(a.opened||a.added));
   el.innerHTML=list.length?`<div class="cz-rail">${list.map((b,i)=>`<div class="cz-s${i===0?' on':''}" data-open="${b.id}" data-i="${i}" role="button" tabindex="0" aria-label="${X.esc(b.title)}">${X.cover(b)}</div>`).join('')}</div>
-    <div class="cz-info" aria-live="polite"><div class="cz-t"></div><div class="cz-m"></div><div class="cz-bar"><i></i></div></div>`
+    ${open?'<div class="op-fg">':''}<div class="cz-info" aria-live="polite"><div class="cz-t"></div><div class="cz-m"></div><div class="cz-bar"><i></i></div></div>${open?'</div>':''}`
     :`<p class="cz-none">Nothing here. Try another filter.</p>`;
-  el.insertAdjacentHTML('beforeend',filterBar('cz-filt')+'<button type="button" class="cz-comm">Community shelf</button>');
+  (open&&el.querySelector('.op-fg')||el).insertAdjacentHTML('beforeend',filterBar('cz-filt')+'<button type="button" class="cz-comm">Community shelf</button>');
   el.querySelector('.cz-comm').onclick=()=>X.comm();
   if(!list.length)return;
   const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
@@ -127,8 +128,8 @@ function renderCozy(books){
 }
 
 export function renderAlt(books){
-  if(X.S.layout==='cozy'||X.S.layout==='depth')renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
-  if(X.S.layout==='cozy'||X.S.layout==='depth')X.paint(X.$('#alt'));
+  if(['cozy','depth','open'].includes(X.S.layout))renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
+  if(['cozy','depth','open'].includes(X.S.layout))X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
