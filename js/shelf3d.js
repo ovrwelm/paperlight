@@ -162,7 +162,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const ovScene=new THREE.Scene(),ovCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'varying vec2 v;void main(){float a=(1.-smoothstep(0.,.2,1.-v.y))*.5+(1.-smoothstep(0.,.14,v.y))*.38+(1.-smoothstep(0.,.05,min(v.x,1.-v.x)))*.1;gl_FragColor=vec4(.1,.04,.01,a);}'})));
-  const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
+  const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},shiftK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
   const size=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),a=w/h,H2=h+2*OVER;
@@ -180,7 +180,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     const h=ray.intersectObjects(picks.filter(p=>p.parent.parent.visible!==false),false)[0];return h?h.object.userData.i:-1};
 
   const browseTo=i=>{target=Math.max(0,Math.min(N-1,i))};
-  const focus=()=>{if(mode!=='browse'||tr)return;selected=shown;controls=null;loading=0;setMode('focusing')};
+  const focus=()=>{if(mode!=='browse'||tr)return;selected=shown;controls=null;loading=0;shiftK.v=0;setMode('focusing')};
   const back=async()=>{if(mode!=='inspect'&&mode!=='focusing')return;
     if(controls){fromPos.copy(camera.position);fromTgt.copy(controls.target);controls.dispose();controls=null}else{fromPos.copy(camera.position);fromTgt.copy(homeTgt)}
     setMode('returning')};
@@ -230,6 +230,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
         fp=.9999}   /* waits here until the controls have loaded */
       if(mode==='returning'&&fp<=0){setMode('browse');books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));camera.position.copy(home);camera.lookAt(homeTgt)}
     }
+    if(controls){shiftK.v=Math.min(1,shiftK.v+dt/.6);controls.target.set(bookC.x,bookC.y+.26*shiftK.v*shiftK.v*(3-2*shiftK.v),bookC.z)}   /* selected: the book sits high in the opening; once inspected it eases down, hanging further over the lower pane */
     if(controls)controls.update();
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
