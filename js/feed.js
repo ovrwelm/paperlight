@@ -47,12 +47,13 @@ const IC={heart:'<path d="M20.8 5a5.2 5.2 0 0 0-7.4 0L12 6.4 10.6 5a5.2 5.2 0 0 
   note:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
   send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',mark:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const avHTML=book=>book.avatar?`<span class="fp-av" role="button" tabindex="0" aria-label="Change picture"><img src="${book.avatar}" alt=""></span>`:`<span class="fp-av" role="button" tabindex="0" aria-label="Change picture" style="background:${hue(book.title)}">${esc([...book.title.replace(/^(the|a|an)\s+/i,'')][0]||'B').toUpperCase()}</span>`;
 const COL=['#b8532f','#2f4a36','#c99a3a','#2a241b'];
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return COL[h%COL.length]};
 
 export function feedHTML(html,{book,ch,chCount,label}){
   const posts=buildPosts(html),st=book.feed||{},likes=st.likes||{},notes=st.notes||{},marks=book.marks||[];
-  const n=posts.length,av=`<span class="fp-av" style="background:${hue(book.title)}">${esc([...book.title.replace(/^(the|a|an)\s+/i,'')][0]||'B').toUpperCase()}</span>`;
+  const n=posts.length,av=avHTML(book);
   const out=[ch>0?`<button class="fp-nav" data-fa="prev" type="button">Previous chapter</button>`:''];
   posts.forEach((sl,i)=>{
     const id=`${ch}.${i}`,liked=!!likes[id],nn=(notes[id]||[]).length,marked=marks.some(m=>m.k==='post:'+id);
@@ -70,6 +71,31 @@ export function feedHTML(html,{book,ch,chCount,label}){
       <div class="fp-cm" hidden></div></article>`)});
   out.push(ch<chCount-1?`<button class="fp-nav" data-fa="next" type="button">Next chapter</button>`:`<p class="fp-end">The end</p>`);
   return out.join('');
+}
+
+/* change the book's picture: choose a photo, drag and zoom it inside a circle, save a 256px square */
+function pickAvatar(book,done){
+  const f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=()=>{const file=f.files[0];if(!file)return;const img=new Image();img.onload=()=>crop(img);img.src=URL.createObjectURL(file)};
+  f.click();
+  function crop(img){
+    const Z=280,o=document.createElement('div');o.className='av-crop';
+    o.innerHTML=`<div class="av-box"><div class="av-view"><canvas width="${Z}" height="${Z}"></canvas></div><input type="range" min="0" max="100" value="0" aria-label="Zoom"><div class="av-act"><button type="button" data-a="x">Cancel</button>${book.avatar?'<button type="button" data-a="r">Remove</button>':''}<button type="button" data-a="s">Save</button></div></div>`;
+    document.body.append(o);
+    const cv=o.querySelector('canvas'),g=cv.getContext('2d'),sl=o.querySelector('input');
+    const min=Z/Math.min(img.width,img.height);let k=min,x=0,y=0;   // x,y = image centre offset from the middle
+    const clamp=()=>{const mx=Math.max(0,(img.width*k-Z)/2),my=Math.max(0,(img.height*k-Z)/2);x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y))};
+    const draw=(c=g,s=Z)=>{const r=s/Z;c.fillStyle='#000';c.fillRect(0,0,s,s);c.drawImage(img,(Z/2+x-img.width*k/2)*r,(Z/2+y-img.height*k/2)*r,img.width*k*r,img.height*k*r)};
+    draw();
+    sl.oninput=()=>{k=min*(1+sl.value/100*3);clamp();draw()};
+    let p=null;cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+    cv.onpointermove=e=>{if(!p)return;x+=e.clientX-p[0];y+=e.clientY-p[1];p=[e.clientX,e.clientY];clamp();draw()};
+    cv.onpointerup=cv.onpointercancel=()=>p=null;
+    o.onclick=e=>{const a=e.target.dataset?.a;if(!a&&e.target!==o)return;
+      if(a==='s'){const out=document.createElement('canvas');out.width=out.height=256;draw(out.getContext('2d'),256);book.avatar=out.toDataURL('image/jpeg',.85);done()}
+      else if(a==='r'){delete book.avatar;done()}
+      if(a||e.target===o){o.remove();URL.revokeObjectURL(img.src)}};
+  }
 }
 
 /* buttons, double-tap to like, notes, and the dots under the slides */
@@ -100,6 +126,7 @@ export function wireFeed(flow,H){
       else if(act==='mark'){const on=H.mark(p.dataset.id,(+p.dataset.i)/Math.max(1,+p.dataset.n),text(p));a.classList.toggle('on',on);a.setAttribute('aria-pressed',on)}
       else if(act==='prev')H.chapter(-1);else if(act==='next')H.chapter(1);
       return}
+    if(e.target.closest('.fp-av')){e.stopPropagation();pickAvatar(book(),()=>{H.save();flow.querySelectorAll('.fp-av').forEach(x=>x.outerHTML=avHTML(book()))});return}
     if(e.target.closest('.fp-cm,.fp-form,.fp-hdr,.fp-btns,.fp-lk,.fp-cap,.fp-vn')){e.stopPropagation();return}
     const sl=e.target.closest('.fp-slides');
     if(sl){e.stopPropagation();const now=performance.now(),p=post(sl);
