@@ -127,7 +127,7 @@ function renderCozy(books){
   if(!list.length)return;
   const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
   const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open),st=state(b);
-    if(X.S.layout==='open'){const im=slides[i].querySelector('img');if(im)tint(im)}
+    if(X.S.layout==='open'||X.S.layout==='cozy'){const im=slides[i].querySelector('img');if(im)tint(im)}
     t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
     m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'};
   m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
