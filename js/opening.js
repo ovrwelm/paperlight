@@ -11,7 +11,7 @@ const CX=432,CY=1012,CW=638,CH=1110;
 const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;
 uniform sampler2D uImg,uMap,uPap,uMask;
-uniform vec2 uRes,uSize;uniform vec4 uBox;uniform float uT,uF,uPx;
+uniform vec2 uRes,uSize;uniform vec4 uBox;uniform float uT,uF,uPx,uFd;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
@@ -27,6 +27,9 @@ void main(){
   float T=M.r*${TMAX}.+((vn(ip*.05)-.5)*.6+(vn(ip*.45)-.5)*.18+(vn(ip*1.7)-.5)*.07)*(1.-sf);
   float age=uT-T;
   vec3 col=mix(paper,O,smoothstep(0.,mix(.34,.22,sf),age));
+  /* the booth dissolves into bare paper (the title above it stays) */
+  float ds=smoothstep(0.,.3,uFd*1.3-(vn(ip*.03)*.6+vn(ip*.12)*.4)*.3)*smoothstep(740.,820.,ip.y);
+  col=mix(col,texture2D(uPap,c).rgb*(.975+.05*gr),ds);
   vec3 wi=vec3(.075,.05,.035);
   float wet=smoothstep(-.1,.18,age)*(1.-smoothstep(.2,2.4,age))*(1.-sf); /* the outline fades in as final ink: no wet look */
   float halo=M.g*(.55+.9*vn(ip*.4+3.)*vn(ip*.13+9.)*2.);
@@ -58,14 +61,14 @@ void main(){
   float rp=h(gi+7.),ph2=fract(uT*.8+rp),rr=ph2*8.;
   vec2 d2=(gf-vec2(.3+.4*h(gi+3.),.3+.4*h(gi+5.)))*vec2(44.,16.)*vec2(1.,2.6);
   rn=max(rn,step(.5,rp)*step(0.,ip.y-1490.)*step(ip.y,1600.)*(1.-smoothstep(.2,.2+uPx,abs(length(d2)-rr)))*(1.-ph2)*.35);
-  col=mix(col,vec3(.2,.15,.12),clamp(rn,0.,1.)*zone*(1.-texture2D(uMask,c).r)*(1.-clamp(M.g*1.6,0.,1.))*(.75+.25*vn(ip*.9)));
+  col=mix(col,vec3(.2,.15,.12),clamp(rn,0.,1.)*zone*(1.-uFd)*(1.-texture2D(uMask,c).r)*(1.-clamp(M.g*1.6,0.,1.))*(.75+.25*vn(ip*.9)));
   vec2 e=min(uv,1.-uv)*uBox.zw;
   gl_FragColor=vec4(mix(bg,col,smoothstep(0.,uF,min(e.x,e.y))),1.);
 }`;
 
 const load=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=new URL('../img/'+f,import.meta.url).href});
 
-export function openingMap(cv,{W,H}){
+export function openingMap(cv,{W,H,still=false,keep=false}){
   const dpr=Math.min(2,devicePixelRatio||1);
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   const gl=cv.getContext('webgl',{alpha:false,antialias:false});
@@ -77,7 +80,7 @@ export function openingMap(cv,{W,H}){
   gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.97,.91,.85,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
   const U=n=>gl.getUniformLocation(pr,n);
-  let stopped=false;
+  let stopped=false,want=null;const ctl={};
   const done=Promise.all([load('opening.jpg'),load('opening-map.png'),load('opening-paper.png'),load('opening-mask.png')]).then(imgs=>new Promise(res=>{
     imgs.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
@@ -88,10 +91,21 @@ export function openingMap(cv,{W,H}){
     const s=Math.min(W*.9/CW,H*.86/CH)*dpr;
     gl.uniform2f(U('uRes'),cv.width,cv.height);gl.uniform2f(U('uSize'),iw,ih);
     gl.uniform4f(U('uBox'),cv.width/2-CX*s,cv.height/2-CY*s,iw*s,ih*s);gl.uniform1f(U('uF'),70*s);gl.uniform1f(U('uPx'),1/s);
-    const uT=U('uT'),S0=performance.now(),k=window.__slow||1;
+    const uT=U('uT'),uFd=U('uFd'),k=window.__slow||1;let S0=performance.now(),fd=0,fade=null,ended=false;
+    const draw=t=>{gl.uniform1f(uT,t);gl.uniform1f(uFd,fd);gl.drawArrays(gl.TRIANGLES,0,3)};
+    /* keep: after END the loop goes on (the rain falls) so the booth and rain can be faded out */
     const frame=now=>{if(stopped){res();return}
-      const t=(now-S0)/1000/k;gl.uniform1f(uT,t);gl.drawArrays(gl.TRIANGLES,0,3);
-      if(t>=END){res();return}requestAnimationFrame(frame)};
-    requestAnimationFrame(frame)}));
-  return{done,stop(){stopped=true}};
+      const t=(now-S0)/1000/k;
+      if(fade){const x=Math.min(1,(now-fade.from)/fade.ms);fd=x*x*(3-2*x)}
+      draw(t);
+      if(t>=END&&!ended){ended=true;res()}
+      if(t>=END&&!keep)return;
+      if(fade&&fd>=1){ctl.running=false;fade.ok();fade=null;return}
+      requestAnimationFrame(frame)};
+    ctl.seek=t=>{S0=performance.now()-t*1000*k};
+    ctl.fade=ms=>new Promise(ok=>{fade={ms,from:performance.now(),ok};if(!ctl.running){ctl.running=true;requestAnimationFrame(frame)}});
+    if(want!=null)ctl.seek(want);
+    if(still){fd=1;draw(END+2);res();return}
+    ctl.running=true;requestAnimationFrame(frame)}));
+  return{done,stop(){stopped=true},seek:t=>{want=t;ctl.seek?.(t)},fadeOut:ms=>done.then(()=>ctl.fade(ms))};
 }
