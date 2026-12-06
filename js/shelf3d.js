@@ -10,8 +10,8 @@ import {INKS} from './covers.js';
 /* ---- desk props: CC0 models from KayKit (see assets/desk), plus a few things drawn in code ---- */
 const PROPS={   /* file, height in shelf units (a book is 1.97 tall), width of the gap it gets */
   lamp:['desk/lamp_table',1.6,.9],mug:['desk/mug_full',.5,.55],plant:['desk/cactus_small_A',.62,.55],frame:['desk/pictureframe_standing_A',1.05,.75],stack:['desk/book_set',.62,.85],notebook:[null,0,1.05],
-  candles:['fantasy/CandleStick_Triple',.8,.75],candle:['fantasy/Candle_2',.65,.4],scroll:['fantasy/Scroll_1',.25,.9],potion:['fantasy/Potion_2',.75,.5],books:['fantasy/Book_Stack_1',.6,.8]};   /* desk/: KayKit Furniture Bits; fantasy/: Quaternius Fantasy Props MegaKit (both CC0) */
-const CYCLE=['mug','candles','plant','scroll','notebook','candle','potion','frame','stack','books'];
+  candles:['fantasy/CandleStick_Triple',.8,.75],candle:['fantasy/Candle_2',.65,.4],scroll:['fantasy/Scroll_1',.25,.9],potion:['fantasy/Potion_2',.75,.5],books:['fantasy/Book_Stack_1',.6,.8],tea:['fantasy/Mug',.5,.55],plate:['fantasy/Table_Plate',.12,.85]};   /* desk/: KayKit Furniture Bits; fantasy/: Quaternius Fantasy Props MegaKit (both CC0) */
+const CYCLE=['mug','candles','plate','plant','scroll','tea','notebook','candle','potion','frame','stack','books'];
 let MODELS=null;
 function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
   const ld=new GLTFLoader(),out={};
@@ -90,8 +90,8 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const shelf=new THREE.Group(),furniture=new THREE.Group();shelf.add(furniture);scene.add(shelf);
   const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.12,centre=[],gaps=[];let cur=0;
   const addGap=kind=>{const wd=PROPS[kind][2]+.15;gaps.push({kind,x:cur+wd/2});cur+=wd+gap};
-  addGap('lamp');   /* the lamp lies just before the first (most recent) book, then something small after every second book */
-  thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+gap;if((i+1)%2===0&&i<N-1)addGap(CYCLE[(i/2|0)%CYCLE.length])});
+  addGap('lamp');   /* the lamp lies just before the first (most recent) book, then something small after every book */
+  thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+gap;if(i<N-1)addGap(CYCLE[i%CYCLE.length])});
   const len=cur+16;
   const fab=fabricTex();fab.repeat.set(len*2.2,CLOTH_H*1.87);
   const fg=new THREE.PlaneGeometry(len,CLOTH_H,Math.ceil(len*7),20),fpos=fg.attributes.position;
