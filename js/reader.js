@@ -438,4 +438,11 @@ export async function focusSentence(s){
     if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon();await wait(TURN+60)}}
   paintSel(rangeFor(s.block,s.a,s.b));
 }
-export async function listenNextChapter(){if(!book||isPdf()||ch>=chCount-1)return false;await chapterJump(ch+1,{});return true}
+/* no flash or fade between chapters while reading aloud: the next chapter swaps in as fast as a page turn */
+export async function listenNextChapter(){if(!book||isPdf()||ch>=chCount-1)return false;partials=0;ghosts.innerHTML='';await loadChapter(ch+1,{});return true}
+/* the first sentences of the next chapter, so the voice can prepare them before the chapter changes */
+export async function listenPeek(){if(!book||isPdf()||ch>=chCount-1)return [];
+  const c=await chapterData(ch+1),d=new DOMParser().parseFromString(c.html,'text/html'),seg=new Intl.Segmenter('en',{granularity:'sentence'}),out=[];
+  for(const b of d.body.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')){if(b.querySelector('p,h1,h2,h3,h4,li,blockquote,figcaption'))continue;
+    for(const s of seg.segment(b.textContent)){const t=s.segment.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(t))out.push(t);if(out.length>=3)return out}}
+  return out}
