@@ -15,6 +15,10 @@ let MODELS=null;
 function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
   const ld=new GLTFLoader(),out={};
   await Promise.all([...new Set(Object.values(PROPS).map(p=>p[0]).filter(Boolean))].map(async f=>{out[f]=(await ld.loadAsync(`assets/desk/${f}.gltf`)).scene}));
+  const {toCreasedNormals}=await import('three/addons/utils/BufferGeometryUtils.js');
+  Object.values(out).forEach(sc=>sc.traverse(m=>{if(!m.isMesh)return;
+    m.geometry=toCreasedNormals(m.geometry,1.3);   /* clay: rounded-over edges, matte, a little self-light so shadows stay soft */
+    m.material=m.material.clone();Object.assign(m.material,{roughness:.95,metalness:0,emissive:new THREE.Color('#fff'),emissiveMap:m.material.map,emissiveIntensity:.2});m.material.color.lerp(new THREE.Color('#ffeee2'),.2)}));
   return out}).catch(e=>{MODELS=null;throw e}))}
 const glowTex=(()=>{let t;return()=>t||(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
   r.addColorStop(0,'#fff');r.addColorStop(.35,'#ffffff55');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,128,128);t=new THREE.CanvasTexture(c);return t})()})();
@@ -24,18 +28,13 @@ const lampGlow=()=>{const c=document.createElement('canvas');c.width=c.height=12
 function fabricTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#d9772f';g.fillRect(0,0,64,64);
   for(let i=0;i<64;i+=2){g.fillStyle=i%4?'rgba(255,190,120,.2)':'rgba(120,45,5,.18)';g.fillRect(i,0,1,64);g.fillStyle=i%4?'rgba(120,45,5,.15)':'rgba(255,190,120,.18)';g.fillRect(0,i,64,1)}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-function woodTex(len){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
-  g.fillStyle='#6b4a36';g.fillRect(0,0,512,128);let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<70;i++){const y=r()*128,a=.04+r()*.1;g.strokeStyle=r()>.5?`rgba(40,22,12,${a})`:`rgba(190,140,100,${a*.8})`;g.lineWidth=.6+r()*1.6;g.beginPath();g.moveTo(0,y);
-    for(let x=0;x<=512;x+=64)g.lineTo(x,y+(r()-.5)*5);g.stroke()}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,len/4),1);t.anisotropy=4;return t}
 function ruled(w,h,lines,margin){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#efe6d2';g.fillRect(0,0,w,h);
   g.strokeStyle='#8aa3b855';g.lineWidth=1.5;for(let y=h*.14;y<h;y+=h/lines){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
   if(margin){g.strokeStyle='#c4584a77';g.beginPath();g.moveTo(w*.14,0);g.lineTo(w*.14,h);g.stroke()}
   g.strokeStyle='#3a4a6a99';g.lineWidth=2;let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;     /* a few lines of scribbled handwriting */
   for(let k=0;k<4;k++){const y=h*.14+k*h/lines*(1+.0)-4;g.beginPath();g.moveTo(w*.2,y);for(let x=w*.2;x<w*(.5+r()*.35);x+=9)g.lineTo(x,y-3-r()*6*(k%2?1:.6));g.stroke()}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
-function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMaterial({color:INKS.brick,roughness:.8}),paper=new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,map:ruled(256,320,13,true)});
+function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMaterial({color:'#e9987c',roughness:1}),paper=new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,map:ruled(256,320,13,true)});
   const add=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry||0;o.castShadow=o.receiveShadow=true;g.add(o);return o};
   add(new RoundedBoxGeometry(.78,.1,1,2,.02),[cover,cover,paper,cover,cover,cover],0,.05,0,.14);                 /* the notebook, open page up */
   add(new RoundedBoxGeometry(.7,.012,.9,1,.004),new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,map:ruled(256,320,13,false)}),.12,.116,.08,-.32);   /* a loose sheet on top */
@@ -90,7 +89,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const r=renderer(),canvas=r.domElement,N=list.length,ac=new AbortController(),sig={signal:ac.signal}; r.autoClear=false;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,60);
-  scene.add(new THREE.HemisphereLight('#ffeccd','#6e5848',1.45));
+  scene.add(new THREE.HemisphereLight('#ffeccd','#a58470',1.45));
   const key=new THREE.DirectionalLight('#ffe9c9',2.1);key.position.set(-3.5,6,5.5);key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-2,near:.5,far:22});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.04;scene.add(key,key.target);
   const rim=new THREE.DirectionalLight('#c8d5e5',.9);rim.position.set(5,3,-4);scene.add(rim);
@@ -101,9 +100,9 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const addGap=kind=>{const wd=PROPS[kind][2]+.8;gaps.push({kind,x:cur+wd/2});cur+=wd+gap};   /* +.8: the front book is 1.3 wide, so a prop needs room beside it */
   addGap('lamp');   /* the lamp stands just before the first (most recent) book, then something small after every second book */
   thick.forEach((t,i)=>{cur+=t/2;centre[i]=cur;cur+=t/2+gap;if((i+1)%2===0&&i<N-1)addGap(CYCLE[(i/2|0)%CYCLE.length])});
-  const len=cur+16,plankMat=new THREE.MeshStandardMaterial({color:'#fff',roughness:.7,map:woodTex(len)});
-  const plank=new THREE.Mesh(new RoundedBoxGeometry(len,.22,3.6,3,.04),plankMat);plank.position.set(cur/2,-.11,.4);plank.receiveShadow=true;furniture.add(plank);
-  const lip=new THREE.Mesh(new RoundedBoxGeometry(len,.14,.16,3,.03),new THREE.MeshStandardMaterial({color:'#7d5942',roughness:.6}));lip.position.set(cur/2,-.07,2.15);furniture.add(lip);
+  const len=cur+16,plankMat=new THREE.MeshStandardMaterial({color:'#cf9575',roughness:1});
+  const plank=new THREE.Mesh(new RoundedBoxGeometry(len,.22,3.6,5,.1),plankMat);plank.position.set(cur/2,-.11,.4);plank.receiveShadow=true;furniture.add(plank);
+  const lip=new THREE.Mesh(new RoundedBoxGeometry(len,.16,.2,5,.07),new THREE.MeshStandardMaterial({color:'#e9b99d',roughness:1}));lip.position.set(cur/2,-.07,2.15);furniture.add(lip);
 
   /* orange fabric hung behind the books, in soft vertical folds */
   const fab=fabricTex();fab.repeat.set(len*2.2,14);
