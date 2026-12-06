@@ -752,6 +752,21 @@ html body.lay-cozy:not(.reading) #alt{display:flex;flex-direction:column;min-hei
 .cz-m.tap{cursor:pointer;display:inline-block;padding:8px 14px;margin-top:2px;border-radius:20px}
 .cz-m.tap:active{background:var(--cz-chip)}
 .cz-comm{align-self:center;border:0;background:none;margin-top:12px;padding:8px 14px;font:600 13px var(--ui2,sans-serif);color:var(--cz-mute);text-decoration:underline;text-decoration-color:var(--cz-track);text-underline-offset:4px}
+/* ---- Depth: a dark backdrop with the wordmark behind the book, the book floating over the edge, text in front ---- */
+html body.lay-depth:not(.reading){--dp-dark:#2d2018;--dp-lift:#4b372a;--dp-cream:#f4e8d5;--dp-split:65%}
+html body.lay-depth:not(.reading):is([data-t=einkdark],[data-t=night]){--dp-dark:#1a130e;--dp-lift:#2d2018;--dp-cream:#241d17}
+html body.lay-depth:not(.reading) #app{background:radial-gradient(ellipse 90% 38% at 50% 40%,var(--dp-lift) 0%,transparent 100%) 0 0/100% var(--dp-split) no-repeat,linear-gradient(var(--dp-dark) var(--dp-split),var(--dp-cream) var(--dp-split))}
+html body.lay-depth:not(.reading) #app::after{opacity:.3}
+html body.lay-depth:not(.reading) .libtop .logo{display:none}
+html body.lay-depth:not(.reading) .libtop{justify-content:flex-end}
+html body.lay-depth:not(.reading) .acts .ib{background:#ffffff1f;color:#f4e7d3;box-shadow:none}
+html body.lay-depth:not(.reading) #alt{position:relative;margin-top:32px}
+html body.lay-depth:not(.reading) #alt::before{content:"";position:absolute;z-index:0;left:50%;top:calc(38px - min(84vw,330px)*.287);width:min(84vw,330px);aspect-ratio:327/109;transform:translateX(-50%);background:url(../img/logo.png) center/contain no-repeat;pointer-events:none}
+html body.lay-depth:not(.reading) .cz-rail{position:relative;z-index:1;padding-left:calc(50% - min(30vw,118px));padding-right:calc(50% - min(30vw,118px));padding-bottom:64px;margin-bottom:-42px;margin-top:10px}
+html body.lay-depth:not(.reading) .cz-s{width:min(60vw,236px)}
+html body.lay-depth:not(.reading) .cz-s .cv{box-shadow:0 38px 34px -18px #000000b3,0 14px 14px -6px #00000066,0 2px 3px #0000004d}
+html body.lay-depth:not(.reading) .cz-info{height:108px}
+html body.lay-depth:not(.reading) .cz-info,html body.lay-depth:not(.reading) .cz-filt,html body.lay-depth:not(.reading) .cz-comm{position:relative;z-index:2}
 /* ---- Cozy reading theme: the same warm cream and paper grain as the library ---- */
 /* the grain sits UNDER the text (as part of the background), never over it, and the page colour is flat so nothing fades at the top */
 body[data-t=cozy] #app,body[data-t=cozy] #panel{background:#f7ecdc}
