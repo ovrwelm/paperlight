@@ -2,8 +2,22 @@
    Ridgeline: each book is a ridge whose outline is the real length of its chapters; the part you've read is filled.
    Index: no covers, only type. Each title is set to fill the line; weight = how far you've read, width = how long the book is. */
 
+import {INKS} from './covers.js';
 let X;
 export function initAlt(ctx){X=ctx}
+
+/* Booth layout: the backdrop is washed with the scheme colour that dominates the selected cover (the covers are printed in these inks) */
+const WASH={brick:'#f3b79d',forest:'#bfd6c4',mustard:'#f1d58f',dark:'#d6c9ba'},tints=new Map();
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+export function dominant(img){
+  if(tints.has(img.src))return tints.get(img.src);
+  const c=document.createElement('canvas');c.width=24;c.height=36;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,24,36);
+  const d=g.getImageData(0,0,24,36).data,t={paper:0,brick:0,forest:0,mustard:0,dark:0};
+  for(let i=0;i<d.length;i+=4){let best='paper',bd=1e9;for(const k in t){const p=rgb(INKS[k]),e=(d[i]-p[0])**2+(d[i+1]-p[1])**2+(d[i+2]-p[2])**2;if(e<bd){bd=e;best=k}}t[best]++}
+  let top=Object.keys(WASH).sort((a,b)=>t[b]-t[a])[0];if(t[top]<d.length/4*.15)top='paper';   /* paper and bare covers: no wash */
+  tints.set(img.src,top);return top}
+function tint(img){const go=()=>document.documentElement.style.setProperty('--booth-tint',WASH[dominant(img)]||'#ffffff');
+  if(img.complete&&img.naturalWidth)go();else img.addEventListener('load',go,{once:true})}
 
 /* lengths: words and per-chapter sizes, counted once in the background */
 const words=b=>b.words||Math.max(8000,Math.round((b.size||400000)/(b.kind==='pdf'?40:11)));
@@ -113,6 +127,7 @@ function renderCozy(books){
   if(!list.length)return;
   const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
   const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open),st=state(b);
+    if(X.S.layout==='open'){const im=slides[i].querySelector('img');if(im)tint(im)}
     t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
     m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'};
   m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
