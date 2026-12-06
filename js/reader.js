@@ -26,7 +26,9 @@ export function initReader(hooks){
   $('#scrub').addEventListener('change',e=>goFraction(+e.target.value/1000));
   addEventListener('keydown',e=>{if(!active()||document.querySelector('.sheet.open'))return;
     if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next()}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}});
-  addEventListener('resize',()=>{if(active())relayoutSoon()});
+  /* a phone's toolbar sliding away while you scroll changes only the height: that must not rebuild a scrolling layout (Feed went blank) */
+  let lastW=innerWidth;
+  addEventListener('resize',()=>{if(!active())return;const wch=innerWidth!==lastW;lastW=innerWidth;if(scrollish()&&!wch){updateChrome();return}relayoutSoon()});
   setInterval(()=>{if(active())updateChrome()},30000);
 }
 const active=()=>!$('#read').hidden&&book;
@@ -51,6 +53,7 @@ export async function openBook(b){
 }
 export function closeBook(persist=true){
   if(persist&&book)savePos();
+  B.dataset.feed='';themeColor('');
   src?.dispose?.();src=null;chCache.clear();pdf?.destroy?.();pdf=null;book=null;ghosts.innerHTML='';flow.innerHTML='';
 }
 export const currentBook=()=>book;
@@ -97,6 +100,9 @@ function bionic(rootEl,strength){
 /* ---------- typography and layout ---------- */
 const FONTS={literata:'"Literata V",Georgia,serif',newyork:'ui-serif,"New York","Iowan Old Style",Georgia,serif',charter:'Charter,"Bitstream Charter","Charis SIL",Georgia,serif',
   iowan:'"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif',georgia:'Georgia,serif',sans:'-apple-system,system-ui,"Segoe UI",Roboto,sans-serif'};
+/* the phone's status bar follows Feed's Instagram day / night colours, and goes back to the book theme afterwards */
+function themeColor(fd){const m=document.querySelector('meta[name=theme-color]');if(!m)return;
+  m.content=fd==='day'?'#ffffff':fd==='night'?'#000000':(root.style.getPropertyValue('--bg').trim()||m.content)}
 export function applyType(){
   const st=root.style;
   st.setProperty('--font',FONTS[S.font]||FONTS.literata);st.setProperty('--fs',S.size+'px');st.setProperty('--lh',S.lh);
@@ -104,7 +110,8 @@ export function applyType(){
   /* Kindle's typesetting falls back to ragged-right when lines get short */
   st.setProperty('--align',S.align==='justify'&&measure<34?'left':S.align);
   st.setProperty('--mx',(isPdf()?6:+S.margin)+'px');
-  B.dataset.layout=isPdf()?'single':S.layout==='feed'?'scroll':S.layout;B.classList.toggle('feed',isFeed());B.dataset.chrome=S.chrome;B.dataset.bars=S.bars||'page';B.dataset.bionic=S.bionic;
+  B.dataset.layout=isPdf()?'single':S.layout==='feed'?'scroll':S.layout;B.classList.toggle('feed',isFeed());
+  const fd=isFeed()?(S.feedTheme||'day'):'';B.dataset.feed=fd;themeColor(fd);B.dataset.chrome=S.chrome;B.dataset.bars=S.bars||'page';B.dataset.bionic=S.bionic;
 }
 const pageOf=el=>{const r=el.getClientRects()[0];if(!r)return 0;return Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step))};
 function layout(){
