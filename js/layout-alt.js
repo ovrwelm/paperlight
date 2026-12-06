@@ -114,6 +114,11 @@ function fit(){
 addEventListener('resize',()=>{if(X?.S.libLayout==='index')fit()});
 
 
+/* the title, time left and progress bar under the focused book (Cozy and Shelf) */
+function info(b,t,m,bar){const st=state(b);
+  t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
+  m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'}
+
 /* ---------------- Cozy: one big cover in the middle, neighbours leaning in ---------------- */
 function renderCozy(books){
   const el=X.$('#alt'),open=X.S.libLayout==='open';   /* open: the info sits on a foreground panel */
@@ -126,10 +131,9 @@ function renderCozy(books){
   el.querySelector('.cz-comm').onclick=()=>X.comm();
   if(!list.length)return;
   const rail=el.querySelector('.cz-rail'),slides=[...rail.children],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
-  const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open),st=state(b);
+  const show=i=>{const b=list.find(x=>x.id===slides[i].dataset.open);
     if(X.S.libLayout==='open'||X.S.libLayout==='cozy'){const im=slides[i].querySelector('img');if(im)tint(im)}
-    t.textContent=b.title;const pl=Math.max(1,Math.round((1-(b.progress?.pct||0))*pages(b)));
-    m.textContent=st==='done'?'Finished':st==='new'?(b.author||'New'):X.S.czTime?`${fmt(minsLeft(b))} left`:`${pl} page${pl>1?'s':''} left`;m.classList.toggle('tap',st==='reading');bar.style.width=pct(b)+'%';bar.parentElement.style.visibility=st==='new'?'hidden':'visible'};
+    info(b,t,m,bar)};
   m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();show(cur)};
   let cur=-1,raf=0;
   const update=()=>{raf=0;const c=rail.scrollLeft+rail.clientWidth/2;let best=0,bd=1e9;
@@ -152,10 +156,68 @@ function renderColour(books){
   el.querySelector('.co-comm').onclick=()=>X.comm();
 }
 
+/* ---------------- Shelf: a row of spines on a plank; the book you land on is pulled forward as a cover ---------------- */
+const SPINES=['brick','forest','mustard','dark','paper'];
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+let shelf3d=null;
+function renderShelf(books){
+  shelf3d?.dispose();shelf3d=null;
+  const el=X.$('#alt'),all=books.filter(b=>!b.hiddenCopy),now=current(all);
+  const list=filtered(books).sort((a,b)=>(b===now)-(a===now)||(b.opened||b.added)-(a.opened||a.added));
+  el.innerHTML=(list.length?`<div class="sh-stage" tabindex="0" aria-label="Bookshelf: swipe sideways"><div class="sh-plank"></div>${list.map((b,i)=>{const h=hash(b.id||b.title),k=SPINES[h%5];
+      return `<div class="sh-i" data-open="${b.id}" data-i="${i}" role="button" aria-label="${X.esc(b.title)}"><div class="sh-sp" style="background:${INKS[k]};color:${k==='paper'?INKS.dark:INKS.paper}"><b>${X.esc(b.title)}</b><i>${X.esc((b.author||'').split(' ').pop())}</i></div><div class="sh-cv">${X.cover(b)}</div></div>`}).join('')}</div>
+    <div class="cz-info" aria-live="polite"><div class="cz-t"></div><div class="cz-m"></div><div class="cz-bar"><i></i></div></div>`:`<p class="cz-none">Nothing here. Try another filter.</p>`)
+    +(list.length?'<div class="sh-act"><button type="button" class="sh-read">Read</button><button type="button" class="sh-inspect">Inspect in 3D</button></div>':'')+filterBar('cz-filt')+'<button type="button" class="cz-comm">Community shelf</button>';
+  el.querySelector('.cz-comm').onclick=()=>X.comm();
+  if(!list.length)return;
+  const stage=el.querySelector('.sh-stage'),items=[...stage.querySelectorAll('.sh-i')],t=el.querySelector('.cz-t'),m=el.querySelector('.cz-m'),bar=el.querySelector('.cz-bar i');
+  const init2D=()=>{
+  const N=items.length,gap=3,sw=list.map(b=>34+hash(b.title)%9),shH=list.map(b=>.86+hash(b.id||b.title)%12/100);   /* spine widths and heights vary a little, like real books */
+  const P=[];let acc=0;sw.forEach((w,i)=>{P[i]=acc;acc+=w+gap});
+  let pos=0,cur=-1,cw,ch,SW;
+  const size=()=>{SW=stage.clientWidth;cw=Math.min(SW*.56,230);ch=cw*1.5;stage.style.setProperty('--ch',ch+'px')};
+  const place=()=>{
+    pos=Math.max(0,Math.min(N-1,pos));const f=Math.min(N-2<0?0:N-2,Math.floor(pos)),u=pos-f,g=Math.min(f+1,N-1);
+    const open=i=>i===f?(g===f?1:1-u):i===g?u:0,ex=i=>(cw-sw[i])*open(i),L=i=>P[i]+(i>f?ex(f):0)+(i>g&&g!==f?ex(g):0);
+    const c=g===f?L(f)+(sw[f]+ex(f))/2:(L(f)+(sw[f]+ex(f))/2)*(1-u)+(L(g)+(sw[g]+ex(g))/2)*u;
+    const best=Math.round(pos);
+    items.forEach((it,i)=>{const o=open(i),x=L(i)-c+SW/2,w=sw[i]+ex(i);
+      if(x>SW+10||x+w<-10){it.style.display='none';return}
+      it.style.display='';it.style.width=w+'px';it.style.height=(ch*shH[i]+(ch-ch*shH[i])*o)+'px';it.style.transform=`translate3d(${x.toFixed(1)}px,0,0)`;
+      it.style.setProperty('--o',o.toFixed(3));it.classList.toggle('on',i===best);it.tabIndex=i===best?0:-1});
+    if(best!==cur){cur=best;info(list[best],t,m,bar)}};
+  let raf=0;const go=(i,quick)=>{cancelAnimationFrame(raf);i=Math.max(0,Math.min(N-1,i));const from=pos,t0=performance.now();
+    if(quick||matchMedia('(prefers-reduced-motion:reduce)').matches){pos=i;return place()}
+    const step=n=>{const k=Math.min(1,(n-t0)/320);pos=from+(i-from)*(1-(1-k)**3);place();if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+  m.onclick=()=>{if(!m.classList.contains('tap'))return;X.S.czTime=!X.S.czTime;X.save();info(list[cur],t,m,bar)};
+  el._go=go;
+  /* drag: one book is about the distance of a cover-and-a-spine; a quick flick carries on */
+  let d0=null,p0=0,moved=false,lx=0,lt=0,vel=0;const unit=()=>(cw+sw[0])/2;
+  stage.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);d0=e.clientX;p0=pos;moved=false;lx=e.clientX;lt=e.timeStamp;vel=0});
+  stage.addEventListener('pointermove',e=>{if(d0===null)return;const dx=e.clientX-d0;
+    if(!moved&&Math.abs(dx)>8){moved=true;stage.setPointerCapture(e.pointerId);stage.dispatchEvent(new Event('pointercancel',{bubbles:true}))}   /* cancels the long-press menu */
+    if(!moved)return;vel=(e.clientX-lx)/Math.max(1,e.timeStamp-lt);lx=e.clientX;lt=e.timeStamp;pos=p0-dx/unit();place()});
+  const end=()=>{if(d0===null)return;d0=null;if(moved)go(Math.round(pos-vel*.6*(1000/unit())*.12))};
+  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',e=>{if(e.isTrusted)end()});
+  stage.addEventListener('click',e=>{if(moved){e.stopPropagation();moved=false}},true);   /* a drag is not a tap */
+  stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(Math.round(pos)+(e.key==='ArrowRight'?1:-1))}});
+  stage.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();go(Math.round(pos)+(e.deltaX>0?1:-1))}},{passive:false});
+  new ResizeObserver(()=>{size();place()}).observe(stage);
+  size();go(0,true);
+  };
+  const act=el.querySelector('.sh-inspect');
+  import('./shelf3d.js').then(M=>{if(!stage.isConnected)return;
+    shelf3d=M.mountShelf(stage,list.map(b=>({id:b.id,title:b.title,author:b.author,pages:pages(b)})),{img:i=>items[i].querySelector('img'),tint:dominant,
+      cb:{active:i=>info(list[i],t,m,bar),mode:md=>{if(act)act.textContent=md==='browse'?'Inspect in 3D':'Back to shelf'},menu:i=>X.menu(list[i].id)}});
+    stage.classList.add('sh3');
+    el.querySelector('.sh-read').onclick=()=>X.open(list[shelf3d.shown].id);act.onclick=()=>shelf3d.toggle()
+  }).catch(e=>{console.warn('3D shelf unavailable, using the flat shelf',e);if(stage.isConnected)init2D()});
+}
+
 export function renderAlt(books){
-  const L=X.S.libLayout;
-  if(['cozy','depth','open'].includes(L))renderCozy(books);else if(L==='colour')renderColour(books);else if(L==='ridge')renderRidge(books);else renderIndex(books);
-  if(['cozy','depth','open','colour'].includes(L))X.paint(X.$('#alt'));
+  const L=X.S.libLayout;if(L!=='shelf'){shelf3d?.dispose();shelf3d=null}
+  if(['cozy','depth','open'].includes(L))renderCozy(books);else if(L==='shelf')renderShelf(books);else if(L==='colour')renderColour(books);else if(L==='ridge')renderRidge(books);else renderIndex(books);
+  if(['cozy','depth','open','colour','shelf'].includes(L))X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
@@ -163,6 +225,7 @@ export function wireAlt(){
   el.addEventListener('pointerdown',e=>{const o=e.target.closest('[data-open]');if(!o)return;fired=false;lp=setTimeout(()=>{fired=true;X.menu(o.getAttribute('data-open'))},520)});
   ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>clearTimeout(lp)));
   el.addEventListener('click',e=>{
+    const sh=e.target.closest('.sh-i');if(sh&&!fired){if(sh.classList.contains('on'))X.open(sh.dataset.open);else el._go(+sh.dataset.i);return}
     const sl=e.target.closest('.cz-s');if(sl&&!sl.classList.contains('on')&&!fired){sl.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});return}
     const f=e.target.closest('[data-af]');if(f){X.S.altFilter=f.dataset.af;X.save();return X.rerender()}
     const o=e.target.closest('[data-open]');if(o&&!fired)X.open(o.getAttribute('data-open'));
