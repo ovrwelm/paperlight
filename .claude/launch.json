@@ -1,0 +1,39 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "paperlight",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8123"
+      ],
+      "port": 8123
+    },
+    {
+      "name": "colour",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8125",
+        "-d",
+        "C:/Users/danWAV/Documents/paperlight-colour"
+      ],
+      "port": 8125
+    },
+    {
+      "name": "shelf",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8126",
+        "-d",
+        "C:/Users/danWAV/Documents/paperlight-shelf"
+      ],
+      "port": 8126
+    }
+  ]
+}

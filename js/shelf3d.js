@@ -107,7 +107,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const fg=new THREE.PlaneGeometry(len,7.5,Math.ceil(len*7),20),fpos=fg.attributes.position;
   for(let i=0;i<fpos.count;i++){const x=fpos.getX(i);fpos.setZ(i,Math.sin(x*2.3)*.3+Math.sin(x*.8+1.3)*.4)}
   fg.computeVertexNormals();
-  const cloth=new THREE.Mesh(fg,new THREE.MeshPhysicalMaterial({color:'#fff',map:fab,bumpMap:fab,bumpScale:1,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color('#ffb36b')}));
+  const cloth=new THREE.Mesh(fg,new THREE.MeshPhysicalMaterial({color:'#fff',map:fab,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color('#ffb36b')}));
   cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;furniture.add(cloth);
   /* books */
   const lane=layoutLane(Math.max(...thick)),picks=[],textures=[];
