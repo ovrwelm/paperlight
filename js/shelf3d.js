@@ -41,7 +41,7 @@ function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMateri
   tip.position.y=-.34;pen.add(body,tip);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(.36,.15,-.28);pen.traverse(o=>o.castShadow=true);g.add(pen);
   return g}
 
-const W=1.31,H=1.965,PRESENT_Z=.4,SHELF_Z=-.64,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,YAW=Math.PI/2;
+const OVER=36,W=1.31,H=1.965,PRESENT_Z=.4,SHELF_Z=-.64,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,YAW=Math.PI/2;
 const DUR=[.11,.14,.13,.13,.14,.11],PH=['retreat','turn','shelve','extract','turn','settle'];   /* out: 0-2, in: 3-5 */
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
 const damp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt));
@@ -108,7 +108,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   for(let i=0;i<fpos.count;i++){const x=fpos.getX(i);fpos.setZ(i,Math.sin(x*2.3)*.3+Math.sin(x*.8+1.3)*.4)}
   fg.computeVertexNormals();
   const cloth=new THREE.Mesh(fg,new THREE.MeshPhysicalMaterial({color:'#fff',map:fab,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color('#ffb36b')}));
-  cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;furniture.add(cloth);
+  cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;shelf.add(cloth);   /* own group: in Inspect a flat CSS window takes its place */
   /* books */
   const lane=layoutLane(Math.max(...thick)),picks=[],textures=[];
   const books=list.map((b,i)=>{
@@ -156,14 +156,16 @@ export function mountShelf(stage,list,{img,tint,cb}){
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
   const home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
-  const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
-  const size=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),a=w/h;
-    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;
+  const setMode=m=>{mode=m;cloth.visible=m==='browse';stage.dataset.mode=m;cb.mode(m)};
+  const size=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),a=w/h,H2=h+2*OVER;
+    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,H2,false);camera.aspect=w/H2;
+    camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33/2))*H2/h));   /* taller canvas, same scale */
     /* back far enough that the presented book plus a sliver of its neighbours fills the width, and its full height fits */
-    const k=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));camera.updateProjectionMatrix();
+    const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));camera.updateProjectionMatrix();
     home.set(0,1.25,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt)};
   new ResizeObserver(size).observe(stage);
-  stage.prepend(canvas);size();
+  canvas.style.cssText=`top:-${OVER}px;height:calc(100% + ${2*OVER}px);--m:${OVER}px`;   /* the canvas reaches past the stage so a book can overlap the header and the area below */
+  const win=document.createElement('div');win.className='sh-win';stage.prepend(win,canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
   const hit=e=>{const b=canvas.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
     const h=ray.intersectObjects(picks.filter(p=>p.parent.parent.visible!==false),false)[0];return h?h.object.userData.i:-1};
