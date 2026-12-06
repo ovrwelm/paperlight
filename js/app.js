@@ -387,6 +387,7 @@ $('#restoreIn').addEventListener('change',async e=>{const f=e.target.files[0];e.
 
 /* ---------- reader menus ---------- */
 $('#bAa').onclick=()=>{syncSheet();B.classList.remove('menu');openSheet('sheet')};
+$('#bFeed').onclick=()=>{S.feedTheme=S.feedTheme==='night'?'day':'night';save();R.applyType();syncSheet()};
 $('#bMark').onclick=()=>{const on=R.toggleMark();toast(on?'Bookmarked':'Bookmark removed',1400)};
 $('#bToc').onclick=()=>{renderToc();B.classList.remove('menu');openSheet('tocSheet')};
 function renderToc(){
