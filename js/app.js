@@ -9,7 +9,7 @@ import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
 import {initCommunity,openCommunity,shareBook} from './community.js?v=54';
-import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=54';
+import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=55';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 import {openingMap} from './opening.js';
