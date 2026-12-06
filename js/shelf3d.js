@@ -146,21 +146,19 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const camA=new THREE.PerspectiveCamera(33,1,.1,60),home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?PRES:b.rest));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
-  const lib=stage.closest('#lib')||document.documentElement;
-  const size=()=>{canvas.style.height='0px';   /* measure the page without the canvas holding it open */
-    const w=Math.max(1,lib.clientWidth),Hv=Math.max(1,lib.clientHeight),Hc=Math.max(Hv,lib.scrollHeight),a=w/Hv,
-      lr=lib.getBoundingClientRect(),sr=stage.getBoundingClientRect(),top=sr.top-lr.top+lib.scrollTop,left=sr.left-lr.left;   /* the stage's place in the scrolling page */
-    /* the table is as tall as the whole page and scrolls with it: every object stays attached to one spot on it */
-    canvas.style.cssText=`left:${-left}px;top:${-top}px;width:${w}px;height:${Hc}px`;
-    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,Hc,false);camera.aspect=w/Hc;
-    camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33/2))*Hc/Hv));   /* taller canvas, same scale */
+  /* the canvas is the screen; the picture is slid every frame to follow the stage, so the table scrolls with the page and can never run out */
+  let vo=NaN;
+  const follow=()=>{const w=canvas.clientWidth,h=canvas.clientHeight,sr=stage.getBoundingClientRect(),oy=Math.round(h/2-(sr.top+sr.height/2));
+    if(oy===vo&&camera.view?.fullWidth===w)return;vo=oy;
+    camera.setViewOffset(w,h,0,oy,w,h);camera.updateProjectionMatrix();camA.setViewOffset(w,h,0,oy,w,h);camA.updateProjectionMatrix()};
+  const size=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),a=w/h;
+    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;camera.fov=33;
     /* back far enough that the presented book plus a sliver of its neighbours fills the width */
     const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));
     home.set(0,1.1,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));
-    const oy=Hc/2-(top+sr.height/2);   /* slide the picture so the book sits in the stage's area, between the header and the title */
-    camera.setViewOffset(w,Hc,0,oy,w,Hc);camera.updateProjectionMatrix();if(mode==='browse'){camera.position.copy(home);camera.lookAt(homeTgt)}
-    camA.fov=camera.fov;camA.aspect=camera.aspect;camA.position.copy(home);camA.lookAt(homeTgt);camA.setViewOffset(w,Hc,0,oy,w,Hc);camA.updateProjectionMatrix()};
-  const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(lib);if(lib.firstElementChild)ro.observe(lib.firstElementChild);setTimeout(size,400);
+    camera.updateProjectionMatrix();if(mode==='browse'){camera.position.copy(home);camera.lookAt(homeTgt)}
+    camA.fov=33;camA.aspect=a;camA.position.copy(home);camA.lookAt(homeTgt);camA.updateProjectionMatrix();vo=NaN;follow()};
+  const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(canvas);
   stage.prepend(canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
   const hit=e=>{const b=canvas.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
@@ -217,6 +215,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
         fp=.9999}   /* waits here until the controls have loaded */
       if(mode==='returning'&&fp<=0){setMode('browse');books.forEach((b,i)=>place(b,i===shown?PRES:b.rest));camera.position.copy(home);camera.lookAt(homeTgt)}
     }
+    follow();
     if(controls)controls.update();
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
