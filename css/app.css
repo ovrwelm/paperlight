@@ -969,12 +969,8 @@ html body.lay-shelf:not(.reading) .cz-info{margin-top:6px}
 .sh-stage.sh3 .sh-i,.sh-stage.sh3 .sh-plank{display:none}
 .sh-stage.sh3{overflow:visible;height:clamp(300px,calc(100dvh - 405px),520px);touch-action:pan-y}
 .sh-stage[data-mode=inspect],.sh-stage[data-mode=focusing]{touch-action:none}
-.sh-gl{position:absolute;left:0;right:0;width:100%;display:block;outline:0;z-index:6;clip-path:inset(var(--m,0px) 0);transition:clip-path .4s}
-.sh-win{position:absolute;left:0;right:0;top:0;bottom:0;z-index:4;opacity:0;pointer-events:none;box-shadow:0 14px 26px -10px #0007;transition:top .5s,bottom .5s;
-  background:radial-gradient(ellipse 45% 40% at 14% 62%,#ffb15c88,#0000),repeating-linear-gradient(90deg,#0000 0 2px,#7a2d0a22 2px 3px),repeating-linear-gradient(0deg,#0000 0 2px,#7a2d0a22 2px 3px),linear-gradient(#d9772f,#c76220)}
-.sh-stage[data-mode=focusing] .sh-win,.sh-stage[data-mode=inspect] .sh-win,.sh-stage[data-mode=returning] .sh-win{opacity:1}
-.sh-stage[data-mode=focusing] .sh-win,.sh-stage[data-mode=inspect] .sh-win{top:18%;bottom:18%}
-.sh-stage[data-mode=focusing] .sh-gl,.sh-stage[data-mode=inspect] .sh-gl{clip-path:inset(0);filter:drop-shadow(0 16px 14px #0008)}
+.sh-gl{position:absolute;left:0;right:0;width:100%;display:block;outline:0;z-index:6;clip-path:inset(var(--m,0px) 0);filter:drop-shadow(0 0 0 #0000);transition:clip-path .4s,filter .5s}
+.sh-stage[data-mode=focusing] .sh-gl,.sh-stage[data-mode=inspect] .sh-gl,.sh-stage[data-mode=returning] .sh-gl{clip-path:inset(0);filter:drop-shadow(0 16px 14px #0008)}
 /* the shelf page keeps the plain cream Cozy paper whatever the book's colour */
 html body.lay-shelf #app{--booth-tint:#fff}
 .sh-act{display:none;justify-content:center;gap:10px;margin-top:10px}

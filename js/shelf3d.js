@@ -84,7 +84,7 @@ function spineTex(title,author,key){
 
 /* list: [{id,title,author,pages}]; img(i): the cover <img> for book i; tint(img): ink name; cb: {active(i),mode(m),open(i),menu(i)} */
 export function mountShelf(stage,list,{img,tint,cb}){
-  const r=renderer(),canvas=r.domElement,N=list.length,ac=new AbortController(),sig={signal:ac.signal};
+  const r=renderer(),canvas=r.domElement,N=list.length,ac=new AbortController(),sig={signal:ac.signal}; r.autoClear=false;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,60);
   scene.add(new THREE.HemisphereLight('#ffeccd','#6e5848',1.45));
@@ -108,7 +108,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   for(let i=0;i<fpos.count;i++){const x=fpos.getX(i);fpos.setZ(i,Math.sin(x*2.3)*.3+Math.sin(x*.8+1.3)*.4)}
   fg.computeVertexNormals();
   const cloth=new THREE.Mesh(fg,new THREE.MeshPhysicalMaterial({color:'#fff',map:fab,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color('#ffb36b')}));
-  cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;shelf.add(cloth);   /* own group: in Inspect a flat CSS window takes its place */
+  cloth.position.set(cur/2,3.1,-1.75);cloth.receiveShadow=true;furniture.add(cloth);
   /* books */
   const lane=layoutLane(Math.max(...thick)),picks=[],textures=[];
   const books=list.map((b,i)=>{
@@ -154,18 +154,19 @@ export function mountShelf(stage,list,{img,tint,cb}){
 
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
-  const home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
+  const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
-  const setMode=m=>{mode=m;cloth.visible=m==='browse';stage.dataset.mode=m;cb.mode(m)};
+  const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
   const size=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),a=w/h,H2=h+2*OVER;
     r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,H2,false);camera.aspect=w/H2;
     camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(33/2))*H2/h));   /* taller canvas, same scale */
     /* back far enough that the presented book plus a sliver of its neighbours fills the width, and its full height fits */
     const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));camera.updateProjectionMatrix();
-    home.set(0,1.25,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt)};
+    home.set(0,1.25,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt);
+    camA.fov=camera.fov;camA.aspect=camera.aspect;camA.position.copy(home);camA.lookAt(homeTgt);camA.updateProjectionMatrix()};
   new ResizeObserver(size).observe(stage);
   canvas.style.cssText=`top:-${OVER}px;height:calc(100% + ${2*OVER}px);--m:${OVER}px`;   /* the canvas reaches past the stage so a book can overlap the header and the area below */
-  const win=document.createElement('div');win.className='sh-win';stage.prepend(win,canvas);size();
+  stage.prepend(canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
   const hit=e=>{const b=canvas.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
     const h=ray.intersectObjects(picks.filter(p=>p.parent.parent.visible!==false),false)[0];return h?h.object.userData.i:-1};
@@ -174,7 +175,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const focus=()=>{if(mode!=='browse'||tr)return;selected=shown;controls=null;loading=0;setMode('focusing')};
   const back=async()=>{if(mode!=='inspect'&&mode!=='focusing')return;
     if(controls){fromPos.copy(camera.position);fromTgt.copy(controls.target);controls.dispose();controls=null}else{fromPos.copy(camera.position);fromTgt.copy(homeTgt)}
-    isolated=false;furniture.visible=true;books.forEach(b=>b.slot.visible=true);setMode('returning')};
+    setMode('returning')};
   const toggle=()=>mode==='browse'?focus():back();
 
   /* input: drag moves the shelf, a quick tap picks a book */
@@ -212,7 +213,6 @@ export function mountShelf(stage,list,{img,tint,cb}){
       fp=mode==='focusing'?Math.min(1,fp+dt/(reduced?.08:.46)):Math.max(0,fp-dt/(reduced?.08:.34));
       const e=mode==='focusing'?easeOut(fp):fp;
       place(books[selected],focusPose(e));
-      if(!isolated&&mode==='focusing'&&e>.72){isolated=true;furniture.visible=false;books.forEach((b,i)=>b.slot.visible=i===selected)}
       if(mode==='focusing'){camera.lookAt(tgt.lerpVectors(homeTgt,bookC.set(books[selected].slot.position.x+shelf.position.x,H/2,FOCUS_Z),e))}
       else{camera.position.lerpVectors(home,fromPos,e);camera.lookAt(tgt.lerpVectors(homeTgt,fromTgt,e))}
       if(mode==='focusing'&&fp>=1&&!loading){loading=1;
@@ -226,7 +226,13 @@ export function mountShelf(stage,list,{img,tint,cb}){
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
     shelf.position.x=-(N>1?lerp(centre[f],centre[g],u):centre[0]);
-    tick(ts);r.render(scene,camera)};
+    tick(ts);
+    /* the scene (backdrop, shelf, props) is drawn by a fixed camera inside a window whose top and bottom close in while a book is out; the book itself is drawn on top, uncropped, by the moving camera */
+    const out=mode!=='browse',h=stage.clientHeight,tt=winK.v=out?Math.min(1,winK.v+dt/.5):Math.max(0,winK.v-dt/.4),t=h*.18*(tt*tt*(3-2*tt)),sl=books[selected]?.slot;
+    r.setScissorTest(false);r.clear();r.setScissorTest(true);r.setScissor(0,OVER+t,stage.clientWidth,h-2*t);
+    if(out&&sl)sl.visible=false;r.render(scene,out?camA:camera);
+    if(out&&sl){r.setScissorTest(false);r.clearDepth();sl.visible=true;const vis=books.map(b=>b.slot.visible);books.forEach((b,i)=>b.slot.visible=i===selected);furniture.visible=false;
+      r.render(scene,camera);furniture.visible=true;books.forEach((b,i)=>b.slot.visible=vis[i])}};
   raf=requestAnimationFrame(frame);
   cb.active(0);setMode('browse');
 
