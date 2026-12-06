@@ -198,8 +198,8 @@ let altReady=false;
 function setupAlt(){if(altReady)return;altReady=true;initAlt({S,save,esc,$,cover:coverHTML,paint:paintCovers,comm:()=>openCommunity(),Books,Files,openEpub,open:id=>openBookById(id),menu:id=>bookMenu(id),rerender:()=>renderLib()});wireAlt()}
 function renderLib(){
   if(!S.cozyDone){S.cozyDone=1;S.layout='cozy';save()}
-  if(!['cozy','riso','ridge','index'].includes(S.layout))S.layout='cozy';
-  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',S.layout==='cozy');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
+  if(!['cozy','depth','riso','ridge','index'].includes(S.layout))S.layout='cozy';
+  const alt=S.layout!=='riso';B.classList.toggle('lay-cozy',S.layout==='cozy'||S.layout==='depth');B.classList.toggle('lay-depth',S.layout==='depth');B.classList.toggle('lay-alt',alt);B.classList.toggle('lay-ridge',S.layout==='ridge');B.classList.toggle('lay-index',S.layout==='index');
   if(alt){setupAlt();renderAlt(books);setTitles();if(!books.length)drawEmpty();return}
   const shelf=$('#shelf');shelf.className='grid'+(S.view==='list'?' list':'');
   $('#sortL').textContent={recent:'Recent',title:'Title',author:'Author',progress:'Progress'}[S.sort];
@@ -350,7 +350,7 @@ async function openLibSettings(){
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Library layout <span>how your books are laid out</span></div>
-    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
+    <div class="seg" data-ls="layout"><button data-v="cozy">Cozy</button><button data-v="depth">Depth</button><button data-v="riso">Riso</button><button data-v="ridge">Ridgeline</button><button data-v="index">Index</button></div>
     <div class="lab">Ink animations <span>menus and the opening screen</span></div>
     <div class="seg" data-ls="inkfx"><button data-v="on">On</button><button data-v="off">Off</button></div>
     <div class="lab">Dictionary</div>

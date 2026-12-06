@@ -127,8 +127,8 @@ function renderCozy(books){
 }
 
 export function renderAlt(books){
-  if(X.S.layout==='cozy')renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
-  if(X.S.layout==='cozy')X.paint(X.$('#alt'));
+  if(X.S.layout==='cozy'||X.S.layout==='depth')renderCozy(books);else if(X.S.layout==='ridge')renderRidge(books);else renderIndex(books);
+  if(X.S.layout==='cozy'||X.S.layout==='depth')X.paint(X.$('#alt'));
   X.$('#empty').hidden=books.some(b=>!b.hiddenCopy);
 }
 export function wireAlt(){
