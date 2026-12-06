@@ -7,6 +7,37 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {INKS} from './covers.js';
 
+/* ---- desk props: CC0 models from KayKit (see assets/desk), plus a few things drawn in code ---- */
+const PROPS={   /* file, height in shelf units (a book is 1.97 tall), width of the gap it gets */
+  lamp:['lamp_table',1.6,.9],mug:['mug_full',.5,.55],plant:['cactus_small_A',.62,.55],frame:['pictureframe_standing_A',1.05,.75],stack:['book_set',.62,.85],notebook:[null,0,1.05]};
+const CYCLE=['mug','plant','notebook','frame','stack'];
+let MODELS=null;
+function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
+  const ld=new GLTFLoader(),out={};
+  await Promise.all([...new Set(Object.values(PROPS).map(p=>p[0]).filter(Boolean))].map(async f=>{out[f]=(await ld.loadAsync(`assets/desk/${f}.gltf`)).scene}));
+  return out}).catch(e=>{MODELS=null;throw e}))}
+const glowTex=(()=>{let t;return()=>t||(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,'#fff');r.addColorStop(.35,'#ffffff55');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,128,128);t=new THREE.CanvasTexture(c);return t})()})();
+function woodTex(len){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#6b4a36';g.fillRect(0,0,512,128);let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<70;i++){const y=r()*128,a=.04+r()*.1;g.strokeStyle=r()>.5?`rgba(40,22,12,${a})`:`rgba(190,140,100,${a*.8})`;g.lineWidth=.6+r()*1.6;g.beginPath();g.moveTo(0,y);
+    for(let x=0;x<=512;x+=64)g.lineTo(x,y+(r()-.5)*5);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,len/4),1);t.anisotropy=4;return t}
+function ruled(w,h,lines,margin){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#efe6d2';g.fillRect(0,0,w,h);
+  g.strokeStyle='#8aa3b855';g.lineWidth=1.5;for(let y=h*.14;y<h;y+=h/lines){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+  if(margin){g.strokeStyle='#c4584a77';g.beginPath();g.moveTo(w*.14,0);g.lineTo(w*.14,h);g.stroke()}
+  g.strokeStyle='#3a4a6a99';g.lineWidth=2;let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;     /* a few lines of scribbled handwriting */
+  for(let k=0;k<4;k++){const y=h*.14+k*h/lines*(1+.0)-4;g.beginPath();g.moveTo(w*.2,y);for(let x=w*.2;x<w*(.5+r()*.35);x+=9)g.lineTo(x,y-3-r()*6*(k%2?1:.6));g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMaterial({color:INKS.brick,roughness:.8}),paper=new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,map:ruled(256,320,13,true)});
+  const add=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry||0;o.castShadow=o.receiveShadow=true;g.add(o);return o};
+  add(new RoundedBoxGeometry(.78,.1,1,2,.02),[cover,cover,paper,cover,cover,cover],0,.05,0,.14);                 /* the notebook, open page up */
+  add(new RoundedBoxGeometry(.7,.012,.9,1,.004),new THREE.MeshStandardMaterial({color:'#fff',roughness:.9,map:ruled(256,320,13,false)}),.12,.116,.08,-.32);   /* a loose sheet on top */
+  add(new RoundedBoxGeometry(.7,.012,.9,1,.004),new THREE.MeshStandardMaterial({color:'#efe6d2',roughness:.9}),-.18,.122,.2,.5);
+  const pen=new THREE.Group(),body=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.62,6),new THREE.MeshStandardMaterial({color:INKS.mustard,roughness:.6})),tip=new THREE.Mesh(new THREE.ConeGeometry(.022,.07,6),new THREE.MeshStandardMaterial({color:'#d9b48a'}));
+  tip.position.y=-.34;pen.add(body,tip);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(.36,.15,-.28);pen.traverse(o=>o.castShadow=true);g.add(pen);
+  return g}
+
 const W=1.31,H=1.965,PRESENT_Z=.4,SHELF_Z=-.64,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,YAW=Math.PI/2;
 const DUR=[.11,.14,.13,.13,.14,.11],PH=['retreat','turn','shelve','extract','turn','settle'];   /* out: 0-2, in: 3-5 */
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
@@ -53,16 +84,18 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const r=renderer(),canvas=r.domElement,N=list.length,ac=new AbortController(),sig={signal:ac.signal};
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,60);
-  scene.add(new THREE.HemisphereLight('#fff8ea','#6e5848',1.7));
-  const key=new THREE.DirectionalLight('#fff6e7',2.4);key.position.set(-3.5,6,5.5);key.castShadow=true;
+  scene.add(new THREE.HemisphereLight('#ffeccd','#6e5848',1.45));
+  const key=new THREE.DirectionalLight('#ffe9c9',2.1);key.position.set(-3.5,6,5.5);key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-7,right:7,top:6,bottom:-2,near:.5,far:22});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;scene.add(key,key.target);
   const rim=new THREE.DirectionalLight('#c8d5e5',.9);rim.position.set(5,3,-4);scene.add(rim);
 
   /* the shelf: one long plank and a lip */
   const shelf=new THREE.Group(),furniture=new THREE.Group();shelf.add(furniture);scene.add(shelf);
-  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.02,centre=[];let cur=0;
-  thick.forEach((t,i)=>{cur+=t/2;centre[i]=cur;cur+=t/2+gap});
-  const len=cur+16,plankMat=new THREE.MeshStandardMaterial({color:'#6b4a36',roughness:.7});
+  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.02,centre=[],gaps=[];let cur=0;
+  const addGap=kind=>{const wd=PROPS[kind][2]+.8;gaps.push({kind,x:cur+wd/2});cur+=wd+gap};   /* +.8: the front book is 1.3 wide, so a prop needs room beside it */
+  addGap('lamp');   /* the lamp stands just before the first (most recent) book, then something small after every second book */
+  thick.forEach((t,i)=>{cur+=t/2;centre[i]=cur;cur+=t/2+gap;if((i+1)%2===0&&i<N-1)addGap(CYCLE[(i/2|0)%CYCLE.length])});
+  const len=cur+16,plankMat=new THREE.MeshStandardMaterial({color:'#fff',roughness:.7,map:woodTex(len)});
   const plank=new THREE.Mesh(new RoundedBoxGeometry(len,.22,2.1,3,.04),plankMat);plank.position.set(cur/2,-.11,-.3);plank.receiveShadow=true;furniture.add(plank);
   const lip=new THREE.Mesh(new RoundedBoxGeometry(len,.14,.16,3,.03),new THREE.MeshStandardMaterial({color:'#7d5942',roughness:.6}));lip.position.set(cur/2,-.07,.8);furniture.add(lip);
 
@@ -91,6 +124,24 @@ export function mountShelf(stage,list,{img,tint,cb}){
   });
   const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.scale.setScalar(p.s);bk.pose=p};
 
+  /* desk props: the models arrive a moment after the shelf, so books never wait for them */
+  const LAMP=7,lampLight=new THREE.PointLight('#ffae55',0,0,2),steam=[],glows=[];shelf.add(lampLight);
+  loadModels().then(M=>{if(ac.signal.aborted)return;
+    gaps.forEach((g,gi)=>{const [file,h]=PROPS[g.kind],w=new THREE.Group();w.position.set(g.x,0,.15);
+      if(file){const o=M[file].clone(true),v=new THREE.Vector3();o.rotation.y=g.kind==='lamp'?.5:(gi%2?.4:-.35);
+        const b0=new THREE.Box3().setFromObject(o).getSize(v);o.scale.setScalar(Math.min(h/v.y,PROPS[g.kind][2]*.9/Math.max(v.x,v.z)));const bb=new THREE.Box3().setFromObject(o);
+        o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+        o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;if(m.material){m.material.roughness=.85;m.material.metalness=0}}});w.add(o);
+        if(g.kind==='mug'){const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,top=new THREE.Mesh(new THREE.CircleGeometry(sz*.36,24),new THREE.MeshStandardMaterial({color:'#8a4a1f',roughness:.25}));   /* the model is a beer mug with foam: a dark tea surface covers the foam; the handle sticks out to one side, so the body is centred sz/2 from that edge */
+          top.rotation.x=-Math.PI/2;top.position.set(-sx/2+sz/2,bb.max.y-bb.min.y-.015,0);w.add(top)}}
+      else w.add(notebook());
+      if(g.kind==='lamp'){lampLight.position.set(g.x,h*.78,.6);
+        const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ffb766',transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(2.6);gl.position.set(0,h*.72,-.1);w.add(gl)}
+      if(g.kind==='mug')for(let k=0;k<3;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#fff4e2',transparent:true,opacity:0,depthWrite:false}));sp.userData={x:g.x,y:h+.08,k};steam.push(sp);w.add(sp)}
+      furniture.add(w)})}).catch(e=>console.warn('desk props unavailable',e));
+  const tick=ts=>{lampLight.intensity=furniture.visible?LAMP:0;
+    steam.forEach(sp=>{const u=sp.userData,t=((ts/1000)*.32+u.k/3)%1;sp.position.set(Math.sin(t*5+u.k*2)*.06,u.y+t*.75,.05);sp.scale.setScalar(.2+t*.34);sp.material.opacity=Math.sin(Math.PI*t)*.3})};
+
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
   const home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
@@ -100,7 +151,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;
     /* back far enough that the presented book plus a sliver of its neighbours fills the width, and its full height fits */
     const k=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));camera.updateProjectionMatrix();
-    home.set(0,1.25,PRESENT_Z+Math.max(2.45/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt)};
+    home.set(0,1.25,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));if(mode==='browse')camera.position.copy(home);if(mode==='browse')camera.lookAt(homeTgt)};
   new ResizeObserver(size).observe(stage);
   stage.prepend(canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
@@ -163,7 +214,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
     shelf.position.x=-(N>1?lerp(centre[f],centre[g],u):centre[0]);
-    r.render(scene,camera)};
+    tick(ts);r.render(scene,camera)};
   raf=requestAnimationFrame(frame);
   cb.active(0);setMode('browse');
 
