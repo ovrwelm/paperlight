@@ -44,7 +44,7 @@ function notebook(){const g=new THREE.Group(),cover=new THREE.MeshStandardMateri
   tip.position.y=-.34;pen.add(body,tip);pen.rotation.z=Math.PI/2;pen.rotation.y=.5;pen.position.set(.36,.15,-.28);pen.traverse(o=>o.castShadow=true);g.add(pen);
   return g}
 
-const OVER=36,W=1.31,H=1.965,PRESENT_Z=.4,SHELF_Z=-.64,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,YAW=Math.PI/2;
+const OVER=36,W=1.31,H=1.965,PRESENT_Z=.4,SHELF_Z=-.64,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,YAW=Math.PI/2,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
 const DUR=[.11,.14,.13,.13,.14,.11],PH=['retreat','turn','shelve','extract','turn','settle'];   /* out: 0-2, in: 3-5 */
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
 const damp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt));
@@ -63,13 +63,13 @@ function renderer(){
 function layoutLane(maxT){return SHELF_Z+W/2+Math.hypot(W,maxT)/2*1.08+.035}
 function browsePose(k,t,lane){const e=sm(t);
   switch(k){
-    case 0:return {z:lerp(PRESENT_Z,lane,e),yaw:0,s:lerp(P_SCALE,1,e)};
-    case 1:return {z:lane,yaw:lerp(0,YAW,e),s:1};
+    case 0:return {z:lerp(PRESENT_Z,lane,e),yaw:PY1,s:lerp(P_SCALE,1,e)};
+    case 1:return {z:lane,yaw:lerp(PY1,YAW,e),s:1};
     case 2:return {z:lerp(lane,SHELF_Z,e),yaw:YAW,s:1};
     case 3:return {z:lerp(SHELF_Z,lane,e),yaw:YAW,s:1};
-    case 4:return {z:lane,yaw:lerp(YAW,0,e),s:1};
-    default:return {z:lerp(lane,PRESENT_Z,e),yaw:0,s:lerp(1,P_SCALE,e)}}}
-function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:0,s:lerp(P_SCALE,FOCUS_SCALE,b)}}
+    case 4:return {z:lane,yaw:lerp(YAW,PY1,e),s:1};
+    default:return {z:lerp(lane,PRESENT_Z,e),yaw:PY1,s:lerp(1,P_SCALE,e)}}}
+function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:lerp(PY1,PY2,sm(Math.min(1,p/.8))),pit:PIT2*sm(Math.min(1,p/.8)),s:lerp(P_SCALE,FOCUS_SCALE,b)}}
 
 function spineTex(title,author,key){
   const c=document.createElement('canvas');c.width=128;c.height=1024;const g=c.getContext('2d');
@@ -135,7 +135,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
     if(im){if(im.complete&&im.naturalWidth)apply();else im.addEventListener('load',apply,{once:true,...sig})}
     return {slot,content,pose:{z:SHELF_Z,yaw:YAW,s:1}};
   });
-  const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.scale.setScalar(p.s);bk.pose=p};
+  const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.rotation.x=p.pit||0;bk.content.scale.setScalar(p.s);bk.pose=p};
 
   /* desk props: the models arrive a moment after the shelf, so books never wait for them */
   const LAMP=4.5,lampLight=new THREE.PointLight('#ffae55',0,0,2),steam=[],glows=[];shelf.add(lampLight);
@@ -163,7 +163,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'varying vec2 v;void main(){float a=(1.-smoothstep(0.,.2,1.-v.y))*.5+(1.-smoothstep(0.,.14,v.y))*.38+(1.-smoothstep(0.,.05,min(v.x,1.-v.x)))*.1;gl_FragColor=vec4(.1,.04,.01,a);}'})));
   const camA=new THREE.PerspectiveCamera(33,1,.1,60),winK={v:0},shiftK={v:0},home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
-  books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
+  books.forEach((b,i)=>place(b,i===0?{z:PRESENT_Z,yaw:PY1,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
   const size=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight),a=w/h,H2=h+2*OVER;
     r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,H2,false);camera.aspect=w/H2;
@@ -215,7 +215,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
           if(tr.k===6){shown=tr.to;tr=null}}
         if(tr){const bi=tr.k<3?shown:tr.to;books.forEach((b,i)=>{if(i!==bi&&b.pose.yaw!==YAW)place(b,{z:SHELF_Z,yaw:YAW,s:1})});
           place(books[bi],browsePose(tr.k,tr.t/Math.max(.055,DUR[tr.k]*sp),lane))}
-        else{books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}))}}
+        else{books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:PY1,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}))}}
     }
     if(mode==='focusing'||mode==='returning'){
       fp=mode==='focusing'?Math.min(1,fp+dt/(reduced?.08:.46)):Math.max(0,fp-dt/(reduced?.08:.34));
@@ -228,9 +228,8 @@ export function mountShelf(stage,list,{img,tint,cb}){
           controls=new OrbitControls(camera,canvas);controls.target.copy(bookC);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=false;
           controls.minDistance=2.2;controls.maxDistance=6.8;controls.minPolarAngle=Math.PI*.2;controls.maxPolarAngle=Math.PI*.8;controls.rotateSpeed=.8;controls.update();setMode('inspect')}).catch(()=>back());
         fp=.9999}   /* waits here until the controls have loaded */
-      if(mode==='returning'&&fp<=0){setMode('browse');books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));camera.position.copy(home);camera.lookAt(homeTgt)}
+      if(mode==='returning'&&fp<=0){setMode('browse');books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:PY1,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));camera.position.copy(home);camera.lookAt(homeTgt)}
     }
-    if(controls){const o=shiftK.v,e=k=>k*k*(3-2*k);shiftK.v=Math.min(1,o+dt/.6);camera.position.y+=.15*(e(shiftK.v)-e(o))}   /* selected: level view of the book; once inspected the view eases to a slightly higher, downward-looking angle */
     if(controls)controls.update();
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
