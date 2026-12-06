@@ -230,7 +230,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
         fp=.9999}   /* waits here until the controls have loaded */
       if(mode==='returning'&&fp<=0){setMode('browse');books.forEach((b,i)=>place(b,i===shown?{z:PRESENT_Z,yaw:0,s:P_SCALE}:{z:SHELF_Z,yaw:YAW,s:1}));camera.position.copy(home);camera.lookAt(homeTgt)}
     }
-    if(controls){shiftK.v=Math.min(1,shiftK.v+dt/.6);controls.target.set(bookC.x,bookC.y+.26*shiftK.v*shiftK.v*(3-2*shiftK.v),bookC.z)}   /* selected: the book sits high in the opening; once inspected it eases down, hanging further over the lower pane */
+    if(controls){const o=shiftK.v,e=k=>k*k*(3-2*k);shiftK.v=Math.min(1,o+dt/.6);camera.position.y+=.15*(e(shiftK.v)-e(o))}   /* selected: level view of the book; once inspected the view eases to a slightly higher, downward-looking angle */
     if(controls)controls.update();
     /* the shelf slides so the chosen slot is centred */
     const f=Math.min(Math.max(0,N-2),Math.floor(scroll)),g=Math.min(N-1,f+1),u=scroll-f;
