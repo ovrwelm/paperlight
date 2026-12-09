@@ -23,15 +23,23 @@ const lampGlow=()=>{const c=document.createElement('canvas');c.width=c.height=12
 const rn=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
 function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 const specks=(g,w,h,n,cols)=>{for(let i=0;i<n;i++){g.fillStyle=cols[(rn()*cols.length)|0];g.fillRect(rn()*w,rn()*h,1+rn()*1.6,1+rn()*1.6)}};
-const wallTex=()=>paint(128,128,(g,w,h)=>{g.fillStyle='#ead9ae';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle='#dcc896';g.fillRect(x,0,12,h);g.fillStyle='#c0765c';for(let y=8;y<h;y+=32)g.fillRect(x+19,y,3,7)}specks(g,w,h,260,['#b8a06a22','#ffffff22'])});
+const WALLS={   /* wallpaper choices for the editor: each draws one 128px tile */
+  stripes:g=>{g.fillStyle='#ead9ae';g.fillRect(0,0,128,128);for(let x=0;x<128;x+=32){g.fillStyle='#dcc896';g.fillRect(x,0,12,128);g.fillStyle='#c0765c';for(let y=8;y<128;y+=32)g.fillRect(x+19,y,3,7)}},
+  floral:g=>{g.fillStyle='#ecdcba';g.fillRect(0,0,128,128);[[32,32],[96,96],[96,32],[32,96]].forEach(([x,y],i)=>{g.fillStyle=i%3?'#c98080':'#d9a05a';for(let a=0;a<5;a++){g.beginPath();g.arc(x+Math.cos(a*1.257)*7,y+Math.sin(a*1.257)*7,5,0,7);g.fill()}g.fillStyle='#f3e6c4';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#7f9a66';g.fillRect(x-14,y+13,8,3);g.fillRect(x+7,y+12,8,3)})},
+  plaid:g=>{g.fillStyle='#7f9a74';g.fillRect(0,0,128,128);g.fillStyle='#c8d3b0';g.fillRect(0,28,128,10);g.fillRect(28,0,10,128);g.fillStyle='#4d6a4f';g.fillRect(0,84,128,18);g.fillRect(84,0,18,128);g.fillStyle='#e6d8a8';g.fillRect(0,60,128,3);g.fillRect(60,0,3,128)},
+  blue:g=>{g.fillStyle='#d6dfe4';g.fillRect(0,0,128,128);for(let x=0;x<128;x+=32){g.fillStyle='#aebfcc';g.fillRect(x,0,10,128);g.fillStyle='#f4f1e6';g.fillRect(x+14,0,3,128)}},
+  damask:g=>{g.fillStyle='#4f6a52';g.fillRect(0,0,128,128);g.fillStyle='#6f8b70';[[32,32],[96,96]].forEach(([x,y])=>{g.beginPath();g.moveTo(x,y-22);g.lineTo(x+14,y);g.lineTo(x,y+22);g.lineTo(x-14,y);g.fill();g.fillStyle='#c2b27a';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle='#6f8b70'});g.fillStyle='#5f7b61';g.beginPath();g.arc(96,32,10,0,7);g.arc(32,96,10,0,7);g.fill()},
+  cream:g=>{g.fillStyle='#e9d6aa';g.fillRect(0,0,128,128)}};
+const wallTex=name=>paint(128,128,(g,w,h)=>{(WALLS[name]||WALLS.stripes)(g);specks(g,w,h,260,['#b8a06a22','#ffffff22'])});
 const woodTex=(dark)=>paint(128,256,(g,w,h)=>{g.fillStyle=dark?'#5a3520':'#a9733f';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.fillStyle=`rgba(${rn()<.5?'30,12,2':'200,130,70'},${.1+rn()*.18})`;g.fillRect(rn()*w,0,1+rn()*2,h)}
   for(let x=0;x<w;x+=32){g.fillStyle='rgba(20,8,0,.5)';g.fillRect(x,0,2,h)}});
 const shaftTex=()=>paint(32,128,(g,w,h)=>{const v=g.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(255,255,255,.9)');v.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=v;g.fillRect(0,0,w,h);
   const x=g.createLinearGradient(0,0,w,0);x.addColorStop(0,'#000');x.addColorStop(.35,'rgba(0,0,0,0)');x.addColorStop(.65,'rgba(0,0,0,0)');x.addColorStop(1,'#000');g.globalCompositeOperation='destination-out';g.fillStyle=x;g.fillRect(0,0,w,h)});
 
-const FOV=50,W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-3.4,REST_Z=CLOTH_Z+.12,PRES_Y=1.2,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
+const FOV=50,W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-3.4,REST_Z=CLOTH_Z+.12,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
 const DUR=[.16,.05,.05,.05,.2,.05];   /* 0: the shown book sinks onto the table; 3-5: the next one lifts into the angled pose */
-const PRES={z:PRESENT_Z,yaw:PY1,s:P_SCALE,y:PRES_Y};
+const LOOK={floor:.35,wall:'stripes',wallScale:1,rowZ:0,gap:.12,rowY:0,hover:1.2};   /* the editor's numbers; these are the defaults */
+const PRES={z:PRESENT_Z,yaw:PY1,s:P_SCALE,y:LOOK.hover};
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
 const damp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt));
 
@@ -47,11 +55,11 @@ function renderer(){
 
 /* the pose of a book while the shown one changes hands: it sinks flat onto the table, then the next one lifts into the angled pose */
 function browsePose(k,t,rest){const e=sm(t);
-  if(k===0)return {z:lerp(PRESENT_Z,rest.z,e),yaw:lerp(PY1,0,e),s:lerp(P_SCALE,1,e),y:lerp(PRES_Y,0,e)};
+  if(k===0)return {z:lerp(PRESENT_Z,rest.z,e),yaw:lerp(PY1,0,e),s:lerp(P_SCALE,1,e),y:lerp(PRES.y,rest.y||0,e)};
   if(k<4)return rest;
-  if(k===4)return {z:lerp(rest.z,PRESENT_Z,e),yaw:lerp(0,PY1,e),s:lerp(1,P_SCALE,e),y:lerp(0,PRES_Y,e)};
+  if(k===4)return {z:lerp(rest.z,PRESENT_Z,e),yaw:lerp(0,PY1,e),s:lerp(1,P_SCALE,e),y:lerp(rest.y||0,PRES.y,e)};
   return PRES}
-function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {y:lerp(PRES_Y,0,a),z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:lerp(PY1,PY2,sm(Math.min(1,p/.8))),pit:PIT2*sm(Math.min(1,p/.8)),s:lerp(P_SCALE,FOCUS_SCALE,b)}}
+function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {y:lerp(PRES.y,0,a),z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:lerp(PY1,PY2,sm(Math.min(1,p/.8))),pit:PIT2*sm(Math.min(1,p/.8)),s:lerp(P_SCALE,FOCUS_SCALE,b)}}
 
 function spineTex(title,author,key){
   const c=document.createElement('canvas');c.width=128;c.height=1024;const g=c.getContext('2d');
@@ -79,12 +87,12 @@ export function mountShelf(stage,list,{img,tint,cb}){
 
   /* the attic: books and props stand on a wooden ledge against a papered wall, covers toward you */
   const shelf=new THREE.Group(),furniture=new THREE.Group();scene.add(shelf,furniture);   /* the shelf group slides (the books); the room stays put */
-  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.12,centre=[];let cur=0;
-  thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+gap});
+  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),centre=[];let cur=0;
+  const relayout=g=>{cur=0;thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+g});books?.forEach((b,i)=>b.slot.position.x=centre[i])};let books=null;relayout(LOOK.gap);
   const len=cur+16;
   /* books */
   const picks=[],textures=[];
-  const books=list.map((b,i)=>{
+  books=list.map((b,i)=>{
     const t=thick[i],slot=new THREE.Group(),content=new THREE.Group(),phys=new THREE.Group();
     slot.position.set(centre[i],H/2,0);slot.add(content);content.add(phys);
     const keyName=['brick','forest','mustard','dark','paper'][[...b.title].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%5];
@@ -103,12 +111,12 @@ export function mountShelf(stage,list,{img,tint,cb}){
       front.map=tx;front.color.set('#fff');front.needsUpdate=true;
       const k=tint(im);if(k){const old=sp.map;sp.map=spineTex(b.title,b.author,k);textures.push(sp.map);old.dispose();sp.needsUpdate=true}};
     if(im){if(im.complete&&im.naturalWidth)apply();else im.addEventListener('load',apply,{once:true,...sig})}
-    const rest={z:REST_Z+t/2,yaw:0,s:1};return {slot,content,rest,pose:rest};
+    const bz=REST_Z+t/2,rest={z:bz+LOOK.rowZ,yaw:0,s:1,y:LOOK.rowY};return {slot,content,rest,pose:rest,bz};
   });
   const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.position.y=p.y||0;bk.content.rotation.y=p.yaw;bk.content.rotation.x=p.pit||0;bk.content.scale.setScalar(p.s);bk.pose=p};
 
   /* the room is built at once from drawn textures, the furniture arrives a moment later so books never wait for it */
-  const wt=wallTex(),ft=woodTex(false);wt.repeat.set(5,5);ft.repeat.set(5,7);
+  const wt=wallTex(LOOK.wall),ft=woodTex(false);wt.repeat.set(5/LOOK.wallScale,5/LOOK.wallScale);ft.repeat.set(5/LOOK.floor,7/LOOK.floor);
   const wallMesh=new THREE.Mesh(new THREE.PlaneGeometry(20,15),new THREE.MeshLambertMaterial({map:wt}));wallMesh.position.set(0,6.4,-6);wallMesh.receiveShadow=true;furniture.add(wallMesh);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,16),new THREE.MeshLambertMaterial({map:ft}));floor.rotation.x=-Math.PI/2;floor.position.set(0,0,2);floor.receiveShadow=true;furniture.add(floor);
   const base=new THREE.Mesh(new THREE.BoxGeometry(20,.45,.12),new THREE.MeshLambertMaterial({color:'#6a4224'}));base.position.set(0,.22,-5.95);furniture.add(base);
@@ -126,26 +134,40 @@ export function mountShelf(stage,list,{img,tint,cb}){
   lampLight.position.set(ROOM.lamp[2]-.3,3.5,ROOM.lamp[3]+1.2);
   loadModels().then(M=>{if(ac.signal.aborted)return;
     const parts={};
-    Object.entries(ROOM).forEach(([name,[file,h,x,z,ry,byWidth]])=>{const o=M[file].clone(true),v=new THREE.Vector3(),g=new THREE.Group();new THREE.Box3().setFromObject(o).getSize(v);
+    Object.entries(ROOM).forEach(([name,[file,h,x,z,ry,byWidth,y]])=>{const o=M[file].clone(true),v=new THREE.Vector3(),g=new THREE.Group();new THREE.Box3().setFromObject(o).getSize(v);
       o.scale.setScalar(h/(byWidth?v.x:v.y));const bb=new THREE.Box3().setFromObject(o);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y+(file.includes('rug')?.02:0),-(bb.min.z+bb.max.z)/2);
       o.traverse(m=>{if(m.isMesh){m.castShadow=!file.includes('rug');m.receiveShadow=true;if(file.includes('lamp'))m.material=new THREE.MeshBasicMaterial({color:'#ffe3a8'})}});
-      g.add(o);g.position.set(x,0,z);g.rotation.y=ry;furniture.add(g);parts[name]={g,k:1}});
+      g.add(o);g.position.set(x,y||0,z);g.rotation.y=ry;furniture.add(g);parts[name]={g,k:1}});
     if(/[?&]edit\b/.test(location.search))editor(parts);}).catch(e=>console.warn('room furniture unavailable',e));
-  /* ?edit on the address: sliders to place each piece, and the numbers to copy back */
+  /* ?edit on the address: sliders for the furniture, the floor, the wallpaper and the book row, and the numbers to copy back */
   let panel=null;
-  const editor=parts=>{const names=Object.keys(parts),d=panel=document.createElement('div');
-    d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:60;background:#2a190ce8;color:#f6e8cc;font:13px system-ui;padding:8px 10px;--b:#f6e8cc;border-radius:12px;pointer-events:auto';
-    const row=(l,id,min,max,st)=>`<label style="display:flex;gap:8px;align-items:center">${l}<input id="ed-${id}" type="range" min="${min}" max="${max}" step="${st}" style="flex:1"><output id="eo-${id}" style="width:42px;text-align:right"></output></label>`;
-    d.innerHTML=`<div style="display:flex;gap:8px;align-items:center"><select id="ed-n" style="flex:1;font:inherit;padding:4px;color:#2a190c;background:#f6e8cc">${names.map(n=>`<option>${n}</option>`).join('')}</select><button id="ed-c" style="font:inherit;padding:5px 10px;color:#2a190c;background:#f6e8cc">Show numbers</button><button id="ed-h" style="font:inherit;padding:5px 10px;color:#2a190c;background:#f6e8cc">Hide</button></div><div id="ed-b">${row('Left / right','x',-5,5,.05)}${row('Forward / back','z',-7,2,.05)}${row('Size','k',.4,2.5,.02)}${row('Turn','r',-3.2,3.2,.05)}</div><textarea id="ed-t" rows="5" style="display:none;width:100%;font:11px monospace;margin-top:6px"></textarea>`;
+  const editor=parts=>{const names=Object.keys(parts),groups=['floor','wall','books'],d=panel=document.createElement('div');
+    d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:60;background:#2a190ce8;color:#f6e8cc;font:13px system-ui;padding:8px 10px;border-radius:12px;pointer-events:auto;max-height:46vh;overflow:auto';
+    const btn='font:inherit;padding:5px 10px;color:#2a190c;background:#f6e8cc';
+    d.innerHTML=`<div style="display:flex;gap:8px;align-items:center"><select id="ed-n" style="flex:1;font:inherit;padding:4px;color:#2a190c;background:#f6e8cc">${names.map(n=>`<option>${n}</option>`).join('')}${groups.map(n=>`<option>${n}</option>`).join('')}</select><button id="ed-c" style="${btn}">Show numbers</button><button id="ed-h" style="${btn}">Hide</button></div><div id="ed-b"></div><textarea id="ed-t" rows="6" style="display:none;width:100%;font:11px monospace;margin-top:6px"></textarea>`;
     document.body.append(d);const $=i=>d.querySelector('#'+i);let cur=names[0];
-    const show=()=>{const q=parts[cur],g=q.g;[['x',g.position.x],['z',g.position.z],['k',q.k],['r',g.rotation.y]].forEach(([i,val])=>{$('ed-'+i).value=val;$('eo-'+i).textContent=(+val).toFixed(2)})};
-    const apply=()=>{const q=parts[cur];q.g.position.x=+$('ed-x').value;q.g.position.z=+$('ed-z').value;q.k=+$('ed-k').value;q.g.scale.setScalar(q.k);q.g.rotation.y=+$('ed-r').value;show()};
-    ['x','z','k','r'].forEach(i=>$('ed-'+i).oninput=apply);$('ed-n').onchange=e=>{cur=e.target.value;show()};
+    const wallSet=()=>{const t=wallTex(LOOK.wall);t.repeat.set(5/LOOK.wallScale,5/LOOK.wallScale);wallMesh.material.map=t;wallMesh.material.needsUpdate=true};
+    const floorSet=()=>ft.repeat.set(5/LOOK.floor,7/LOOK.floor);
+    const rowSet=()=>{relayout(LOOK.gap);books.forEach((b,i)=>{b.rest.z=b.bz+LOOK.rowZ;b.rest.y=LOOK.rowY;if(!(i===shown&&mode==='browse'))place(b,b.rest)});PRES.y=LOOK.hover};
+    const C=(l,min,max,st,get,set)=>({l,min,max,st,get,set});
+    const controls=()=>{const q=parts[cur];
+      if(q)return[C('Left / right',-5,5,.05,()=>q.g.position.x,v=>q.g.position.x=v),C('Up / down',-1.5,6,.02,()=>q.g.position.y,v=>q.g.position.y=v),C('Forward / back',-7,2,.05,()=>q.g.position.z,v=>q.g.position.z=v),C('Size',.4,2.5,.02,()=>q.k,v=>{q.k=v;q.g.scale.setScalar(v)}),C('Turn',-3.2,3.2,.05,()=>q.g.rotation.y,v=>q.g.rotation.y=v)];
+      if(cur==='floor')return[C('Plank size (smaller = smaller planks)',.1,2,.02,()=>LOOK.floor,v=>{LOOK.floor=v;floorSet()})];
+      if(cur==='wall')return[C('Pattern size',.2,3,.05,()=>LOOK.wallScale,v=>{LOOK.wallScale=v;wallSet()})];
+      return[C('Row depth (negative = further back)',-3,4,.05,()=>LOOK.rowZ,v=>{LOOK.rowZ=v;rowSet()}),C('Space between books',0,2,.02,()=>LOOK.gap,v=>{LOOK.gap=v;rowSet()}),C('Row height off the floor',-.5,3,.02,()=>LOOK.rowY,v=>{LOOK.rowY=v;rowSet()}),C('Chosen book hover height',0,3,.02,()=>LOOK.hover,v=>{LOOK.hover=v;rowSet()})]};
+    const render=()=>{const cs=controls(),b=$('ed-b');
+      b.innerHTML=(cur==='wall'?`<label style="display:flex;gap:8px;align-items:center">Pattern<select id="ed-w" style="flex:1;font:inherit;padding:4px;color:#2a190c;background:#f6e8cc">${Object.keys(WALLS).map(n=>`<option${n===LOOK.wall?' selected':''}>${n}</option>`).join('')}</select></label>`:'')
+        +cs.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center"><span style="width:96px;line-height:1.1;font-size:12px">${c.l}</span><input data-i="${i}" type="range" min="${c.min}" max="${c.max}" step="${c.st}" value="${c.get()}" style="flex:1"><output style="width:42px;text-align:right">${(+c.get()).toFixed(2)}</output></label>`).join('');
+      b.querySelectorAll('input').forEach(el=>el.oninput=()=>{const c=cs[+el.dataset.i];c.set(+el.value);el.nextElementSibling.textContent=(+el.value).toFixed(2)});
+      const w=b.querySelector('#ed-w');if(w)w.onchange=()=>{LOOK.wall=w.value;wallSet()}};
+    $('ed-n').onchange=e=>{cur=e.target.value;render()};
     $('ed-h').onclick=()=>{const b=$('ed-b');b.style.display=b.style.display==='none'?'':'none'};
-    $('ed-c').onclick=()=>{const r=n=>+(+n).toFixed(2),t=$('ed-t');t.value=names.map(n=>{const [f,h,,,,w]=ROOM[n],q=parts[n];return `${n}:['${f}',${r(h*q.k)},${r(q.g.position.x)},${r(q.g.position.z)},${r(q.g.rotation.y)}${w?",'w'":''}]`}).join(',\n');t.style.display='block';t.select();navigator.clipboard?.writeText(t.value).catch(()=>{})};
-    show()};
+    $('ed-c').onclick=()=>{const r=n=>+(+n).toFixed(2),t=$('ed-t'),NL=String.fromCharCode(10);
+      t.value='ROOM:'+NL+names.map(n=>{const [f,h,,,,w]=ROOM[n],q=parts[n],p=q.g.position;return `${n}:['${f}',${r(h*q.k)},${r(p.x)},${r(p.z)},${r(q.g.rotation.y)},${w?"'w'":0},${r(p.y)}]`}).join(','+NL)+NL+'LOOK:'+NL+JSON.stringify(LOOK);
+      t.style.display='block';t.select();navigator.clipboard?.writeText(t.value).catch(()=>{})};
+    render()};
 
-  const tick=ts=>{lampGlowSprite.material.opacity=.75+Math.sin(ts*.002)*.05;if(mode==='browse'&&!tr&&books[shown])books[shown].content.position.y=PRES_Y+Math.sin(ts*.0016)*.07};   /* the chosen book hovers over the table */
+  const tick=ts=>{lampGlowSprite.material.opacity=.75+Math.sin(ts*.002)*.05;if(mode==='browse'&&!tr&&books[shown])books[shown].content.position.y=PRES.y+Math.sin(ts*.0016)*.07};   /* the chosen book hovers over the table */
 
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
