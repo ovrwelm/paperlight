@@ -125,9 +125,26 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const lampGlowSprite=add(glow,'#ffb25a',.8,4.6,4.6,ROOM.lamp[2],ROOM.lamp[1]*0+3.6,ROOM.lamp[3]+.4);
   lampLight.position.set(ROOM.lamp[2]-.3,3.5,ROOM.lamp[3]+1.2);
   loadModels().then(M=>{if(ac.signal.aborted)return;
-    Object.values(ROOM).forEach(([file,h,x,z,ry,byWidth])=>{const o=M[file].clone(true),v=new THREE.Vector3();new THREE.Box3().setFromObject(o).getSize(v);
-      o.scale.setScalar(h/(byWidth?v.x:v.y));o.rotation.y=ry;const bb=new THREE.Box3().setFromObject(o);o.position.set(x-(bb.min.x+bb.max.x)/2,-bb.min.y+(file.includes('rug')?.02:0),z-(bb.min.z+bb.max.z)/2);
-      o.traverse(m=>{if(m.isMesh){m.castShadow=!file.includes('rug');m.receiveShadow=true;if(file.includes('lamp'))m.material=new THREE.MeshBasicMaterial({color:'#ffe3a8'})}});furniture.add(o)})}).catch(e=>console.warn('room furniture unavailable',e));
+    const parts={};
+    Object.entries(ROOM).forEach(([name,[file,h,x,z,ry,byWidth]])=>{const o=M[file].clone(true),v=new THREE.Vector3(),g=new THREE.Group();new THREE.Box3().setFromObject(o).getSize(v);
+      o.scale.setScalar(h/(byWidth?v.x:v.y));const bb=new THREE.Box3().setFromObject(o);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y+(file.includes('rug')?.02:0),-(bb.min.z+bb.max.z)/2);
+      o.traverse(m=>{if(m.isMesh){m.castShadow=!file.includes('rug');m.receiveShadow=true;if(file.includes('lamp'))m.material=new THREE.MeshBasicMaterial({color:'#ffe3a8'})}});
+      g.add(o);g.position.set(x,0,z);g.rotation.y=ry;furniture.add(g);parts[name]={g,k:1}});
+    if(/[?&]edit\b/.test(location.search))editor(parts);}).catch(e=>console.warn('room furniture unavailable',e));
+  /* ?edit on the address: sliders to place each piece, and the numbers to copy back */
+  let panel=null;
+  const editor=parts=>{const names=Object.keys(parts),d=panel=document.createElement('div');
+    d.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:60;background:#2a190ce8;color:#f6e8cc;font:13px system-ui;padding:8px 10px;--b:#f6e8cc;border-radius:12px;pointer-events:auto';
+    const row=(l,id,min,max,st)=>`<label style="display:flex;gap:8px;align-items:center">${l}<input id="ed-${id}" type="range" min="${min}" max="${max}" step="${st}" style="flex:1"><output id="eo-${id}" style="width:42px;text-align:right"></output></label>`;
+    d.innerHTML=`<div style="display:flex;gap:8px;align-items:center"><select id="ed-n" style="flex:1;font:inherit;padding:4px;color:#2a190c;background:#f6e8cc">${names.map(n=>`<option>${n}</option>`).join('')}</select><button id="ed-c" style="font:inherit;padding:5px 10px;color:#2a190c;background:#f6e8cc">Show numbers</button><button id="ed-h" style="font:inherit;padding:5px 10px;color:#2a190c;background:#f6e8cc">Hide</button></div><div id="ed-b">${row('Left / right','x',-5,5,.05)}${row('Forward / back','z',-7,2,.05)}${row('Size','k',.4,2.5,.02)}${row('Turn','r',-3.2,3.2,.05)}</div><textarea id="ed-t" rows="5" style="display:none;width:100%;font:11px monospace;margin-top:6px"></textarea>`;
+    document.body.append(d);const $=i=>d.querySelector('#'+i);let cur=names[0];
+    const show=()=>{const q=parts[cur],g=q.g;[['x',g.position.x],['z',g.position.z],['k',q.k],['r',g.rotation.y]].forEach(([i,val])=>{$('ed-'+i).value=val;$('eo-'+i).textContent=(+val).toFixed(2)})};
+    const apply=()=>{const q=parts[cur];q.g.position.x=+$('ed-x').value;q.g.position.z=+$('ed-z').value;q.k=+$('ed-k').value;q.g.scale.setScalar(q.k);q.g.rotation.y=+$('ed-r').value;show()};
+    ['x','z','k','r'].forEach(i=>$('ed-'+i).oninput=apply);$('ed-n').onchange=e=>{cur=e.target.value;show()};
+    $('ed-h').onclick=()=>{const b=$('ed-b');b.style.display=b.style.display==='none'?'':'none'};
+    $('ed-c').onclick=()=>{const r=n=>+(+n).toFixed(2),t=$('ed-t');t.value=names.map(n=>{const [f,h,,,,w]=ROOM[n],q=parts[n];return `${n}:['${f}',${r(h*q.k)},${r(q.g.position.x)},${r(q.g.position.z)},${r(q.g.rotation.y)}${w?",'w'":''}]`}).join(',\n');t.style.display='block';t.select();navigator.clipboard?.writeText(t.value).catch(()=>{})};
+    show()};
+
   const tick=ts=>{lampGlowSprite.material.opacity=.75+Math.sin(ts*.002)*.05;if(mode==='browse'&&!tr&&books[shown])books[shown].content.position.y=PRES_Y+Math.sin(ts*.0016)*.07};   /* the chosen book hovers over the table */
 
   /* state */
@@ -220,7 +237,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   cb.active(0);setMode('browse');
 
   return {browseTo,toggle,get mode(){return mode},get shown(){return shown},
-    dispose(){ac.abort();cancelAnimationFrame(raf);controls?.dispose();
+    dispose(){ac.abort();panel?.remove();cancelAnimationFrame(raf);controls?.dispose();
       scene.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(m=>m.dispose())});textures.forEach(t=>t.dispose());
       canvas.remove();delete stage.dataset.mode}}
 }
