@@ -8,14 +8,13 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {INKS} from './covers.js';
 
 /* ---- ledge props: CC0 models from KayKit (see assets/desk) and Quaternius (assets/fantasy) ---- */
-const PROPS={   /* file, height in shelf units (a book is 1.97 tall), width of the gap it gets */
-  lamp:['desk/lamp_table',1.6,.9],mug:['desk/mug_full',.5,.55],plant:['desk/cactus_small_A',.62,.55],frame:['desk/pictureframe_standing_A',1.05,.75],stack:['desk/book_set',.62,.85],
-  candles:['fantasy/CandleStick_Triple',.8,.75],candle:['fantasy/Candle_2',.65,.4],potion:['fantasy/Potion_2',.75,.5],books:['fantasy/Book_Stack_1',.6,.8],tea:['fantasy/Mug',.5,.55]};   /* desk/: KayKit Furniture Bits; fantasy/: Quaternius Fantasy Props MegaKit (both CC0) */
-const CYCLE=['mug','candles','plant','frame','books','potion','stack','candle','tea'];
+/* the room: file, height (or width for the rug) in shelf units where a book is 1.97 tall, x, z, turn */
+const ROOM={chair:['desk/armchair',2.6,-2.55,-2.1,.75],case:['fantasy/Bookcase_2',6.4,-2.5,-5.4,0],rug:['desk/rug_oval_A',5.2,0,-1.3,0,'w'],table:['desk/table_low',2.6,0,-1.05,0,'w'],lamp:['desk/lamp_standing',4.6,3.05,-4.7,0],
+  plant:['desk/cactus_small_A',.8,1.2,-1.2,0],mug:['desk/mug_full',.6,-1.15,-1,.5],stack:['desk/book_set',.8,-3.3,-1,.3]};
 let MODELS=null;
 function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
   const ld=new GLTFLoader(),out={};
-  await Promise.all([...new Set(Object.values(PROPS).map(p=>p[0]).filter(Boolean))].map(async f=>{out[f]=(await ld.loadAsync(`assets/${f}.gltf`)).scene}));
+  await Promise.all([...new Set(Object.values(ROOM).map(p=>p[0]))].map(async f=>{out[f]=(await ld.loadAsync(`assets/${f}.gltf`)).scene}));
   return out}).catch(e=>{MODELS=null;throw e}))}
 const lampGlow=()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);
   const r=g.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=12;i++){const u=i/12;r.addColorStop(u,`rgba(255,183,102,${Math.exp(-u*u*6).toFixed(3)})`)}   /* soft bell-shaped fall-off, no visible rim */g.fillStyle=r;g.fillRect(0,0,128,128);
@@ -30,9 +29,9 @@ const woodTex=(dark)=>paint(128,256,(g,w,h)=>{g.fillStyle=dark?'#5a3520':'#a9733
 const shaftTex=()=>paint(32,128,(g,w,h)=>{const v=g.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(255,255,255,.9)');v.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=v;g.fillRect(0,0,w,h);
   const x=g.createLinearGradient(0,0,w,0);x.addColorStop(0,'#000');x.addColorStop(.35,'rgba(0,0,0,0)');x.addColorStop(.65,'rgba(0,0,0,0)');x.addColorStop(1,'#000');g.globalCompositeOperation='destination-out';g.fillStyle=x;g.fillRect(0,0,w,h)});
 
-const W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-2,REST_Z=CLOTH_Z+.12,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
+const FOV=50,W=1.31,H=1.965,PRESENT_Z=-.9,CLOTH_Z=-3.4,REST_Z=CLOTH_Z+.12,PRES_Y=1.2,P_SCALE=1.035,FOCUS_Z=1.4,FOCUS_SCALE=.92,PY1=.32,PY2=.7,PIT2=.4;   /* presented book is angled (PY1); inspected twists further (PY2) and tips forward (PIT2) */
 const DUR=[.16,.05,.05,.05,.2,.05];   /* 0: the shown book sinks onto the table; 3-5: the next one lifts into the angled pose */
-const PRES={z:PRESENT_Z,yaw:PY1,s:P_SCALE};
+const PRES={z:PRESENT_Z,yaw:PY1,s:P_SCALE,y:PRES_Y};
 const clamp01=v=>Math.min(1,Math.max(0,v)),sm=v=>(v=clamp01(v))*v*(3-2*v),lerp=(a,b,t)=>a+(b-a)*t,easeOut=v=>1-(1-clamp01(v))**3;
 const damp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt));
 
@@ -48,11 +47,11 @@ function renderer(){
 
 /* the pose of a book while the shown one changes hands: it sinks flat onto the table, then the next one lifts into the angled pose */
 function browsePose(k,t,rest){const e=sm(t);
-  if(k===0)return {z:lerp(PRESENT_Z,rest.z,e),yaw:lerp(PY1,0,e),s:lerp(P_SCALE,1,e)};
+  if(k===0)return {z:lerp(PRESENT_Z,rest.z,e),yaw:lerp(PY1,0,e),s:lerp(P_SCALE,1,e),y:lerp(PRES_Y,0,e)};
   if(k<4)return rest;
-  if(k===4)return {z:lerp(rest.z,PRESENT_Z,e),yaw:lerp(0,PY1,e),s:lerp(1,P_SCALE,e)};
+  if(k===4)return {z:lerp(rest.z,PRESENT_Z,e),yaw:lerp(0,PY1,e),s:lerp(1,P_SCALE,e),y:lerp(0,PRES_Y,e)};
   return PRES}
-function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:lerp(PY1,PY2,sm(Math.min(1,p/.8))),pit:PIT2*sm(Math.min(1,p/.8)),s:lerp(P_SCALE,FOCUS_SCALE,b)}}
+function focusPose(p){const a=sm(Math.min(1,p/.55)),b=sm(Math.max(0,(p-.55)/.45));return {y:lerp(PRES_Y,0,a),z:lerp(PRESENT_Z,FOCUS_Z,a),yaw:lerp(PY1,PY2,sm(Math.min(1,p/.8))),pit:PIT2*sm(Math.min(1,p/.8)),s:lerp(P_SCALE,FOCUS_SCALE,b)}}
 
 function spineTex(title,author,key){
   const c=document.createElement('canvas');c.width=128;c.height=1024;const g=c.getContext('2d');
@@ -72,30 +71,17 @@ function spineTex(title,author,key){
 export function mountShelf(stage,list,{img,tint,cb}){
   const r=renderer(),canvas=r.domElement,N=list.length,ac=new AbortController(),sig={signal:ac.signal}; r.autoClear=false;
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(33,1,.1,60);
-  scene.add(new THREE.HemisphereLight('#fff0d6','#8a6a4a',.95));
-  const key=new THREE.DirectionalLight('#ffe9c9',1);key.position.set(-2,1.5,8);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(FOV,1,.1,60);
+  scene.add(new THREE.HemisphereLight('#fff0d6','#8a6a4a',.55));
+  const key=new THREE.DirectionalLight('#ffe9c9',.35);key.position.set(-2,1.5,8);
   scene.add(key,key.target);
   const rim=new THREE.DirectionalLight('#c8d5e5',.5);rim.position.set(5,3,-4);scene.add(rim);
 
   /* the attic: books and props stand on a wooden ledge against a papered wall, covers toward you */
-  const shelf=new THREE.Group(),furniture=new THREE.Group();shelf.add(furniture);scene.add(shelf);
-  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.12,centre=[],gaps=[];let cur=0;
-  const addGap=kind=>{const wd=PROPS[kind][2]+.15;gaps.push({kind,x:cur+wd/2});cur+=wd+gap};
-  addGap('lamp');   /* the lamp lies just before the first (most recent) book, then something small after every book */
-  thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+gap;if(i<N-1)addGap(CYCLE[i%CYCLE.length])});
+  const shelf=new THREE.Group(),furniture=new THREE.Group();scene.add(shelf,furniture);   /* the shelf group slides (the books); the room stays put */
+  const thick=list.map(b=>.17+.17*Math.min(1,b.pages/700)),gap=.12,centre=[];let cur=0;
+  thick.forEach((t,i)=>{cur+=W/2;centre[i]=cur;cur+=W/2+gap});
   const len=cur+16;
-  const wallH=9.4,panH=7,wt=wallTex(),pt=woodTex(true),lt=woodTex(false);wt.repeat.set(len/1.3,wallH/1.3);pt.repeat.set(len/1.1,panH/2.2);lt.repeat.set(len/1.1,.5);
-  const wallMat=new THREE.MeshStandardMaterial({map:wt,roughness:.95}),wall=new THREE.Mesh(new THREE.PlaneGeometry(len,wallH),wallMat);
-  wall.position.set(cur/2,-.2+wallH/2,CLOTH_Z);wall.receiveShadow=true;furniture.add(wall);
-  const panel=new THREE.Mesh(new THREE.PlaneGeometry(len,panH),new THREE.MeshStandardMaterial({map:pt,roughness:.9}));panel.position.set(cur/2,-.2-panH/2,CLOTH_Z+.01);panel.receiveShadow=true;furniture.add(panel);
-  const ledge=new THREE.Mesh(new THREE.BoxGeometry(len,.24,1),new THREE.MeshStandardMaterial({map:lt,roughness:.8}));ledge.position.set(cur/2,-.12,CLOTH_Z+.5);ledge.castShadow=ledge.receiveShadow=true;furniture.add(ledge);
-  /* a window above every third prop, with a slanting patch of sun under it */
-  const frameM=new THREE.MeshStandardMaterial({color:'#6a4224',roughness:.8}),glassM=new THREE.MeshBasicMaterial({color:'#fff3cf'}),sunM=new THREE.MeshBasicMaterial({map:shaftTex(),color:'#ffe6a8',transparent:true,opacity:.3,depthWrite:false});
-  gaps.forEach((g,gi)=>{if(g.kind==='lamp'||gi%3!==2)return;const wn=new THREE.Group();wn.position.set(g.x,2.95,CLOTH_Z+.015);
-    const bx=(w,h,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.1),frameM);o.position.set(x,y,z);wn.add(o)};
-    wn.add(new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.3),glassM));bx(1.7,.1,0,1.2,.03);bx(1.7,.1,0,-1.2,.03);bx(.1,2.5,-.8,0,.03);bx(.1,2.5,.8,0,.03);bx(.06,2.3,0,0,.04);bx(1.5,.06,0,.1,.04);
-    const sun=new THREE.Mesh(new THREE.PlaneGeometry(1.5,4.4),sunM);sun.position.set(.3,-2.5,.02);sun.rotation.z=.35;wn.add(sun);furniture.add(wn)});
   /* books */
   const picks=[],textures=[];
   const books=list.map((b,i)=>{
@@ -119,31 +105,34 @@ export function mountShelf(stage,list,{img,tint,cb}){
     if(im){if(im.complete&&im.naturalWidth)apply();else im.addEventListener('load',apply,{once:true,...sig})}
     const rest={z:REST_Z+t/2,yaw:0,s:1};return {slot,content,rest,pose:rest};
   });
-  const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.rotation.y=p.yaw;bk.content.rotation.x=p.pit||0;bk.content.scale.setScalar(p.s);bk.pose=p};
+  const place=(bk,p)=>{bk.content.position.z=p.z;bk.content.position.y=p.y||0;bk.content.rotation.y=p.yaw;bk.content.rotation.x=p.pit||0;bk.content.scale.setScalar(p.s);bk.pose=p};
 
-  /* desk props: the models arrive a moment after the shelf, so books never wait for them */
-  const LAMP=30,flames=[],lampLight=new THREE.PointLight('#ffae55',0,0,2);   /* the lamp is the only light that casts shadows, so every shadow points away from it */
-  lampLight.castShadow=true;lampLight.shadow.mapSize.set(1024,1024);lampLight.shadow.camera.near=.2;lampLight.shadow.camera.far=24;lampLight.shadow.bias=-.002;lampLight.shadow.normalBias=.03;shelf.add(lampLight);
+  /* the room is built at once from drawn textures, the furniture arrives a moment later so books never wait for it */
+  const wt=wallTex(),ft=woodTex(false);wt.repeat.set(5,5);ft.repeat.set(5,7);
+  const wallMesh=new THREE.Mesh(new THREE.PlaneGeometry(20,15),new THREE.MeshLambertMaterial({map:wt}));wallMesh.position.set(0,6.4,-6);wallMesh.receiveShadow=true;furniture.add(wallMesh);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,16),new THREE.MeshLambertMaterial({map:ft}));floor.rotation.x=-Math.PI/2;floor.position.set(0,0,2);floor.receiveShadow=true;furniture.add(floor);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(20,.45,.12),new THREE.MeshLambertMaterial({color:'#6a4224'}));base.position.set(0,.22,-5.95);furniture.add(base);
+  const frameM=new THREE.MeshLambertMaterial({color:'#6a4224'}),bar=(w,h,x,y)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),frameM);o.position.set(x,y,-5.9);furniture.add(o)};
+  const WX=1.15,WY=5.2;   /* the window: bright panes, a frame, a glow around it and two slanting shafts of sun */
+  const pane=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3.6),new THREE.MeshBasicMaterial({color:'#fff6dc'}));pane.position.set(WX,WY,-5.95);furniture.add(pane);
+  bar(2.9,.16,WX,WY+1.85);bar(2.9,.16,WX,WY-1.85);bar(.16,3.9,WX-1.4,WY);bar(.16,3.9,WX+1.4,WY);bar(.1,3.6,WX,WY);bar(2.6,.1,WX,WY+.1);
+  const add=(map,color,op,w,h,x,y,z,rz)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));o.position.set(x,y,z);o.rotation.z=rz||0;furniture.add(o);return o};
+  const glow=lampGlow(),shaft=shaftTex();
+  add(glow,'#fff0c0',.9,9,9,WX,WY,-5.8);add(shaft,'#ffe6a8',.5,2.3,9,WX-.6,WY-3.6,-3.2,.34);add(shaft,'#ffe6a8',.4,1.6,9,WX+.7,WY-3.8,-3,.3);
+  const sun=new THREE.DirectionalLight('#ffe2a8',.95);sun.position.set(4,9,-1);sun.target.position.set(0,0,-2);furniture.add(sun,sun.target);   /* the only light that casts shadows */
+  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:24});sun.shadow.bias=-.001;sun.shadow.normalBias=.03;
+  const lampLight=new THREE.PointLight('#ffb25a',22,14,2);furniture.add(lampLight);
+  const lampGlowSprite=add(glow,'#ffb25a',.8,4.6,4.6,ROOM.lamp[2],ROOM.lamp[1]*0+3.6,ROOM.lamp[3]+.4);
+  lampLight.position.set(ROOM.lamp[2]-.3,3.5,ROOM.lamp[3]+1.2);
   loadModels().then(M=>{if(ac.signal.aborted)return;
-    gaps.forEach((g,gi)=>{const [file,h]=PROPS[g.kind],w=new THREE.Group();w.position.set(g.x,0,CLOTH_Z+.5);   /* standing on the ledge */
-      {const o=M[file].clone(true),v=new THREE.Vector3();o.rotation.y=g.kind==='lamp'?.5:g.kind.startsWith('candle')?0:(gi%2?.4:-.35);
-        const b0=new THREE.Box3().setFromObject(o).getSize(v);o.scale.setScalar(Math.min(h/v.y,PROPS[g.kind][2]*.9/Math.max(v.x,v.z)));const bb=new THREE.Box3().setFromObject(o);
-        o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
-        o.traverse(m=>{if(m.isMesh){m.castShadow=g.kind!=='lamp';m.receiveShadow=true;if(m.material){m.material.roughness=.85;m.material.metalness=0;if(g.kind==='lamp'){m.material=m.material.clone();m.material.emissive=new THREE.Color('#ffc57a');m.material.emissiveIntensity=.5}}}});w.add(o);
-        if(g.kind.startsWith('candle')){const top=bb.max.y-bb.min.y,sc=o.scale.x;   /* each candle gets a small flame and a small warm light that flickers */
-          (g.kind==='candles'?[-.17,0,.17]:[0]).forEach((fx,k)=>{const fl=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:'#ffe2a0'}));fl.scale.set(1,1.7,1);fl.position.set(fx*sc,top+.03,0);
-            const li=new THREE.PointLight('#ffb060',0,3.5,2);li.position.set(fx*sc,top+.2,0);w.add(fl,li);flames.push({li,k:k+gi})})}
-        if(g.kind==='mug'){const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,top=new THREE.Mesh(new THREE.CircleGeometry(sz*.36,24),new THREE.MeshStandardMaterial({color:'#8a4a1f',roughness:.25}));   /* the model is a beer mug with foam: a dark tea surface covers the foam; the handle sticks out to one side, so the body is centred sz/2 from that edge */
-          top.rotation.x=-Math.PI/2;top.position.set(-sx/2+sz/2,bb.max.y-bb.min.y-.015,0);w.add(top)}}
-      if(g.kind==='lamp'){lampLight.position.set(g.x,1.7,CLOTH_Z+5);   /* just above the shade, in front of the wall, so it washes it like a real lamp */
-        const m=wallMat,GS=8,e=m.emissiveMap=lampGlow(),uc=(g.x-cur/2)/len+.5,vc=(1.5-(wall.position.y-wallH/2))/wallH;   /* the glow is part of the wallpaper */
-        e.repeat.set(len/GS,wallH/GS);e.offset.set(.5-uc*e.repeat.x,.5-vc*e.repeat.y);m.emissive.set('#fff');m.emissiveIntensity=1;m.needsUpdate=true}
-      furniture.add(w)})}).catch(e=>console.warn('desk props unavailable',e));
-  const tick=ts=>{lampLight.intensity=furniture.visible?LAMP:0;flames.forEach(f=>f.li.intensity=furniture.visible?1.6+Math.sin(ts*.011+f.k*2.1)*.25+Math.sin(ts*.023+f.k)*.15:0)};
+    Object.values(ROOM).forEach(([file,h,x,z,ry,byWidth])=>{const o=M[file].clone(true),v=new THREE.Vector3();new THREE.Box3().setFromObject(o).getSize(v);
+      o.scale.setScalar(h/(byWidth?v.x:v.y));o.rotation.y=ry;const bb=new THREE.Box3().setFromObject(o);o.position.set(x-(bb.min.x+bb.max.x)/2,-bb.min.y+(file.includes('rug')?.02:0),z-(bb.min.z+bb.max.z)/2);
+      o.traverse(m=>{if(m.isMesh){m.castShadow=!file.includes('rug');m.receiveShadow=true;if(file.includes('lamp'))m.material=new THREE.MeshBasicMaterial({color:'#ffe3a8'})}});furniture.add(o)})}).catch(e=>console.warn('room furniture unavailable',e));
+  const tick=ts=>{lampGlowSprite.material.opacity=.75+Math.sin(ts*.002)*.05;if(mode==='browse'&&!tr&&books[shown])books[shown].content.position.y=PRES_Y+Math.sin(ts*.0016)*.07};   /* the chosen book hovers over the table */
 
   /* state */
   let loading=0,target=0,scroll=0,shown=0,tr=null,mode='browse',fp=0,idleT=0,dragging=false,controls=null,selected=0,lastTs=0,raf=0,fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),isolated=false;
-  const camA=new THREE.PerspectiveCamera(33,1,.1,60),home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.1,.1),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
+  const camA=new THREE.PerspectiveCamera(FOV,1,.1,60),home=new THREE.Vector3(),homeTgt=new THREE.Vector3(0,1.75,-.9),tgt=new THREE.Vector3(),bookC=new THREE.Vector3();
   books.forEach((b,i)=>place(b,i===0?PRES:b.rest));
   const setMode=m=>{mode=m;stage.dataset.mode=m;cb.mode(m)};
   /* the canvas is the screen; the picture is slid every frame to follow the stage, so the table scrolls with the page and can never run out */
@@ -152,12 +141,12 @@ export function mountShelf(stage,list,{img,tint,cb}){
     if(oy===vo&&camera.view?.fullWidth===w)return;vo=oy;
     camera.setViewOffset(w,h,0,oy,w,h);camera.updateProjectionMatrix();camA.setViewOffset(w,h,0,oy,w,h);camA.updateProjectionMatrix()};
   const size=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),a=w/h;
-    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;camera.fov=33;
+    r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(w,h,false);camera.aspect=a;camera.fov=FOV;
     /* back far enough that the presented book plus a sliver of its neighbours fills the width */
-    const k=2*Math.tan(THREE.MathUtils.degToRad(33/2));
-    home.set(0,1.1,PRESENT_Z+Math.max(2.95/(k*a),2.6/k));
+    const k=2*Math.tan(THREE.MathUtils.degToRad(FOV/2));
+    home.set(0,3.1,PRESENT_Z+Math.max(4.4/(k*a),3.9/k));
     camera.updateProjectionMatrix();if(mode==='browse'){camera.position.copy(home);camera.lookAt(homeTgt)}
-    camA.fov=33;camA.aspect=a;camA.position.copy(home);camA.lookAt(homeTgt);camA.updateProjectionMatrix();vo=NaN;follow()};
+    camA.fov=FOV;camA.aspect=a;camA.position.copy(home);camA.lookAt(homeTgt);camA.updateProjectionMatrix();vo=NaN;follow()};
   const ro=new ResizeObserver(size);ro.observe(stage);ro.observe(canvas);
   stage.prepend(canvas);size();
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
