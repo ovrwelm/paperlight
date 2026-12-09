@@ -9,8 +9,8 @@ import {INKS} from './covers.js';
 
 /* ---- ledge props: CC0 models from KayKit (see assets/desk) and Quaternius (assets/fantasy) ---- */
 /* the room: file, height (or width for the rug) in shelf units where a book is 1.97 tall, x, z, turn */
-const ROOM={chair:['desk/armchair',2.6,-2.55,-2.1,.75],case:['fantasy/Bookcase_2',6.4,-2.5,-5.4,0],rug:['desk/rug_oval_A',5.2,0,-1.3,0,'w'],table:['desk/table_low',2.6,0,-1.05,0,'w'],lamp:['desk/lamp_standing',4.6,3.05,-4.7,0],
-  plant:['desk/cactus_small_A',.8,1.2,-1.2,0],mug:['desk/mug_full',.6,-1.15,-1,.5],stack:['desk/book_set',.8,-3.3,-1,.3]};
+const ROOM={chair:['desk/armchair',2.3,-1.45,-2.4,.6],case:['fantasy/Bookcase_2',5.2,-2.1,-5.45,0],rug:['desk/rug_oval_A',5.2,0,-1.3,0,'w'],table:['desk/table_low',2.6,0,-1.05,0,'w'],lamp:['desk/lamp_standing',4.2,2.15,-4.6,0],
+  plant:['desk/cactus_small_A',.8,.85,-1.2,0],mug:['desk/mug_full',.6,-.85,-1,.5],stack:['desk/book_set',.8,1.9,-1.6,.3]};
 let MODELS=null;
 function loadModels(){return MODELS||(MODELS=import('three/addons/loaders/GLTFLoader.js').then(async({GLTFLoader})=>{
   const ld=new GLTFLoader(),out={};
@@ -113,7 +113,7 @@ export function mountShelf(stage,list,{img,tint,cb}){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,16),new THREE.MeshLambertMaterial({map:ft}));floor.rotation.x=-Math.PI/2;floor.position.set(0,0,2);floor.receiveShadow=true;furniture.add(floor);
   const base=new THREE.Mesh(new THREE.BoxGeometry(20,.45,.12),new THREE.MeshLambertMaterial({color:'#6a4224'}));base.position.set(0,.22,-5.95);furniture.add(base);
   const frameM=new THREE.MeshLambertMaterial({color:'#6a4224'}),bar=(w,h,x,y)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),frameM);o.position.set(x,y,-5.9);furniture.add(o)};
-  const WX=1.15,WY=5.2;   /* the window: bright panes, a frame, a glow around it and two slanting shafts of sun */
+  const WX=1.3,WY=5.3;   /* the window: bright panes, a frame, a glow around it and two slanting shafts of sun */
   const pane=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3.6),new THREE.MeshBasicMaterial({color:'#fff6dc'}));pane.position.set(WX,WY,-5.95);furniture.add(pane);
   bar(2.9,.16,WX,WY+1.85);bar(2.9,.16,WX,WY-1.85);bar(.16,3.9,WX-1.4,WY);bar(.16,3.9,WX+1.4,WY);bar(.1,3.6,WX,WY);bar(2.6,.1,WX,WY+.1);
   const add=(map,color,op,w,h,x,y,z,rz)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));o.position.set(x,y,z);o.rotation.z=rz||0;furniture.add(o);return o};
