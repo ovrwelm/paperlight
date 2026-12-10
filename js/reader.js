@@ -435,7 +435,10 @@ export function listenSentences(){
   if(!book||isPdf())return [];
   const seg=new Intl.Segmenter('en',{granularity:'sentence'}),out=[];
   const blocks=[...flow.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')].filter(b=>!b.querySelector('p,h1,h2,h3,h4,li,blockquote,figcaption'));
-  for(const b of blocks){const t=b.textContent;for(const s of seg.segment(t)){const text=s.segment.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(text))out.push({text,block:b,a:s.index,b:s.index+s.segment.length})}}
+  for(const b of blocks){const t=b.textContent;
+    /* a heading made of parts (<b>V</b><small>The Great Gatsby</small>) is read part by part, so "V" and the title don't run together */
+    if(/^H\d$/.test(b.tagName)&&b.children.length>1){let o=0;for(const n of b.childNodes){const x=n.textContent,text=x.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(text))out.push({text,block:b,a:o,b:o+x.length});o+=x.length}continue}
+    for(const s of seg.segment(t)){const text=s.segment.replace(/\s+/g,' ').trim();if(/[A-Za-z0-9]/.test(text))out.push({text,block:b,a:s.index,b:s.index+s.segment.length})}}
   const vr=view.getBoundingClientRect(),scroll=scrollish();
   const startsOnOrAfter=s=>{const r=rangeFor(s.block,s.a,s.b).getClientRects()[0];if(!r)return true;return scroll?r.top>=vr.top-2:r.left>=vr.left-2};
   let lo=0,hi=out.length;while(lo<hi){const m=(lo+hi)>>1;if(startsOnOrAfter(out[m]))hi=m;else lo=m+1}
