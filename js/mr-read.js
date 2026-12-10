@@ -36,7 +36,6 @@ function build(){
    <div class="mr-pill mr-hit mr-rdr" data-a="rdr" style="top:50px" role="button"><b>${WAVE}</b>READER</div>
    <div class="mr-pill mr-hit" data-a="gram" style="top:90px" role="button"><b>${CAM}</b>M-GRAM</div>`;
   const z=document.createElement('div');z.id='mrZ';z.className='mr-ztop';z.setAttribute('role','button');z.setAttribute('aria-label','Open the menu');
-  z.innerHTML='<span>TAP THE TOP MARGIN FOR THE MENU</span>';
   const sz=document.createElement('div');sz.id='mrSz';sz.className='mr-sz';sz.innerHTML='<b></b> PT';
   B.append(stage,top,z,sz);buildAa(stage);buildCards(stage,H);
 }
@@ -94,11 +93,8 @@ function onTap(e){const g=e.target.closest('[data-go]');if(g){tick();open(g.data
 export const ACTIONS={toc:()=>open('toc'),snd:()=>open('snd'),aa:()=>open('aa'),rdr:()=>openReader()};
 
 /* ---------- the top margin ---------- */
-let hinted=false,lastBook=null;
 function sizeZone(){const v=$('#view');if(!v||$('#read').hidden)return;root.style.setProperty('--mrz',Math.max(44,v.getBoundingClientRect().top)+'px')}
-function onChrome(){sizeZone();if(st==='menu'&&drag==null)paintMenu();
-  const I=R.info();if(I&&I.title!==lastBook){lastBook=I.title;
-    let n=+localStorage.getItem('mrHint')||0;if(!hinted&&n<3){hinted=true;localStorage.setItem('mrHint',n+1);const z=$('#mrZ');z.classList.add('mr-hl');setTimeout(()=>z.classList.remove('mr-hl'),2600)}}}
+function onChrome(){sizeZone();if(st==='menu'&&drag==null)paintMenu()}
 
 /* ---------- pinch on the page: text size, with only a tiny readout ---------- */
 let szT,rlT;

@@ -65,6 +65,7 @@ test('the menu blob has Library, Sounds, Add books, Search, Settings, and Commun
 test('picking a book shows its Leader Card, Read opens it with no bottom progress bar',async({page})=>{
   await openBook(page);
   await expect(page.locator('#read')).not.toContainText('Leader');
+  await expect(page.getByText(/top margin for the menu/i),'no menu hint when a book opens').toHaveCount(0);
   const bottomBar=await page.evaluate(()=>[...document.querySelectorAll('#read *')].some(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
     return r.width>200&&r.height<=4&&r.top>innerHeight-40&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0}));
   expect(bottomBar,'no progress line at the bottom of the page').toBe(false);

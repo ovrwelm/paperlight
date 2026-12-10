@@ -7,7 +7,7 @@ import {TAU,INK,PAPER,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre
 const ratchet=(x,n)=>{x=cl(x);if(x>=1)return 1;const y=x*n,i=Math.floor(y);return (i+inout(cl((y-i)*3)))/n};
 const mono=(g,px)=>{g.font=`400 ${px}px "Martian Mono",monospace`;g.letterSpacing='0px'};
 /* placement and size, in design units (the screen is 360 wide). tools/opening-tuner.html changes these live */
-export const LAYOUT={logoX:64,logoY:160,logoSize:232,titleX:180,titleY:454,titleSize:22,titleSpacing:14};
+export const LAYOUT={logoX:99.5,logoY:134.5,logoSize:161,titleX:180,titleY:345,titleSize:14,titleSpacing:14};
 let X0,Y0,S,NY,FONT,TRE,TX,P0,WRP,WV;
 const WORD='m-reader',OPEN_DUR=2.9;
 export const T2=3.2,END=T2+3.2;   // transition start; the ball has become the blob at END
