@@ -13,6 +13,7 @@ import {initAlt,renderAlt,wireAlt,measure} from './layout-alt.js?v=58';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 import {openingMap} from './opening.js';
+import * as MR from './mr-read.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const B=document.body;
@@ -236,7 +237,7 @@ $('#q').addEventListener('input',e=>{query=e.target.value.trim();renderLib()});
 $('#sortB').onclick=()=>{syncLibSeg();openSheet('sortSheet')};
 function syncLibSeg(){$$('[data-lib]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.lib]===b.dataset.v)))}
 $$('[data-lib]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.lib]=b.dataset.v;save();syncLibSeg();renderLib()}));
-$('#lSounds').onclick=openSounds;$('#bSounds').onclick=openSounds;
+$('#lSounds').onclick=openSounds;
 /* books lean toward your finger while pressed */
 let tilted=null;
 function tilt(e){const bk=e.target.closest?.('.book,.hero')?.querySelector('.bk');if(!bk)return;const r=bk.getBoundingClientRect();
@@ -260,8 +261,6 @@ async function openBookById(id){
   try{await R.openBook(b)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
 }
 async function backToLib(){closeMenus();R.closeBook();await swapView(async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()})}
-$('#bLib').onclick=()=>{stopListen();backToLib()};
-$('#bListen').onclick=()=>{B.classList.remove('menu');toggleListen(toast)};
 
 function bookMenu(id){
   const b=books.find(x=>x.id===id);if(!b)return;
@@ -386,10 +385,6 @@ $('#restoreIn').addEventListener('change',async e=>{const f=e.target.files[0];e.
     closeSheets();await loadLib();toast(`Restored ${n} book${n===1?'':'s'}`)}catch(err){toast('That file is not a Paperlight backup.')}});
 
 /* ---------- reader menus ---------- */
-$('#bAa').onclick=()=>{syncSheet();B.classList.remove('menu');openSheet('sheet')};
-$('#bFeed').onclick=()=>{S.feedTheme=S.feedTheme==='night'?'day':'night';save();R.applyType();syncSheet()};
-$('#bMark').onclick=()=>{const on=R.toggleMark();toast(on?'Bookmarked':'Bookmark removed',1400)};
-$('#bToc').onclick=()=>{renderToc();B.classList.remove('menu');openSheet('tocSheet')};
 function renderToc(){
   const d=R.tocData();
   $('#tocList').innerHTML=d.toc.map((t,i)=>{const pct=d.cum?Math.round(d.cum[t.ch]/d.total*100)+'%':'';
@@ -493,7 +488,9 @@ function registerSW(){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!B.classList.contains('reading')){reloaded=true;location.reload()}had=true});
 }
 initLook();paperTex();
-R.initReader({toast,toggleMenu,isMenuOpen,closeMenus,showDict,showWiki,closeDict,dictOpen});
+/* the m-reader menu opens only from the page's top margin (mr-read.js) */
+R.initReader({toast,toggleMenu:()=>{},isMenuOpen:()=>MR.isOpen()||isMenuOpen(),closeMenus:()=>{MR.close();closeMenus()},showDict,showWiki,closeDict,dictOpen});
+MR.initMr({toast,back:backToLib,closeMenus,openToc:()=>{renderToc();openSheet('tocSheet')},openSound:openSounds,openAa:()=>{syncSheet();openSheet('sheet')}});
 const sp=splash();
 await seedSample();
 await loadLib();

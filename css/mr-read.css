@@ -1,0 +1,49 @@
+/* m-reader in-book controls (stages 5-9), ported from pitches/picked2.html and picked.html.
+   Everything is drawn on 360-wide stages scaled by --mru (viewport width / 360, capped for landscape), so pitch numbers stay as they are. */
+:root{--mru:1}
+html body.reading{--hd:calc(42px * var(--mru));--ft:max(calc(26px * var(--mru) - var(--sb)),10px)}
+html body.reading #hd{display:grid;font:400 calc(7px * var(--mru))/1 "Martian Mono",monospace;letter-spacing:.8px;text-transform:uppercase;color:var(--ink);opacity:.5}
+html body.reading[data-chrome=book] #hd{font:italic 400 calc(11px * var(--mru))/1 "Literata V",Georgia,serif;letter-spacing:0;text-transform:none;opacity:.6}
+
+.mr-stage,.mr-tstage{--fd:"Funnel Display",sans-serif;--mono:"Martian Mono",monospace;--soft:cubic-bezier(.34,1.32,.64,1);
+  --mr-sf:color-mix(in oklab,var(--bg) 80%,#fff);position:fixed;z-index:58;pointer-events:none;color:var(--ink);font-family:var(--fd);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mr-stage{left:50%;bottom:max(0px,calc(var(--sb) - 10px));width:360px;height:700px;transform-origin:50% 100%;transform:translate3d(-50%,0,0) scale(var(--mru))}
+.mr-tstage{left:var(--sl);top:var(--st);width:360px;height:140px;transform-origin:0 0;transform:translate3d(0,0,0) scale(var(--mru))}
+.mr-stage *,.mr-tstage *{box-sizing:border-box}
+.mr-ly{position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.mr-stage[data-s=menu] [data-ly=menu],.mr-stage[data-s=aa] [data-ly=aa],.mr-stage[data-s=toc] [data-ly=toc],.mr-stage[data-s=snd] [data-ly=snd]{opacity:1}
+.mr-stage[data-s=menu] [data-ly=menu] .mr-hit,.mr-stage[data-s=aa] [data-ly=aa] .mr-hit,.mr-stage[data-s=toc] [data-ly=toc] .mr-hit,.mr-stage[data-s=snd] [data-ly=snd] .mr-hit{pointer-events:auto}
+.mr-hit{cursor:pointer}
+
+/* ---- the ink card ---- */
+.mr-inkv{--fg:#f2f0ea;--bk:#111;color:var(--fg)}
+.mr-inkc{position:absolute;left:10px;right:10px;bottom:10px;border-radius:30px;background:#111;box-shadow:0 18px 44px rgba(0,0,0,.28),inset 0 0 0 1px rgba(242,240,234,.08);transform:translateY(36px);transition:transform .5s var(--soft)}
+.mr-stage[data-s=menu] [data-ly=menu] .mr-inkc{transform:none}
+.mr-mo{font:400 8px/1.6 var(--mono);letter-spacing:.12em}
+.mr-row2{position:absolute;left:34px;right:34px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mr-ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-xb{padding:4px 0 4px 12px;margin:-4px 0;flex:none}
+.mr-big{position:absolute;left:34px;top:456px;display:flex;align-items:baseline;gap:12px}.mr-big .mr-mo{opacity:.75;white-space:nowrap}
+.mr-bn{font:700 66px/.9 var(--fd);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mr-rl{position:absolute;left:34px;right:34px;top:536px;height:30px;touch-action:none;--v:0%}
+.mr-rl u{position:absolute;left:0;right:0;top:15px;height:1px;background:rgba(242,240,234,.3)}.mr-rl b{position:absolute;left:0;top:14px;height:3px;border-radius:2px;width:var(--v);background:#f2f0ea}
+.mr-rl i{position:absolute;top:22px;width:1px;height:6px;background:rgba(242,240,234,.4)}.mr-rl em{position:absolute;left:var(--v);top:7px;width:17px;height:17px;margin-left:-8.5px;border-radius:50%;background:#f2f0ea;box-shadow:0 0 0 5px #111}
+.mr-cbs{position:absolute;left:24px;right:24px;top:600px;display:flex;justify-content:space-between}.mr-cbs>div{display:flex;flex-direction:column;align-items:center;gap:7px;width:70px}
+.mr-cd{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:#f2f0ea;color:#111;font:500 17px/1 var(--fd);transition:transform .15s}.mr-cd.mr-o{background:none;color:#f2f0ea;border:1px solid rgba(242,240,234,.55)}
+.mr-cbs>div:active .mr-cd{transform:scale(.92)}
+
+/* ---- pills: LIBRARY, READER, M-GRAM ---- */
+.mr-pill{position:absolute;left:16px;display:flex;align-items:center;gap:9px;padding:5px 14px 5px 5px;border-radius:24px;background:var(--mr-sf);color:var(--ink);box-shadow:0 4px 14px rgba(40,30,10,.13);
+  font:400 8px/1 var(--mono);letter-spacing:.12em;opacity:0;transition:opacity .3s}
+.mr-pill b{width:26px;height:26px;border-radius:50%;background:#111;color:#f2f0ea;display:grid;place-items:center;font:400 12px/1 var(--fd)}.mr-pill b svg{width:14px;height:14px}
+.mr-tstage[data-s=menu] .mr-pill{opacity:1;pointer-events:auto}
+.mr-rdr.on b svg{animation:mr-wv .6s ease-in-out infinite alternate}@keyframes mr-wv{to{transform:scaleY(.45)}}
+
+/* ---- the top margin that opens the menu, and the pinch readout ---- */
+.mr-ztop{position:fixed;left:0;right:0;top:0;height:var(--mrz,64px);z-index:22;display:none;place-items:end center;padding-bottom:4px;cursor:pointer;transition:background .5s;transform:translateZ(0)}
+html body.reading:not(.mr-open) .mr-ztop{display:grid}
+.mr-ztop span{font:400 calc(7px * var(--mru))/1 "Martian Mono",monospace;letter-spacing:.12em;color:var(--ink);opacity:0;transition:opacity .5s}
+.mr-ztop.mr-hl{background:color-mix(in oklab,var(--ink) 7%,transparent)}.mr-ztop.mr-hl span{opacity:.65}
+.mr-sz{position:fixed;left:50%;top:calc(var(--st) + 12px * var(--mru));z-index:58;transform:translate3d(-50%,0,0);background:#111;color:#f2f0ea;border-radius:16px;padding:calc(7px * var(--mru)) calc(12px * var(--mru));
+  font:400 calc(8px * var(--mru))/1 "Martian Mono",monospace;letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .3s}
+.mr-sz b{font:700 calc(12px * var(--mru))/1 "Funnel Display",sans-serif}.mr-sz.on{opacity:1}

@@ -21,9 +21,6 @@ export function initReader(hooks){
     share:async(t,title)=>{const txt=`“${t}”
 — ${title}`;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);ui.toast?.('Copied to your clipboard')}}catch(e){}}});
   view.addEventListener('scroll',()=>{if(!scrollish()||isPdf())return;updateChrome();savePosSoon()},{passive:true});
-  $('#fl').addEventListener('click',e=>{e.stopPropagation();S.progIdx=((S.progIdx||0)+1)%PROG.length;updateChrome();save()});
-  $('#scrub').addEventListener('input',e=>{const f=+e.target.value/1000;$('#scrubOut').textContent=Math.round(f*100)+'%'});
-  $('#scrub').addEventListener('change',e=>goFraction(+e.target.value/1000));
   addEventListener('keydown',e=>{if(!active()||document.querySelector('.sheet.open'))return;
     if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next()}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}});
   /* a phone's toolbar sliding away while you scroll changes only the height: that must not rebuild a scrolling layout (Feed went blank) */
@@ -39,7 +36,6 @@ const isPdf=()=>book?.kind==='pdf';
 /* ---------- opening a book ---------- */
 export async function openBook(b){
   closeBook(false);book=b;B.classList.toggle('pdf',isPdf());
-  $('#bTitle').textContent=b.title;
   const blob=await Files.get(b.id);if(!blob)throw new Error('This book’s file is missing.');
   if(isPdf()){const L=await needPdf();pdf=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;pdfPages=pdf.numPages;
     flow.hidden=true;pdfBox.hidden=false;pdfPage=Math.min(pdfPages,Math.max(1,b.progress?.page||1));chCount=1;sizes=[1];
@@ -262,7 +258,6 @@ async function pdfTurn(n){
 }
 
 /* ---------- reading progress ---------- */
-const PROG=['page','chapter','book','location','none'];
 const fmtMin=m=>m<1?'less than a minute':m<60?`${Math.round(m)} min`:`${Math.floor(m/60)} hr ${Math.round(m%60)} min`;
 function stats(){
   if(isPdf())return {f:pdfPages>1?(pdfPage-1)/(pdfPages-1):1,cur:pdfPage,of:pdfPages,chLeft:0,bookLeft:0};
@@ -272,33 +267,25 @@ function stats(){
   pf=Math.min(1,pf);
   const done=cum[ch]+sizes[ch]*pf;
   const cpm=5.6*250;
-  return {f:done/total,cur:scrollish()?Math.round(pf*Math.max(1,pages-1))+1:page+1,curEnd:perView>1?Math.min(pages,page+2):0,of:pages,
-    chLeft:sizes[ch]*(1-pf)/cpm,bookLeft:(total-done)/cpm,loc:Math.max(1,Math.round(done/150)),locs:Math.round(total/150)};
+  return {f:done/total,cur:scrollish()?Math.round(pf*Math.max(1,pages-1))+1:page+1,of:pages,
+    chLeft:sizes[ch]*(1-pf)/cpm,bookLeft:(total-done)/cpm};
 }
+/* the tiny header row in the top margin (no clock, no footer); the m-reader menu listens for mr:chrome */
 export function updateChrome(){
   if(!book)return;
-  const s=stats(),pct=Math.round(s.f*100);
-  const pg=s.curEnd&&s.curEnd!==s.cur?`${s.cur}–${s.curEnd}`:s.cur;
-  const tocLabel=chapterLabel();
-  const clock=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-  const el={hl:$('#hl'),hc:$('#hc'),hr:$('#hr'),fl:$('#fl'),fc:$('#fc'),fr:$('#fr')};
+  const s=stats(),el={hl:$('#hl'),hc:$('#hc'),hr:$('#hr')};
   for(const e of Object.values(el))e.textContent='';
-  const prog=PROG[S.progIdx||0];
-  if(isPdf()){el.hc.textContent=clock;el.fl.textContent=`Page ${s.cur} of ${s.of}`;el.fr.textContent=pct+'%'}
-  else if(S.chrome==='kindle'){
-    el.hc.textContent=clock;
-    el.fl.textContent=prog==='page'?`Page ${pg} of ${s.of} in chapter`:prog==='chapter'?`${fmtMin(s.chLeft)} left in chapter`:prog==='book'?`${fmtMin(s.bookLeft)} left in book`:prog==='location'?`Location ${s.loc} of ${s.locs}`:'';
-    el.fr.textContent=pct+'%';
-  }else if(S.chrome==='kobo'){
-    el.hl.textContent=tocLabel;el.hr.textContent=`${pg} of ${s.of}`;
-    el.fl.textContent=book.title;el.fr.textContent=prog==='chapter'?fmtMin(s.chLeft)+' left':prog==='book'?fmtMin(s.bookLeft)+' left':`${pct}% read`;
-  }else if(S.chrome==='book'){el.hc.textContent=s.cur%2?book.title:tocLabel;el.fc.textContent=pg}
-  $('#bar').style.width=scrollish()&&!isPdf()?'':`calc(${pct}% + ${S.chrome==='kobo'?0:2*(isPdf()?6:S.margin)}px)`;
-  $('#scrub').value=Math.round(s.f*1000);$('#scrubOut').textContent=pct+'%';
-  $('#mChap').textContent=isPdf()?`Page ${s.cur} of ${s.of}`:tocLabel;
-  $('#mPct').textContent=isPdf()?`${pct}%`:`${pct}% · ${fmtMin(s.bookLeft)} left`;
-  $('#bMark').setAttribute('aria-pressed',String(!!findMark()));
+  if(isPdf()){el.hl.textContent=book.title;el.hr.textContent=`P. ${s.cur} / ${s.of}`}
+  else if(S.chrome==='kobo'){el.hl.textContent=chapterLabel();el.hr.textContent=fmtMin(s.chLeft)+' left in chapter'}
+  else if(S.chrome==='book')el.hc.textContent=book.title;
+  else{el.hl.textContent=book.title;el.hr.textContent='CH '+String(chapterNo()).padStart(2,'0')}
+  document.dispatchEvent(new CustomEvent('mr:chrome'));
 }
+const tocList=()=>src?.toc?.length?src.toc:[...Array(chCount)].map((_,i)=>({label:`Section ${i+1}`,ch:i,anchor:''}));
+function chapterNo(){const t=tocList();let n=0;t.forEach((x,i)=>{if(x.ch<=ch)n=i});return n+1}
+/* what the m-reader menu shows */
+export function info(){if(!book)return null;
+  return {...stats(),ch,chCount,cum,total,title:book.title,pdf:isPdf(),label:chapterLabel(),chNo:chapterNo(),chN:isPdf()?1:tocList().length,marked:!!findMark()}}
 function chapterLabel(){if(!src)return '';let best=null;for(const t of src.toc||[])if(t.ch<=ch)best=t;return best?.label||`Section ${ch+1}`}
 
 /* ---------- saving the reading spot ---------- */

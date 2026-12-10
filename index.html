@@ -23,6 +23,7 @@
 <link rel="preload" href="fonts/martian.woff2" as="font" type="font/woff2" crossorigin>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/mr-read.css">
 </head>
 <body data-t="eink">
 <div id="app">
@@ -67,22 +68,7 @@
         <article id="flow" class="flow" lang="en"></article>
         <div id="pdfBox" hidden><canvas id="pdfC"></canvas></div>
       </main>
-      <footer id="ft"><button id="fl" type="button" aria-label="Change reading progress display"></button><span id="fc"></span><span id="fr"></span><i id="bar"></i></footer>
     </div>
-    <nav id="top" class="bar" aria-label="Reader">
-      <button class="ib" id="bLib" type="button" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="ttl" id="bTitle"></div>
-      <button class="ib" id="bToc" type="button" aria-label="Contents and bookmarks"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-      <button class="ib" id="bListen" type="button" aria-label="Read aloud"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button>
-      <button class="ib" id="bSounds" type="button" aria-label="Reading sounds"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
-      <button class="ib" id="bMark" type="button" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>
-      <button class="ib" id="bFeed" type="button" aria-label="Feed day or night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
-      <button class="ib" id="bAa" type="button" aria-label="Display settings"><svg viewBox="0 0 24 24" style="stroke-width:1.5"><path d="M3.5 18L8 6l4.5 12M5.2 14h5.6M14 18l3.2-8.5L20.5 18M15 15.6h4.4"/></svg></button>
-    </nav>
-    <nav id="bot" class="bar" aria-label="Progress">
-      <div class="meta"><span id="mChap"></span><span id="mPct"></span></div>
-      <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Go to a place in the book"><output id="scrubOut"></output></div>
-    </nav>
   </section>
 </div>
 
