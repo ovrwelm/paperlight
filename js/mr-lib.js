@@ -236,18 +236,18 @@ function applyNight(on){NIGHT=on;document.documentElement.classList.toggle('mr-n
 function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
   if(!document.startViewTransition||reduced())return applyNight(on);
   const r=$('#mrTog').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,root=document.documentElement,W=innerWidth,Hh=innerHeight,
-    D=Math.max(...[[0,0],[W,0],[0,Hh],[W,Hh]].map(([x,y])=>Math.hypot(x-ox,y-oy))),S=11,DUR=1.1;
+    D=Math.max(...[[0,0],[W,0],[0,Hh],[W,Hh]].map(([x,y])=>Math.hypot(x-ox,y-oy))),S=11,DUR=.95;
   const clip=e=>{const f=(e*1.25-.237)*D-8;let p=f>0?`M${(ox-f).toFixed(1)},${oy.toFixed(1)}a${f.toFixed(1)},${f.toFixed(1)} 0 1,0 ${(2*f).toFixed(1)},0a${f.toFixed(1)},${f.toFixed(1)} 0 1,0 ${(-2*f).toFixed(1)},0`:'M0,0';
     for(let y=S/2;y<Hh+S;y+=S)for(let x=S/2;x<W+S;x+=S){const d=Math.hypot(x-ox,y-oy);if(d<f-12)continue;const rr=cl((e*1.25-d/D)/.25)*8.2;if(rr>.3)p+=`M${(x-rr).toFixed(1)},${y}a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(2*rr).toFixed(1)},0a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(-2*rr).toFixed(1)},0`}
     root.style.setProperty('--mr-ht',`path("${p}")`)};
   clip(0);root.classList.add('mr-ht');
-  /* Safari tints its bar from theme-color and from the live page under the transition, so both keep the old colour
+  /* Safari tints its bar from theme-color and the page background, so both keep the old colour (only html and body: #lib is inside the live new view)
      until the dots have filled the top edge of the screen (its far corner is solid) */
-  const old=pal().bg,meta=document.querySelector('meta[name=theme-color]'),hold=[root,B,$('#lib')],corner=Math.max(Math.hypot(ox,oy),Math.hypot(W-ox,oy));let held=true;
+  const old=pal().bg,meta=document.querySelector('meta[name=theme-color]'),hold=[root,B],corner=Math.max(Math.hypot(ox,oy),Math.hypot(W-ox,oy));let held=true;
   const letGo=()=>{if(!held)return;held=false;hold.forEach(el=>el.style.removeProperty('background'));applyNight(on)};
   const vt=document.startViewTransition(()=>{applyNight(on);if(meta)meta.content=old});
   vt.ready.then(()=>{hold.forEach(el=>el.style.background=old);const t0=now();
-    (function f(){const e=inout(cl((now()-t0-.3)/DUR));clip(e);if((e*1.25-.237)*D-8>=corner)letGo();if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
+    (function f(){const e=inout(cl((now()-t0)/DUR));clip(e);if((e*1.25-.237)*D-8>=corner)letGo();if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
   vt.finished.finally(()=>{letGo();root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
 
 /* ---------- press and hold a book: "Annotated" (pitches: press and hold, 2).
