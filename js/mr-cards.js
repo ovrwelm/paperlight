@@ -26,7 +26,7 @@ function buildToc(stage){
     const pg=f=>Math.min(E.np,Math.floor(f*E.np)+1);let cur=-1;D.toc.forEach((t,i)=>{if(t.ch<=D.cur)cur=i});
     ly.querySelector('.mr-kpt span').textContent=E.title.toUpperCase();
     L.innerHTML=D.toc.map((t,i)=>`<div class="mr-kr${i===cur?' cur':''}" data-to="${i}" role="button"><span>${esc(E.pdf?t.label:label(t.label))}</span><i></i><span>${E.pdf?t.ch+1:pg(E.cum[t.ch]/E.total)}</span></div>`).join('')+
-      `<div class="mr-krh">Bookmarks</div>`+(D.marks.length?D.marks.map((m,i)=>`<div class="mr-kr mr-kbm" data-mk="${i}" role="button"><span>${esc(words(m.text||m.label||'Bookmark',6))}</span><i></i><span>${E.pdf?m.page:pg(m.f||0)}</span></div>`).join('')
+      `<div class="mr-krh">Bookmarks</div>`+(D.marks.length?D.marks.map((m,i)=>`<div class="mr-kr mr-kbm" data-mk="${i}" role="button"><span>${esc(m.text?words(m.text,6):E.pdf?m.label||'Bookmark':label(m.label||'Bookmark'))}</span><i></i><span>${E.pdf?m.page:pg(m.f||0)}</span></div>`).join('')
       :'<div class="mr-krh mr-kno">No bookmarks yet. Tap Mark in the menu.</div>');
     const c=L.querySelector('.cur');L.scrollTop=c?c.offsetTop-L.offsetTop-60:0};
   L.addEventListener('click',e=>{const r=e.target.closest('[data-to],[data-mk]');if(!r||!D)return;tick();close();

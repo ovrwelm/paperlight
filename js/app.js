@@ -64,11 +64,6 @@ function stopInk(){inkRuns.forEach(j=>{j.ink.stop=true;j.cv.remove()});inkRuns.c
 function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;if(!(id==='commSheet'&&B.classList.contains('lay-cozy')))inkIn(el);return el}
 function closeSheets(keepScrim){stopInk();$$('.sheet.open').forEach(s=>s.classList.remove('open'));if(!keepScrim)B.classList.remove('scrim')}
 $('#scrim').addEventListener('click',()=>{closeSheets();closeDict()});
-function toggleMenu(on){
-  if(on===B.classList.contains('menu'))return;
-  B.classList.toggle('menu',on);if(!on){closeSheets();return}
-  inkIn($('#top'),{write:.4,dry:.35});inkIn($('#bot'),{write:.45,dry:.35});
-}
 const isMenuOpen=()=>B.classList.contains('menu')||!!$('.sheet.open');
 function closeMenus(){B.classList.remove('menu');closeSheets();closeDict()}
 
