@@ -68,7 +68,7 @@ export function playOpening({onStart,skipNow=false}={}){
     cv.addEventListener('pointerdown',skip);
     /* the canvas fonts; wait at most 1.5 s for them */
     const fonts=[FONT,'400 6.5px "Martian Mono"'].map(f=>document.fonts?.load(f));
-    draw(cv,g,0,now());
+    draw(cv,g,0,now());cv.style.background='transparent';   // the canvas paints its own paper from here on, so the library can show through later
     await Promise.race([Promise.all(fonts).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
     if(done)return;
     const s0=now();onStart?.(s0+T2);   // the clock starts once the fonts are in

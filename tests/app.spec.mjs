@@ -40,6 +40,18 @@ test('opening plays, then the library shows the 3 sample books',async({page})=>{
   await expect(page.getByRole('heading',{name:'m-reader'})).toBeVisible();
 });
 
+test('the library header never peeks through before the opening plays',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  // the moment before the app's code has run (like a slow phone start): block the code entirely
+  await page.route('**/js/app.js',r=>r.abort());
+  await page.goto('/');
+  await page.waitForTimeout(500);
+  const onTop=await page.evaluate(()=>{const h=document.querySelector('#lib h1')||document.querySelector('#lib [role=heading],#lib h2');const r=h.getBoundingClientRect();
+    return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.id+'|'+getComputedStyle(document.getElementById('mrOpen')).backgroundColor});
+  expect(onTop).toBe('mrOpen|rgb(242, 240, 234)');
+  errors.get(page).length=0;   // the blocked file is reported as an error on purpose
+});
+
 test('the menu blob has Library, Sounds, Add books, Search, Settings, and Community shelf is in it',async({page})=>{
   await openApp(page);
   await page.getByRole('button',{name:'Menu',exact:true}).click();
