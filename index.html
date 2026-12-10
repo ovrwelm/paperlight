@@ -24,6 +24,8 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/mr-lib.css">
+<link rel="stylesheet" href="css/mr-read.css">
+<link rel="stylesheet" href="css/mgram.css">
 </head>
 <body data-t="eink">
 <div id="app">
@@ -48,22 +50,7 @@
         <article id="flow" class="flow" lang="en"></article>
         <div id="pdfBox" hidden><canvas id="pdfC"></canvas></div>
       </main>
-      <footer id="ft"><button id="fl" type="button" aria-label="Change reading progress display"></button><span id="fc"></span><span id="fr"></span><i id="bar"></i></footer>
     </div>
-    <nav id="top" class="bar" aria-label="Reader">
-      <button class="ib" id="bLib" type="button" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="ttl" id="bTitle"></div>
-      <button class="ib" id="bToc" type="button" aria-label="Contents and bookmarks"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-      <button class="ib" id="bListen" type="button" aria-label="Read aloud"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></button>
-      <button class="ib" id="bSounds" type="button" aria-label="Reading sounds"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
-      <button class="ib" id="bMark" type="button" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></button>
-      <button class="ib" id="bFeed" type="button" aria-label="Feed day or night"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
-      <button class="ib" id="bAa" type="button" aria-label="Display settings"><svg viewBox="0 0 24 24" style="stroke-width:1.5"><path d="M3.5 18L8 6l4.5 12M5.2 14h5.6M14 18l3.2-8.5L20.5 18M15 15.6h4.4"/></svg></button>
-    </nav>
-    <nav id="bot" class="bar" aria-label="Progress">
-      <div class="meta"><span id="mChap"></span><span id="mPct"></span></div>
-      <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Go to a place in the book"><output id="scrubOut"></output></div>
-    </nav>
   </section>
 </div>
 
@@ -76,93 +63,6 @@
 
 <div id="scrim"></div>
 <div id="selLayer" aria-hidden="true"></div>
-
-<!-- display settings -->
-<section class="sheet" id="sheet" role="dialog" aria-label="Display settings">
-  <div class="grab"></div>
-  <div class="tabs" role="tablist">
-    <button role="tab" data-tab="theme" aria-selected="true">Theme</button>
-    <button role="tab" data-tab="text" aria-selected="false">Text</button>
-    <button role="tab" data-tab="layout" aria-selected="false">Layout</button>
-    <button role="tab" data-tab="screen" aria-selected="false">Screen</button>
-  </div>
-  <div class="pane on" data-pane="theme">
-    <div class="sws" id="swatches"></div>
-    <div id="inkTheme">
-      <div class="lab">Device <span id="devNote"></span></div>
-      <div class="seg" data-set="device"><button data-v="pw">Paperwhite</button><button data-v="clara">Clara BW</button><button data-v="pearl">Classic</button></div>
-      <div class="lab">Room light <span id="ambNote"></span></div>
-      <div class="seg" data-set="ambient"><button data-v="auto">Auto</button><button data-v="day">Daylight</button><button data-v="room">Lamp</button><button data-v="dim">Dim</button></div>
-    </div>
-    <p class="note" id="themeNote"></p>
-  </div>
-  <div class="pane" data-pane="text">
-    <div class="fonts seg" data-set="font"></div>
-    <div class="lab">Size <span id="fsOut"></span></div>
-    <div class="step"><button class="ib" data-step="-1" aria-label="Smaller text" style="font-size:13px">A</button><input type="range" id="fs" min="14" max="30" step="1" aria-label="Text size"><button class="ib" data-step="1" aria-label="Larger text" style="font-size:21px">A</button></div>
-    <div class="lab">Boldness <span id="fwOut"></span></div>
-    <div class="seg" data-set="bold"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
-    <div class="lab">Bionic-style reading <span>bolds the start of each word</span></div>
-    <div class="seg" data-set="bionic"><button data-v="off">Off</button><button data-v="light">Light</button><button data-v="strong">Strong</button></div>
-    <div class="lab">Line spacing</div>
-    <div class="seg" data-set="lh"><button data-v="1.32">Compact</button><button data-v="1.5">Normal</button><button data-v="1.72">Airy</button></div>
-    <div class="lab">Alignment</div>
-    <div class="seg" data-set="align"><button data-v="justify">Justified</button><button data-v="left">Ragged</button></div>
-  </div>
-  <div class="pane" data-pane="layout">
-    <div class="lab">Page format</div>
-    <div class="seg" data-set="layout"><button data-v="single">Single page</button><button data-v="spread">Two pages</button><button data-v="scroll">Scroll</button><button data-v="feed">Feed</button></div>
-    <div class="lab">Feed colours <span>Instagram day or night</span></div>
-    <div class="seg" data-set="feedTheme"><button data-v="day">Day</button><button data-v="night">Night</button><button data-v="match">My theme</button></div>
-    <div class="lab">Page style</div>
-    <div class="seg" data-set="chrome"><button data-v="kindle">Kindle</button><button data-v="kobo">Kobo</button><button data-v="book">Print</button><button data-v="none">Clean</button></div>
-    <div class="lab">Clock and page number <span>hide them for more text</span></div>
-    <div class="seg" data-set="bars"><button data-v="both">Show both</button><button data-v="page">Page only</button><button data-v="none">Hide both</button></div>
-    <div class="lab">Margins</div>
-    <div class="seg" data-set="margin"><button data-v="16">Narrow</button><button data-v="26">Normal</button><button data-v="40">Wide</button></div>
-    <div class="lab">Look up a word by</div>
-    <div class="seg" data-set="lookup"><button data-v="tap">Tapping it</button><button data-v="hold">Press and hold</button></div>
-    <p class="note" id="layoutNote">With tapping, the outer edges turn pages and the middle looks up words. Tap the bottom-left corner of a page to cycle the progress readout.</p>
-  </div>
-  <div class="pane" data-pane="screen">
-    <div id="einkCtl">
-      <div class="lab">Front light <span id="lOut"></span></div>
-      <div class="sl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg><input type="range" id="flight" min="0" max="100" aria-label="Front light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></div>
-      <div class="lab">Warmth <span id="wOut"></span></div>
-      <div class="sl"><svg viewBox="0 0 24 24"><path d="M12 3v10M9 13.5a3 3 0 1 0 6 0"/></svg><input type="range" id="warm" min="0" max="100" aria-label="Front light warmth"><svg viewBox="0 0 24 24"><path d="M12 3c3 3 5 6 5 9a5 5 0 0 1-10 0c0-3 2-6 5-9z"/></svg></div>
-      <div class="lab">Panel effects</div>
-      <div class="seg" data-set="fx"><button data-v="full">Real</button><button data-v="soft">Subtle</button><button data-v="off">Off</button></div>
-      <p class="note">Real shows ghosting, panel grain and uneven room light, like a Kindle or Kobo screen.</p>
-    </div>
-    <div id="litCtl">
-      <div class="lab">Screen warmth <span id="swOut"></span></div>
-      <input type="range" id="swarm" min="0" max="100" aria-label="Screen warmth" style="width:100%">
-      <div class="lab">Extra dim <span id="dOut"></span></div>
-      <input type="range" id="dim" min="0" max="80" aria-label="Extra dimming" style="width:100%">
-      <p class="note">Extra dim goes below your phone's lowest brightness, for reading in the dark.</p>
-    </div>
-  </div>
-</section>
-
-<!-- reading sounds -->
-<section class="sheet" id="soundSheet" role="dialog" aria-label="Reading sounds">
-  <div class="grab"></div>
-  <h2 class="sh">Reading sounds</h2>
-  <div id="soundList"></div>
-  <div class="lab">Binaural beat</div>
-  <div class="seg" data-snd="beat"><button data-v="focus">Focus 14 Hz</button><button data-v="calm">Calm 10 Hz</button><button data-v="deep">Deep 6 Hz</button></div>
-  <div class="lab">Sleep timer <span id="sleepOut"></span></div>
-  <div class="seg" data-snd="sleep"><button data-v="0">Off</button><button data-v="15">15 min</button><button data-v="30">30 min</button><button data-v="60">1 hour</button></div>
-  <p class="note">Sounds are made on your phone, so they work offline. Mix as many as you like. Binaural beats need headphones. iPhone may pause sounds when the screen locks.</p>
-</section>
-
-<!-- contents and bookmarks -->
-<section class="sheet tall" id="tocSheet" role="dialog" aria-label="Contents">
-  <div class="grab"></div>
-  <div class="tabs two" role="tablist"><button role="tab" data-tt="toc" aria-selected="true">Contents</button><button role="tab" data-tt="marks" aria-selected="false">Bookmarks</button></div>
-  <ol id="tocList" class="list"></ol>
-  <ol id="markList" class="list" hidden></ol>
-</section>
 
 <!-- one book's actions -->
 <section class="sheet" id="bookSheet" role="dialog" aria-label="Book options"><div class="grab"></div><div id="bookBody"></div></section>

@@ -1,9 +1,9 @@
 /* Paperlight offline: keep the app, fonts and dictionary on the phone after the first visit. */
-const V='mreader-v128';
+const V='mreader-v134';
 const CORE=['./','index.html','css/app.css','js/app.js','js/look.js','js/store.js','js/books.js','js/reader.js','js/dict.js','js/sounds.js','js/ink.js','js/feed.js','js/listen.js','js/pronounce.js','js/kokoro-worker.js',
   'fonts/literata.woff2','fonts/literata-italic.woff2','fonts/fraunces.woff2','fonts/fraunces-italic.woff2','fonts/instrument.woff2','fonts/bodoni.woff2','fonts/bodoni-italic.woff2','fonts/archivo.woff2','fonts/martian.woff2','fonts/funnel-display.woff2','fonts/martian-mono.woff2','js/covers.js','js/pen.js','js/community.js','js/wiki.js','vendor/jszip.min.js','vendor/pdf.min.js','vendor/pdf.worker.min.js','dict/irregular.json',
   'vendor/three/three.module.min.js','vendor/three/three.core.min.js','vendor/three/addons/geometries/RoundedBoxGeometry.js',
-  'css/mr-lib.css','js/mr-blob.js','js/mr-open.js','js/mr-lib.js','js/mr-enter.js',
+  'css/mr-lib.css','js/mr-read.js','js/mr-aa.js','js/mr-cards.js','js/mr-fv.js','css/mr-read.css','js/mgram.js','css/mgram.css','js/mr-blob.js','js/mr-open.js','js/mr-lib.js','js/mr-enter.js',
   'manifest.webmanifest','icons/icon-180.png','icons/icon-512.png'];
 /* fetch every file fresh when installing; GitHub Pages lets browsers keep old copies for 10 minutes */
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});

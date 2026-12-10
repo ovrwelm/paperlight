@@ -8,28 +8,20 @@ const VOICES=[['Bella','Bella'],['Luna','Luna'],['Rosie','Rosie'],['Kiki','Kiki'
 const SPEEDS=[.8,1,1.25,1.5,1.75,2],BASE=1.56/1.15;   // 1× is now what 1.3× used to be; the player stretches the sound (pitch kept), the model stays at its natural pace
 const rate=()=>Math.min(4,Math.max(.5,(+S.speed||1)*BASE));
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-const $=s=>document.querySelector(s);
 let tts=null,loading=null,on=false,paused=false,run=0,plan=[],idx=0,bufs=new Map(),tok=0,q=Promise.resolve(),endHook=null,fails=0,lastErr="",pre=new Map(),peeked=false,inPlay=false,playing=false,jumped=false,toast=()=>{};
 const audio=new Audio();audio.preload='auto';audio.preservesPitch=audio.webkitPreservesPitch=true;
 function setRate(){audio.defaultPlaybackRate=audio.playbackRate=rate()}
 
-function bar(){let b=$('#lbar');if(b)return b;b=document.createElement('div');b.id='lbar';
-  b.innerHTML=`<button class="ib" data-a="back" aria-label="Previous sentence"><svg viewBox="0 0 24 24"><path d="M18 5v14M16 12L7 5v14z"/></svg></button>
-  <button class="ib" data-a="pp" aria-label="Pause"><svg viewBox="0 0 24 24"></svg></button>
-  <button class="ib" data-a="fwd" aria-label="Next sentence"><svg viewBox="0 0 24 24"><path d="M6 5v14M8 12l9-7v14z"/></svg></button>
-  <span class="st"></span>
-  <button class="ib tx" data-a="speed" aria-label="Speed"></button><button class="ib tx" data-a="voice" aria-label="Voice"></button>
-  <button class="ib" data-a="x" aria-label="Stop reading aloud"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
-  b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;e.stopPropagation();
-    if(a==='x')stopListen();else if(a==='pp')pause(!paused);else if(a==='fwd')skip(1);else if(a==='back')skip(-1);
-    else if(a==='speed'){S.speed=SPEEDS[(SPEEDS.indexOf(+S.speed)+1)%SPEEDS.length];save();setRate();paint()}
-    else if(a==='voice'){const i=VOICES.findIndex(v=>v[0]===S.voice);S.voice=VOICES[(i+1)%VOICES.length][0];save();drop();paint()}});
-  document.body.appendChild(b);return b}
-const status=t=>{const b=bar();b.querySelector('.st').textContent=t};
-function paint(){const b=bar();b.classList.toggle('on',on);if(!on)return;
-  b.querySelector('[data-a=pp] svg').innerHTML=paused?'<path d="M8 5l11 7-11 7z"/>':'<path d="M8 5v14M16 5v14"/>';
-  b.querySelector('[data-a=pp]').setAttribute('aria-label',paused?'Play':'Pause');
-  b.querySelector('[data-a=speed]').textContent=(+S.speed)+'×';b.querySelector('[data-a=voice]').textContent=VOICES.find(v=>v[0]===S.voice)?.[1]||'Voice'}
+/* the m-reader focus view (mr-fv.js) draws the controls; it listens for mr:listen */
+let stat='';
+const ping=()=>document.dispatchEvent(new Event('mr:listen'));
+const status=t=>{stat=t;ping()};
+const paint=ping;
+export function listenCmd(a){
+  if(a==='x')stopListen();else if(a==='pp')pause(!paused);else if(a==='fwd')skip(1);else if(a==='back')skip(-1);
+  else if(a==='speed'){S.speed=SPEEDS[(SPEEDS.indexOf(+S.speed)+1)%SPEEDS.length];save();setRate();paint()}
+  else if(a==='voice'){const i=VOICES.findIndex(v=>v[0]===S.voice);S.voice=VOICES[(i+1)%VOICES.length][0];save();drop();paint()}}
+export const listenNow=()=>({on,paused,idx,plan,status:stat,audio,voice:S.voice,speed:+S.speed});
 
 let worker=null,jobs=new Map(),jid=0;
 function engine(){
@@ -97,6 +89,6 @@ export async function toggleListen(t){
   loop(my);
 }
 export function stopListen(){
-  if(!on&&!$('#lbar'))return;on=false;paused=false;run++;tok++;audio.pause();endHook?.();endHook=null;
+  if(!on)return;on=false;paused=false;run++;tok++;audio.pause();endHook?.();endHook=null;
   for(const p of bufs.values())p.then(u=>u&&URL.revokeObjectURL(u));bufs.clear();dropPre();R.clearHighlight();paint();
 }
