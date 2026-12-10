@@ -17,20 +17,27 @@ export function enterBook(b,btn,{show,open,fail}){const {bg:PAPER,ink:INK}=pal()
   const cv=document.createElement('canvas');cv.className='mr-enter';document.body.appendChild(cv);const g=cv.getContext('2d');
   btn.style.visibility='hidden';
   let t0=now(),swapped=false,ok=false,err=null,held=0,col=null;
+  /* Safari tints its bar from theme-color and the page background: both keep the library colour until the cover has faded halfway to the book's */
+  const meta=document.querySelector('meta[name=theme-color]'),pin=[document.documentElement,document.body];let want=null,pinned=false;
+  const keep=()=>{if(meta&&meta.content!==PAPER){want=meta.content;meta.content=PAPER}};
+  const mo=new MutationObserver(keep);   // the reader sets the bar as it loads: put it back before Safari paints
+  const hold=()=>{pinned=true;keep();pin.forEach(el=>el.style.background=PAPER);if(meta)mo.observe(meta,{attributes:true})};
+  const letGo=()=>{if(!pinned)return;pinned=false;mo.disconnect();pin.forEach(el=>el.style.removeProperty('background'));if(meta&&want)meta.content=want};
   /* where the text column sits: live once the reader is showing, estimated before */
   const column=G=>{const v=document.getElementById('view'),r=v&&!document.getElementById('read').hidden?v.getBoundingClientRect():null;
     if(r&&r.width)return {L:r.left,R:r.right,top:r.top,bot:r.bottom};const m=+(window.__pl?.S?.margin||26);return {L:m,R:G.W-m,top:G.st+40,bot:G.H-G.sb-40}};
   return new Promise(res=>{
-    const end=()=>{cv.remove();btn.style.visibility='';document.body.classList.remove('mr-entering');res()};
+    const end=()=>{letGo();cv.remove();btn.style.visibility='';document.body.classList.remove('mr-entering');res()};
     (function loop(){
       if(err){end();fail(err);return}
       let t=now()-t0-held;
       /* once the cover hides the library, its 3D books stop redrawing; the heavy book loading waits until the dot has landed, so the drop stays smooth */
       if(t>=TT+.3)document.body.classList.add('mr-entering');
-      if(!swapped&&t>=TT+.95){swapped=true;show();col=themeColours();open().then(()=>ok=true,e=>err=e||new Error('This book could not be opened.'))}
+      if(!swapped&&t>=TT+.95){swapped=true;hold();show();col=themeColours();open().then(()=>ok=true,e=>err=e||new Error('This book could not be opened.'))}
       /* hold on the dot until the book has loaded */
       if(t>TT+.95&&!ok){held+=t-(TT+.95);t=TT+.95}
       if(t>=END){end();return}
+      if(pinned&&E(t,TT+1.25,.4)>=.5)letGo();
       requestAnimationFrame(loop);
       const G=geo(),p=DPR(),u=G.u;if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p)}
       g.setTransform(p,0,0,p,0,0);g.clearRect(0,0,G.W,G.H);

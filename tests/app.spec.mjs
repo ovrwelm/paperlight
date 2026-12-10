@@ -214,7 +214,7 @@ test('m-gram: a phone that crashed while m-gram opened gets m-gram without the t
   await page.evaluate(()=>localStorage.setItem('mgOpening','1'));   // as if the page died mid-opening
   await page.reload();
   await expect(page.getByRole('button',{name:/^The Great Gatsby/})).toBeVisible({timeout:20_000});
-  expect(await page.evaluate(()=>[localStorage.getItem('mgSimple'),localStorage.getItem('mgOpening')])).toEqual(['1',null]);
+  expect(await page.evaluate(()=>[localStorage.getItem('mgNoAnim'),localStorage.getItem('mgOpening')])).toEqual(['1',null]);
   await page.getByRole('button',{name:/^The Great Gatsby/}).click();
   await page.locator('[data-read]').click();
   await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
@@ -245,6 +245,26 @@ test('library night mode: DAY · NIGHT turns the page warm dark grey and is reme
   await expect(page.locator('html')).toHaveClass(/mr-night/);
   await page.click('#mrTog');
   await expect(page.locator('html')).not.toHaveClass(/mr-night/);
+});
+
+test('night mode: opening a book keeps the Safari bar dark until the page arrives',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await openApp(page);
+  await page.click('#mrTog');
+  await expect(page.locator('html')).toHaveClass(/mr-night/);
+  await page.waitForTimeout(1200);   // the night switch has finished
+  await page.getByRole('button',{name:/^The Great Gatsby/}).click();
+  // watch the bar colour every frame, and when the reader is swapped in under the cover
+  await page.evaluate(()=>{const m=document.querySelector('meta[name=theme-color]'),log=window.barLog=[];let sw=0;
+    (function f(){const t=performance.now();if(!sw&&document.body.classList.contains('reading'))sw=t;log.push({t,c:m.content,sw,bg:getComputedStyle(document.body).backgroundColor});if(!document.querySelector('canvas.mr-enter')&&sw)return;requestAnimationFrame(f)})()});
+  await page.locator('[data-read]').click();
+  await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
+  await expect(page.locator('canvas.mr-enter')).toHaveCount(0,{timeout:10_000});
+  const {early,last,lib}=await page.evaluate(()=>{const L=window.barLog,lib='#2a2a29',sw=L.find(x=>x.sw)?.sw;
+    const first=L.find(x=>x.c!==lib);return {lib,last:L.at(-1).c,early:first?first.t-sw:null}});
+  expect(early,'bar keeps the library colour for a while after the reader is swapped in').toBeGreaterThan(300);
+  expect(last).not.toBe(lib);   // and ends on the book's colour
+  expect(await page.evaluate(()=>document.body.style.background)).toBe('');
 });
 
 test('press and hold a book: the Annotated page lists its actions and CLOSE brings the library back',async({page})=>{

@@ -84,7 +84,7 @@ async function openMg(){
 }
 /* localStorage is written at once, so the note survives a crash (IndexedDB may not) */
 function ls(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}
-const simple=()=>{try{return !!localStorage.getItem('mgSimple')}catch(_){return false}};
+const simple=()=>{try{return !!localStorage.getItem('mgNoAnim')}catch(_){return false}};
 async function closeMg(){
   if(busy||!shown)return;busy=true;closeLayers();
   if(home){if(home.ch!==mch)await render(home.ch);scr.scrollTop=home.top;spot=home.spot;pill(false);home=landed=null}
@@ -230,7 +230,7 @@ function wireAvatar(){const avp=root.querySelector('.mg-avp'),crp=root.querySele
 }
 
 export function initMgram(hooks){H=hooks;build();setU();
-  try{if(localStorage.getItem('mgOpening')){localStorage.removeItem('mgOpening');localStorage.setItem('mgSimple','1')}}catch(_){}
+  try{localStorage.removeItem('mgSimple');if(localStorage.getItem('mgOpening')){localStorage.removeItem('mgOpening');localStorage.setItem('mgNoAnim','1')}}catch(_){}   // mgSimple came from the old cropping transition: phones that had it try the lighter one
   const save=()=>{Books.put(book);ring()};
   wireFeed(flow,{book:()=>book,save,chapter:async d=>{tick();await render(mch+d);scr.scrollTop=0},tap:()=>{},
     mark:(id,pf,text)=>{const I=R.info(),c=mch,k='post:'+id;book.marks=book.marks||[];const f=book.marks.find(m=>m.k===k);
