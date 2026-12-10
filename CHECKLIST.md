@@ -41,7 +41,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Book titles don't get their bottoms cut off (letters like g, p, y)
 
 ## m-gram
-- [ ] M-GRAM: the page shrinks into the post holding its text; ‹ plays it back to the exact same page
+- [ ] M-GRAM: the page shrinks a little and fades out (no crop, it crashed some iPhones), then the feed rises in on the post holding its text; ‹ plays it back to the exact same page
 - [ ] If a phone crashed while m-gram was opening (page reloads to the library), m-gram opens there afterwards with no transition instead of crashing again
 - [ ] Posts use the book's font at a fixed size and never overflow; like (button and double-tap), notes, share, bookmark work and are kept after reopening
 - [ ] "m-gram ⌄" opens only the Night mode switch, which changes m-gram only (saved per book)

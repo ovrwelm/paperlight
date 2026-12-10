@@ -105,9 +105,8 @@ async function play(fwd,el){
   const media=el?.querySelector('.fp-media'),S=media?media.getBoundingClientRect():{left:0,top:scr.getBoundingClientRect().top,width:360*u,height:360*u};
   const px=35*u,pt=22*u,k=(S.width-2*px)/Math.max(1,V.width);
   const tx=S.left+px-P.left-k*(V.left-P.left),ty=S.top+pt-P.top-k*(V.top-P.top);
-  const L=Math.max(0,V.left-P.left-px/k),T=Math.max(0,V.top-P.top-pt/k),Rr=Math.max(0,P.width-L-S.width/k),Bb=Math.max(0,P.height-T-S.height/k);
-  const steps=[{el:pan,d:650,at:0,k:[{zIndex:5,transformOrigin:'0 0',transform:'none',clipPath:'inset(0px 0px 0px 0px)'},{zIndex:5,transformOrigin:'0 0',transform:`translate(${tx}px,${ty}px) scale(${k})`,clipPath:`inset(${T}px ${Rr}px ${Bb}px ${L}px)`}]},
-    {el:$('#hd'),d:220,at:0,k:[{opacity:1},{opacity:0}]},{el:pan,d:160,at:640,k:[{opacity:1},{opacity:0}],e:'linear'},
+  const steps=[{el:pan,d:650,at:0,k:[{zIndex:5,transformOrigin:'0 0',transform:'none'},{zIndex:5,transformOrigin:'0 0',transform:`translate(${tx}px,${ty}px) scale(${k})`}]},
+    {el:$('#hd'),d:220,at:0,k:[{opacity:1},{opacity:0}]},{el:pan,d:260,at:180,k:[{opacity:1},{opacity:0}],e:'ease-out'},
     {el:root,d:420,at:220,k:[{opacity:0},{opacity:1}]},{el:scr,d:520,at:220,k:[{transform:`translate3d(0,${26*u}px,0)`},{transform:'translate3d(0,0,0)'}],e:'cubic-bezier(.2,.8,.2,1)'},
     {el:media,d:160,at:640,k:[{opacity:0},{opacity:1}],e:'linear'}].filter(s=>s.el);
   tick();const Tt=Math.max(...steps.map(s=>s.at+s.d));
