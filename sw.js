@@ -1,5 +1,5 @@
 /* Paperlight offline: keep the app, fonts and dictionary on the phone after the first visit. */
-const V='mreader-v158';
+const V='mreader-v159';
 const CORE=['./','index.html','css/app.css','js/app.js','js/look.js','js/store.js','js/books.js','js/reader.js','js/dict.js','js/sounds.js','js/ink.js','js/feed.js','js/listen.js','js/pronounce.js','js/kokoro-worker.js',
   'fonts/literata.woff2','fonts/literata-italic.woff2','fonts/fraunces.woff2','fonts/fraunces-italic.woff2','fonts/instrument.woff2','fonts/bodoni.woff2','fonts/bodoni-italic.woff2','fonts/archivo.woff2','fonts/martian.woff2','fonts/funnel-display.woff2','fonts/martian-mono.woff2','fonts/genos.woff2','js/covers.js','js/pen.js','js/community.js','js/wiki.js','vendor/jszip.min.js','vendor/pdf.min.js','vendor/pdf.worker.min.js','dict/irregular.json',
   'vendor/three/three.module.min.js','vendor/three/three.core.min.js','vendor/three/addons/geometries/RoundedBoxGeometry.js',

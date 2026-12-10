@@ -20,6 +20,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Press and hold a book: the page fills, the book lifts from its cell to the left, corner marks and thin leader lines draw out to each action (Open, Mark finished, Share for EPUBs, Save file; PDFs get Convert / Save as EPUB / Original pages), each with a small line under it; Remove sits apart at the bottom and needs a second tap; CLOSE × flies the book back into its cell; works in night mode
 - [ ] Night mode: DAY · NIGHT in the top right (a bar slides under the picked one); the change spreads from it in printed dots; night is warm dark grey #2A2A29 (not black), words paper-white with a soft glow, covers as "night editions" (light and dark swapped, colours keep their hue), the blob turns paper-white; it is remembered after reload
 - [ ] Opening a book (day or night): Safari's bar at the top keeps the library colour until the page itself appears, never early
+- [ ] Opening a book: the cover clears smoothly, no hard line under the header and no fine stripes over the text
 - [ ] Leaving a book (LIBRARY pill): the page's words drain down a funnel into the menu button, then the library fades in; the first frame looks exactly like the page (drop cap, hyphens)
 - [ ] Filters and sort (Library sheet), search, "+" add EPUB/PDF, long-press a book for its options, backups (Settings) all work
 - [ ] Community shelf is in the menu (Library sheet and Settings → Community shelf) and joining with an invite code works

@@ -47,8 +47,10 @@ export function enterBook(b,btn,{show,open,fail}){const {bg:PAPER,ink:INK}=pal()
       const pc=rgb(PAPER),bg=col?mixC(pc,rgb(col.bg),ch):PAPER,inkC=col?mixC(rgb(INK),rgb(col.ink),ch):INK;
       g.fillStyle=bg;
       if(!swapped){g.globalAlpha=a;g.fillRect(0,0,G.W,G.H)}
-      else{g.globalAlpha=1-ch;g.fillRect(0,0,G.W,C.top);g.fillRect(0,C.bot,G.W,G.H-C.bot);
-        const sw=sweep(tx),h=C.bot-C.top;for(let y=0;y<h;y+=2){const al=1-sw(y/h);if(al<=0)continue;g.globalAlpha=al;g.fillRect(0,C.top+y,G.W,2.5)}}
+      else{/* one gradient for the whole screen: the bars clear with ch, the text top to bottom, with soft seams between (no hard lines) */
+        const sw=sweep(tx),h=C.bot-C.top,R=40*u,bar=1-ch,c=col?pc.map((v,i)=>Math.round(v+(rgb(col.bg)[i]-v)*ch)).join(','):pc.join(','),gr=g.createLinearGradient(0,0,0,G.H);
+        for(let y=0;y<=G.H;y+=6){const al=Math.min(1-sw(cl((y-C.top)/h)),lerp(bar,1,cl((y-C.top+R)/R)),lerp(1,bar,cl((y-C.bot)/R)));gr.addColorStop(y/G.H,`rgba(${c},${al})`)}
+        g.fillStyle=gr;g.fillRect(0,0,G.W,G.H)}
       g.globalAlpha=1;
       /* the progress line draws out from the dot and fades as the text arrives; the page number is the reader's own footer, uncovered with the bottom band */
       if(bar>0&&fade>0){const l=dotX-(dotX-C.L)*bar,r=dotX+(C.R-dotX)*bar;g.fillStyle=inkC;g.globalAlpha=.2*fade;g.fillRect(l,BARY-.4*u,r-l,.8*u);g.globalAlpha=.9*fade;g.fillRect(l,BARY-.6*u,dotX-l,1.2*u)}
