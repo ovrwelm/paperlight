@@ -94,3 +94,17 @@ html body.reading:not(.mr-open) .mr-ztop{display:grid}
 .mr-vd b svg.mr-rn{position:static;transform:none;width:22px;height:22px;fill:currentColor;overflow:visible}
 .mr-vfl{position:absolute;transform:translateX(-50%);font:500 12px/1 var(--fd);white-space:nowrap;opacity:.75}
 .mr-vrow{position:absolute;left:28px;right:24px;display:flex;gap:8px}.mr-vc{padding:9px 13px;border-radius:18px;border:1px solid rgba(242,240,234,.28);font:400 12.5px/1 var(--fd);cursor:pointer;white-space:nowrap}.mr-vc b{font-weight:600}.mr-vc.on{background:#f2f0ea;color:#111;border-color:#f2f0ea}
+
+/* ---- READER: Follow the words. Inside #panel, so the page's font, colours, size, weight, warmth and dim apply ---- */
+.mr-fv{position:absolute;left:0;right:0;top:calc(var(--st) + var(--hd));bottom:0;z-index:5;display:none;flex-direction:column;justify-content:center;
+  padding:0 calc(30px * var(--mru)) calc(70px * var(--mru) + var(--sb));background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:var(--fw,400);cursor:pointer;
+  transform:translateZ(0);touch-action:none;-webkit-user-select:none;user-select:none}
+html body.mr-fvon .mr-fv{display:flex}
+html body.mr-fvon #view,html body.mr-fvon #selLayer{visibility:hidden}
+.mr-fvp,.mr-fvn{font-size:calc(13px * var(--mru));line-height:1.45;opacity:.32;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(38px * var(--mru))}
+.mr-fvc{font-size:calc(var(--fs,18px) * 1.4);line-height:1.42;margin:calc(18px * var(--mru)) 0;overflow:hidden}.mr-fvc i{font-style:normal;opacity:.28;transition:opacity .25s}.mr-fvc i.on{opacity:1}
+.mr-fvb{position:absolute;left:calc(20px * var(--mru));right:calc(20px * var(--mru));bottom:calc(44px * var(--mru) + var(--sb));display:flex;gap:calc(6px * var(--mru));justify-content:center}
+.mr-fch{padding:calc(9px * var(--mru)) calc(13px * var(--mru));border-radius:calc(18px * var(--mru));border:1px solid color-mix(in oklab,var(--ink) 25%,transparent);font:500 calc(12px * var(--mru))/1 "Funnel Display",sans-serif;white-space:nowrap}
+.mr-fch.mr-dk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mr-fvs{position:absolute;left:0;right:0;bottom:calc(22px * var(--mru) + var(--sb));text-align:center;opacity:.45;font:400 calc(8px * var(--mru))/1.6 "Martian Mono",monospace;letter-spacing:.12em}
+#lbar{display:none!important}
