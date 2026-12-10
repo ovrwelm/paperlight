@@ -58,5 +58,6 @@ export async function leaveBook(swap){
   try{await swap()}catch(e){console.warn(e)}swapped=true;
   return new Promise(res=>(function loop(){const s=now()-t0;
     if(s>=1)document.body.classList.remove('mr-leaving');   // (the blob stays ours until the end: js/mr-lib.js waits for the canvas to go)
-    if(s>=END){cv.remove();document.body.classList.remove('mr-leaving');return res()}
+    /* hand the blob over without a gap: the library starts drawing its own blob under ours, and ours goes two frames later */
+    if(s>=END){cv.classList.remove('mr-leave');document.body.classList.remove('mr-leaving');requestAnimationFrame(()=>requestAnimationFrame(()=>{cv.remove();res()}));return}
     draw(s);requestAnimationFrame(loop)})())}
