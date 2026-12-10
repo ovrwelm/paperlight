@@ -139,3 +139,6 @@ html body.mg-on .mr-ztop,body.mg-on #light,body.mg-on #grain,body.mg-on #bezel{d
 .mg-crs{position:absolute;left:calc(48*var(--u));right:calc(48*var(--u));bottom:calc(70*var(--u) + var(--sb));display:flex;align-items:center;gap:calc(12*var(--u))}
 .mg-crs svg{flex:none;width:calc(16*var(--u));height:calc(16*var(--u));fill:none;stroke:#fff;stroke-width:2;opacity:.7}.mg-crs svg:last-child{width:calc(22*var(--u));height:calc(22*var(--u))}
 .mg-crz{flex:1;accent-color:#fff}
+/* iPhone Home Screen app: iOS blurs the page's base colour into the strip behind the clock, so the base matches m-gram */
+html:has(body.mg-on),body.mg-on{background:#fff}
+html:has(body.mg-on .mg.night),body.mg-on:has(.mg.night){background:#000}

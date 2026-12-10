@@ -95,3 +95,5 @@ html body:not(.reading) .sheet .a{font:400 10px/1.5 "Martian Mono",monospace}
 /* sheets cover the blob; the toast sits above it */
 body.scrim #mrGoo,body.scrim #mrBlobBtn,body.scrim #mrMenuLab{visibility:hidden}
 html body:not(.reading) #toast{bottom:calc(var(--mrb) + 48px)}
+/* iPhone Home Screen app: the strip behind the clock shows the page's base colour, so outside a book it is the library paper */
+html:has(body:not(.reading)),body:not(.reading){background:#f2f0ea}

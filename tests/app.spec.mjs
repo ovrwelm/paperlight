@@ -85,6 +85,7 @@ test('LIBRARY pill goes back to the library',async({page})=>{
   await page.getByRole('button',{name:'← LIBRARY'}).click();
   await expect(page.locator('#lib')).toBeVisible();
   await expect(page.locator('#read')).toBeHidden();
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(242, 240, 234)');
 });
 
 test('m-gram: posts fit their squares, a like is kept, Liked page and back pill work',async({page})=>{
@@ -118,6 +119,9 @@ test('m-gram night mode changes m-gram only',async({page})=>{
   await openMgram(page);
   await page.getByRole('button',{name:'m-gram',exact:true}).click();
   await page.getByRole('switch').click();
+  // on iPhone the strip behind the clock shows the page's base colour: it must be m-gram's black, not the book's paper
+  const base=()=>page.evaluate(()=>[getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(document.body).backgroundColor]);
+  expect(await base()).toEqual(['rgb(0, 0, 0)','rgb(0, 0, 0)']);
   await page.getByRole('button',{name:'Back to the page'}).click();
   expect(await page.evaluate(()=>document.body.dataset.t)).toBe(theme);
 });
