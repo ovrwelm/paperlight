@@ -52,6 +52,19 @@ test('the library header never peeks through before the opening plays',async({pa
   errors.get(page).length=0;   // the blocked file is reported as an error on purpose
 });
 
+test('the MENU label waits until the black has landed and the blob is opening',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.addInitScript(()=>{window.__mrSlow=4});   // 4x slower, so the moments are easy to tell apart
+  await page.goto('/');
+  // wall-clock seconds between the label starting to show and the opening ending (the blob fully open)
+  const gap=await page.evaluate(()=>new Promise(res=>{let lab=null;(function f(){const t=performance.now()/1000;
+    if(lab==null&&parseFloat(document.body.style.getPropertyValue('--mr-lab'))>0)lab=t;
+    if(!document.getElementById('mrOpen'))return res(lab==null?-1:t-lab);requestAnimationFrame(f)})()}));
+  // the blob starts opening .7 s (x4) before the end: the label must not show before that
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(.7*4);
+});
+
 test('the menu blob has Library, Sounds, Add books, Search, Settings, and Community shelf is in it',async({page})=>{
   await openApp(page);
   await page.getByRole('button',{name:'Menu',exact:true}).click();

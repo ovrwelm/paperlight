@@ -13,6 +13,8 @@ const WORD='m-reader',OPEN_DUR=2.9;
 /* after T2 the black pulls in to the menu spot (S0 s), rests as a ball, then opens into the blob by END.
    LEAD: the library's intro clock runs this far ahead of T2, so its books start fading in as the black lands */
 export const T2=3.2,S0=.8,OPENS=S0+.25,END=T2+OPENS+.7,LEAD=2.75-S0;
+/* on the library's intro clock: when the MENU label starts to show (just after the blob starts to open), and when the library's own blob takes over */
+export const LAB_AT=LEAD+OPENS+.15,HANDOFF=LEAD+END-T2;
 
 function brackets(g,t,t0,[x,y,w,h]){const e=inout(E(t,t0,.5)),q=(1-e)*18,l=9;if(e<=0)return;g.save();g.globalAlpha=e;g.strokeStyle=FG;g.lineWidth=.8;
   [[x-q,y-q,1,1],[x+w+q,y-q,-1,1],[x-q,y+h+q,1,-1],[x+w+q,y+h+q,-1,-1]].forEach(([a,b,sx,sy])=>{g.beginPath();g.moveTo(a,b+l*sy);g.lineTo(a,b);g.lineTo(a+l*sx,b);g.stroke()});g.restore()}
@@ -35,7 +37,7 @@ tune();
 /* fine grain for the matte black, and the last frame of the opening (kept to pull in with the black) */
 const GRAIN=document.createElement('canvas'),SNAP=document.createElement('canvas');let snapAt='';
 function grain(w,h){if(GRAIN.width===w&&GRAIN.height===h)return GRAIN;GRAIN.width=w;GRAIN.height=h;const g=GRAIN.getContext('2d');let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0,n=w*h/26;i<n;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.25)';g.fillRect(r()*w,r()*h,1.4,1.4)}return GRAIN}
+  for(const c of ['rgba(255,255,255,.07)','rgba(0,0,0,.25)']){g.fillStyle=c;for(let i=0,n=w*h/52;i<n;i++)g.fillRect(r()*w,r()*h,1.4,1.4)}return GRAIN}
 function blobAt(c,x,y,r,wob,ph){c.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,rr=r+wob*(Math.sin(3*a+ph)*.6+Math.sin(5*a-ph*.8)*.4);i?c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
 
 /* one frame at time t (seconds since the opening started). gt = the shared clock the blob turns on */
@@ -58,7 +60,8 @@ export function playOpening({onStart,skipNow=false}={}){
   const cv=document.getElementById('mrOpen'),g=cv.getContext('2d'),t0=now();
   onStart?.(t0+T2-LEAD);
   return new Promise(async res=>{
-    let done=false;const finish=()=>{if(done)return;done=true;cv.remove();res()};
+    const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
+    let done=false;const finish=()=>{if(done)return;done=true;cv.remove();if(theme)theme.content='#f2f0ea';res()};
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
     cv.addEventListener('pointerdown',skip);
