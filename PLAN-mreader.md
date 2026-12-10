@@ -7,7 +7,7 @@ The user designed a whole new look in pitch pages (in `C:\Users\danWAV\Documents
 - The new library **replaces all old library layouts** (Cozy, Colour, Shelf 3D, Riso, Ridgeline, Index). Old code can be deleted (git history keeps it).
 - Inside a book, the old top bar, `#sheet` settings, `#soundSheet`, `#tocSheet` and the Feed reading layout are **replaced fully** by the new controls. Every setting we keep lives in the Aa card's "Fine-tune everything" list. Dropped: the clock/page-number setting, the progress readout cycling, the bottom progress bar on the page.
 - Keep working engines and saved data: reader.js pagination, listen.js (read aloud), sounds.js, feed.js `buildPosts`, look.js settings model, books/likes/notes/marks storage, PDF conversion, dictionary/wiki lookup (press-and-hold), community shelf, backups. Saved settings naming removed things (old library layout, feed reading layout, clock) must fall back cleanly.
-- Every old library feature needs a home in the new UI (filters, sort, search, "+", book options, Community, backups). The menu blob opens: Library, Sounds, Add books, Search, Settings. Put filters/sort/Community/backups under Settings or Library sensibly and tell the user.
+- Every old library feature needs a home in the new UI (filters, sort, search, "+", book options, Community, backups). The menu blob opens: Library, Sounds, Add books, Search, Settings. Put filters/sort/backups under Settings or Library sensibly and tell the user. The user insisted (2026-12-10): the Community library MUST stay in the menu's settings.
 
 ## Global rules
 - Port the pitch CSS/JS faithfully: the user rejected a build once for drifting from the chosen pitch. Compare side by side at phone size (390x844) after every stage.
