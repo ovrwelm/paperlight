@@ -23,39 +23,20 @@
 <link rel="preload" href="fonts/martian.woff2" as="font" type="font/woff2" crossorigin>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/mr-lib.css">
 </head>
 <body data-t="eink">
 <div id="app">
 
-  <!-- ============ LIBRARY ============ -->
+  <!-- ============ LIBRARY (m-reader: js/mr-lib.js, css/mr-lib.css) ============ -->
   <section id="lib" class="view" aria-label="Library">
-    <header class="libtop">
-      <img class="logo" src="img/logo.png" alt="phonebook" width="327" height="109">
-      <div class="acts">
-        <button class="ib" id="lSearch" type="button" aria-label="Search books"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
-        <button class="ib" id="lSounds" type="button" aria-label="Reading sounds"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></button>
-        <button class="ib" id="lAdd" type="button" aria-label="Add books"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-        <button class="ib" id="lSet" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></button>
-      </div>
-    </header>
-    <div class="searchrow" id="searchRow" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"></div>
-    <div id="alt"></div>
-    <div class="lmeta" id="lmeta"><span id="lmCount"></span><span id="lmNow"></span></div>
-    <div id="hero"></div>
-    <h2 class="sec"><span>On the shelf</span><span class="secr"><button class="commb" id="commB" type="button">Community shelf</button><span id="shelfCount"></span><button class="sortb ib" id="sortB" type="button" aria-label="Sort and view"><span id="sortL" class="sr">Recent</span><svg viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg></button></span></h2>
-    <nav class="fbar" aria-label="Filter books">
-      <div class="chips" id="chips" role="tablist"><i class="pill" aria-hidden="true"></i>
-        <button data-f="all" aria-pressed="true">All</button><button data-f="reading" aria-pressed="false">Reading</button><button data-f="unread" aria-pressed="false">New</button><button data-f="finished" aria-pressed="false">Done</button>
-      </div>
-    </nav>
-    <div id="shelf" class="grid"></div>
-    <div id="empty" hidden>
-      <canvas id="emptyArt" aria-hidden="true"></canvas>
-      <p class="big">Your shelf is waiting</p>
-      <p>Add EPUB or PDF files from the Files app. They stay on this phone.</p>
-      <div class="btns two"><button class="pbtn" id="emptyAdd" type="button">Add books</button><button class="pbtn ghost" id="emptySample" type="button">Add a sample</button></div>
-    </div>
-    <p class="foot" id="libFoot"></p>
+    <header class="mr-head"><h1 class="mr-name">m-reader</h1><p class="mr-sum" id="mrSum"></p></header>
+    <div class="mr-find" id="mrFind" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"><button type="button" id="mrFindX">CLOSE ✕</button></div>
+    <p class="mr-filt" id="mrFilt" hidden><span id="mrFiltT"></span><button type="button" id="mrFiltX">CLEAR ✕</button></p>
+    <div class="mr-grid" id="mrGrid"><div class="mr-pop" id="mrPop"></div><svg class="mr-ldr" id="mrLdr" aria-hidden="true"><polyline fill="none" stroke="#111" stroke-opacity=".6"/><circle fill="#111"/></svg></div>
+    <p class="mr-none" id="mrNone" hidden>NO BOOKS MATCH</p>
+    <div class="mr-empty" id="mrEmpty" hidden><p class="mr-e1">Your shelf is empty.</p><p class="mr-e2">ADD EPUB OR PDF FILES FROM THE FILES APP. THEY STAY ON THIS PHONE.</p>
+      <button type="button" id="mrEmptyAdd">ADD BOOKS</button><button type="button" id="mrEmptySample">ADD THE SAMPLES</button></div>
   </section>
 
   <!-- ============ READER ============ -->
@@ -189,13 +170,14 @@
 <!-- library settings -->
 <section class="sheet tall" id="libSheet" role="dialog" aria-label="Settings"><div class="grab"></div><div id="libBody"></div></section>
 
-<!-- sort and view -->
-<section class="sheet" id="sortSheet" role="dialog" aria-label="Sort and view">
-  <div class="grab"></div><h2 class="sh">Sort and view</h2>
+<!-- library: filter, sort, community shelf (opened from the menu's Library row) -->
+<section class="sheet" id="mrShelfSheet" role="dialog" aria-label="Library">
+  <div class="grab"></div><h2 class="sh">Library</h2>
+  <div class="lab">Show</div>
+  <div class="seg"><button data-mf="all">All</button><button data-mf="reading">Reading</button><button data-mf="unread">New</button><button data-mf="finished">Finished</button></div>
   <div class="lab">Sort by</div>
-  <div class="seg" data-lib="sort"><button data-v="recent">Recent</button><button data-v="title">Title</button><button data-v="author">Author</button><button data-v="progress">Progress</button></div>
-  <div class="lab">View</div>
-  <div class="seg" data-lib="view"><button data-v="grid">Covers</button><button data-v="list">List</button></div>
+  <div class="seg"><button data-ms="recent">Recent</button><button data-ms="title">Title</button><button data-ms="author">Author</button><button data-ms="progress">Progress</button></div>
+  <div class="btns"><button class="sbtn" data-mcomm>Community shelf</button></div>
 </section>
 
 <!-- importing -->
@@ -207,13 +189,20 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- opening screen -->
-<div id="splash" aria-label="Paperlight is opening">
-  <canvas id="splashC"></canvas>
-  <p id="splashTxt" class="sr">Paperlight</p>
-  <button id="skip" type="button">Tap to skip</button>
-</div>
-<div id="boothTint" aria-hidden="true"></div>
+<!-- library menu: a blob of ink dots that pulls apart into the menu -->
+<canvas id="mrGoo" aria-hidden="true"></canvas>
+<nav id="mrMenu" aria-label="Menu">
+  <button class="bm" type="button" data-bm="lib" style="--i:0"><b>Library</b><i id="bmCount">your books</i></button>
+  <button class="bm" type="button" data-bm="snd" style="--i:1"><b>Sounds</b><i>rain · fire · beats</i></button>
+  <button class="bm" type="button" data-bm="add" style="--i:2"><b>Add books</b><i>epub · pdf</i></button>
+  <button class="bm" type="button" data-bm="find" style="--i:3"><b>Search</b><i>title or author</i></button>
+  <button class="bm" type="button" data-bm="set" style="--i:4"><b>Settings</b><i>community · backup · storage</i></button>
+</nav>
+<button id="bClose" type="button" tabindex="-1">CLOSE ✕</button>
+<button id="mrBlobBtn" type="button" aria-label="Menu" aria-expanded="false"></button><div id="mrMenuLab" aria-hidden="true">MENU</div>
+
+<!-- opening screen (js/mr-open.js); tap to skip -->
+<canvas id="mrOpen" aria-label="m-reader is opening"></canvas>
 
 <input type="file" id="fileIn" accept=".epub,.pdf,application/epub+zip,application/pdf" multiple hidden>
 <input type="file" id="restoreIn" accept=".zip,application/zip" hidden>

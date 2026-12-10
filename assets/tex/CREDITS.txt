@@ -1,2 +1,0 @@
-wool.jpg is derived from ambientCG "Carpet 016" (https://ambientcg.com/a/Carpet016), CC0 1.0 Public Domain.
-Colour tinted cream and lit from the top left using its normal and ambient-occlusion maps; resized to 512px.
