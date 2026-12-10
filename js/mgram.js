@@ -150,7 +150,8 @@ function storyLike(){const l=sLK[si],st=book.feed||(book.feed={likes:{},notes:{}
 async function jump(l){closeLiked();stopStory();
   if(!home){const c=cur();home={ch:mch,top:scr.scrollTop,spot:c,label:`Back to your spot · Ch ${chNo(mch)}, post ${c.post+1}`}}
   const other=l.ch!==mch;if(other)await render(l.ch);
-  const el=postEls()[l.i];if(!el)return;const top=topOf(el);scr.scrollTo({top,behavior:other?'instant':'smooth'});
+  const k=l.t.replace(/\s+/g,' ').slice(0,50),ps=postEls(),fi=ps.findIndex(p=>p.textContent.replace(/\s+/g,' ').includes(k));l={...l,i:fi<0?l.i:fi};
+  const el=ps[l.i];if(!el)return;const top=topOf(el);scr.scrollTo({top,behavior:other?'instant':'smooth'});
   landed={ch:l.ch,post:l.i,top,reached:other};el.classList.remove('flsh');void el.offsetWidth;el.classList.add('flsh');
   root.querySelector('.mg-pill span').textContent=home.label;setTimeout(()=>{if(home)pill(true)},450)}
 const pill=on=>root.querySelector('.mg-pill').classList.toggle('on',on);

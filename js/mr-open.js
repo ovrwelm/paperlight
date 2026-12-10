@@ -66,7 +66,7 @@ export function playOpening({onStart,skipNow=false}={}){
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
     cv.addEventListener('pointerdown',skip);
-    /* the canvas fonts; Genos comes from Google Fonts and may be missing offline, so wait at most 1.5 s */
+    /* the canvas fonts; wait at most 1.5 s for them */
     const fonts=[FONT,'400 6.5px "Martian Mono"'].map(f=>document.fonts?.load(f));
     draw(cv,g,0,now());
     await Promise.race([Promise.all(fonts).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);

@@ -3,7 +3,7 @@
    Likes and notes are saved on the book, on this device. */
 import {esc} from './look.js';
 
-const WORDS=70,PER=3;   // about 70 words on a slide (a little more if a sentence would leave it half empty), three slides to a post
+const WORDS=92,PER=3;   // about 92 words on a slide (a little more if a sentence would leave it half empty), three slides to a post
 const wc=s=>(s.match(/\S+/g)||[]).length;
 const SEG=()=>new Intl.Segmenter('en',{granularity:'sentence'});
 const BLOCKS='p,h1,h2,h3,h4,li,blockquote,figcaption';
@@ -33,7 +33,7 @@ export function buildPosts(html){
     for(const s of seg.segment(text)){const t=s.segment.trim();if(!t)continue;
       for(const piece of chop(t)){const w=wc(piece);
         const have=cur.w+fw;
-        if(have+w>WORDS&&have>0&&!(have<WORDS*.7&&have+w<=WORDS*1.45)){put();flush()}
+        if(have+w>WORDS&&have>0&&!(have<WORDS*.7&&have+w<=WORDS*1.15)){put();flush()}
         frag.push(piece);fw+=w}}
     put();
   }
@@ -52,6 +52,10 @@ const hue=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return COL[
 
 export function feedHTML(html,{book,ch,chCount,label}){
   const posts=buildPosts(html),st=book.feed||{},likes=st.likes||{},notes=st.notes||{},marks=book.marks||[];
+  /* likes saved when slides held fewer words move to the post that now holds their text */
+  const flat=posts.map(p=>p.map(s=>s.parts.map(x=>x.t).join(' ')).join(' ').replace(/\s+/g,' '));
+  for(const [id,v] of Object.entries(likes)){if(!id.startsWith(ch+'.')||!v.t)continue;const k=v.t.replace(/\s+/g,' ').slice(0,50),i=flat.findIndex(t=>t.includes(k)),nid=ch+'.'+i;
+    if(i>=0&&nid!==id&&!likes[nid]){likes[nid]=v;delete likes[id]}}
   const n=posts.length,av=`<span class="fp-av" style="background:${hue(book.title)}">${esc([...book.title.replace(/^(the|a|an)\s+/i,'')][0]||'B').toUpperCase()}</span>`;
   const out=[ch>0?`<button class="fp-nav" data-fa="prev" type="button">Previous chapter</button>`:''];
   posts.forEach((sl,i)=>{

@@ -1,6 +1,6 @@
 /* Riso covers. A book with no cover art gets one printed for it: two inks, one shape, the title.
    The title is hashed, so the same book always gets the same cover on every device.
-   A book that has its own art keeps it, reprinted as a two-ink duotone so the shelf matches. */
+   A book that has its own art shows that original cover. */
 
 export const INKS={paper:'#ebe3d2',brick:'#b8532f',forest:'#2f4a36',mustard:'#c99a3a',dark:'#2a241b'};
 const W=480,H=720;
@@ -89,20 +89,11 @@ function generated(b){
   return c;
 }
 
-async function duotone(blob){
-  const bmp=await createImageBitmap(blob);
-  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const s=Math.max(W/bmp.width,H/bmp.height);g.drawImage(bmp,(W-bmp.width*s)/2,(H-bmp.height*s)/2,bmp.width*s,bmp.height*s);
-  const d=g.getImageData(0,0,W,H),p=d.data;
-  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  const lo=hex(INKS.dark),mid=hex(INKS.brick),hi=hex(INKS.paper);
-  for(let i=0;i<p.length;i+=4){let L=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)/255;L=Math.min(1,Math.max(0,(L-.08)/.84));
-    const [a,b,t]=L<.5?[lo,mid,L*2]:[mid,hi,(L-.5)*2];
-    p[i]=a[0]+(b[0]-a[0])*t;p[i+1]=a[1]+(b[1]-a[1])*t;p[i+2]=a[2]+(b[2]-a[2])*t}
-  g.putImageData(d,0,0);grain(g,rng(7));
-  return c;
-}
 
+/* the book's own cover, trimmed to the shelf's cover shape, colours untouched */
+async function original(blob){const bmp=await createImageBitmap(blob);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const s=Math.max(W/bmp.width,H/bmp.height);
+  c.getContext('2d').drawImage(bmp,(W-bmp.width*s)/2,(H-bmp.height*s)/2,bmp.width*s,bmp.height*s);return c}
 const toURL=c=>new Promise(res=>c.toBlob(b=>res(URL.createObjectURL(b)),'image/jpeg',.9));
 
 /* returns an object URL for the book's printed cover */
@@ -110,7 +101,7 @@ export async function coverFor(b){
   const key=b.id+'|'+(b.cover?'art':'gen')+'|'+(b.title||'');
   if(cache.has(key))return cache.get(key);
   const p=(async()=>{await fonts();
-    if(b.cover){try{return await toURL(await duotone(b.cover))}catch(e){console.warn('cover art',e)}}
+    if(b.cover){try{return await toURL(await original(b.cover))}catch(e){console.warn('cover art',e)}}
     return toURL(generated(b))})();
   cache.set(key,p);return p;
 }
