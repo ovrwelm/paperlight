@@ -167,7 +167,7 @@ function drawGoo(t,G){const cv=$('#mrGoo'),p=DPR(),g=cv.getContext('2d');if(cv.w
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(p,0,0,p,0,0);goo(g,dots,G.u);gooSig=settled?'open'+G.W+G.H:''}
 
 /* ---------- one loop for the books, the leader line and the blob ---------- */
-function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hidden||lib.hidden||B.classList.contains('reading'))return;
+function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hidden||lib.hidden||B.classList.contains('reading')||B.classList.contains('mr-entering'))return;
   const t=now(),G=geo(),tt=introT();
   if(introAt!=null){if(tt>4.2){introAt=null;B.classList.remove('mr-intro');lib.style.removeProperty('--mr-w');B.style.removeProperty('--mr-lab')}
     else{lib.style.setProperty('--mr-w',smooth(E(tt,3.15,.5)));B.style.setProperty('--mr-lab',smooth(E(tt,2.75,.35)))}}
