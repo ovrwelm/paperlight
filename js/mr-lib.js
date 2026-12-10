@@ -241,9 +241,14 @@ function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
     for(let y=S/2;y<Hh+S;y+=S)for(let x=S/2;x<W+S;x+=S){const d=Math.hypot(x-ox,y-oy);if(d<f-12)continue;const rr=cl((e*1.25-d/D)/.25)*8.2;if(rr>.3)p+=`M${(x-rr).toFixed(1)},${y}a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(2*rr).toFixed(1)},0a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(-2*rr).toFixed(1)},0`}
     root.style.setProperty('--mr-ht',`path("${p}")`)};
   clip(0);root.classList.add('mr-ht');
-  const vt=document.startViewTransition(()=>applyNight(on));
-  vt.ready.then(()=>{const t0=now();(function f(){const e=inout(cl((now()-t0-.3)/DUR));clip(e);if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
-  vt.finished.finally(()=>{root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
+  /* Safari tints its bar from theme-color and from the live page under the transition, so both keep the old colour
+     until the dots have filled the top edge of the screen (its far corner is solid) */
+  const old=pal().bg,meta=document.querySelector('meta[name=theme-color]'),hold=[root,B,$('#lib')],corner=Math.max(Math.hypot(ox,oy),Math.hypot(W-ox,oy));let held=true;
+  const letGo=()=>{if(!held)return;held=false;hold.forEach(el=>el.style.removeProperty('background'));applyNight(on)};
+  const vt=document.startViewTransition(()=>{applyNight(on);if(meta)meta.content=old});
+  vt.ready.then(()=>{hold.forEach(el=>el.style.background=old);const t0=now();
+    (function f(){const e=inout(cl((now()-t0-.3)/DUR));clip(e);if((e*1.25-.237)*D-8>=corner)letGo();if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
+  vt.finished.finally(()=>{letGo();root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
 
 /* ---------- press and hold a book: "Annotated" (pitches: press and hold, 2).
    The held book lifts out of its cell to the left of a full page; thin leader lines draw from it to each action. ---------- */
