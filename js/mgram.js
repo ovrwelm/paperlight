@@ -75,11 +75,16 @@ async function openMg(){
   busy=true;book=R.currentBook();startProg={...book.progress};dirty=false;home=landed=null;
   root.classList.remove('lk','sto','crop','ddo');pill(false);paintLook();setU();
   root.style.opacity='0';root.hidden=false;
+  ls('mgOpening','1');   // still here after a reload = this phone crashed opening m-gram
   await render(I.ch);const e=findEntry();entry={ch:I.ch,...e};spot={...entry};
   const el=showSpot(e.post,e.slide);
   B.classList.add('mg-on','mg-tr');themeWas=$('meta[name=theme-color]')?.content||'';themeColor();
   await play(true,el);root.style.opacity='';B.classList.remove('mg-tr');shown=true;busy=false;
+  setTimeout(()=>ls('mgOpening',null),3000);
 }
+/* localStorage is written at once, so the note survives a crash (IndexedDB may not) */
+function ls(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}}
+const simple=()=>{try{return !!localStorage.getItem('mgSimple')}catch(_){return false}};
 async function closeMg(){
   if(busy||!shown)return;busy=true;closeLayers();
   if(home){if(home.ch!==mch)await render(home.ch);scr.scrollTop=home.top;spot=home.spot;pill(false);home=landed=null}
@@ -95,6 +100,7 @@ async function closeMg(){
 }
 /* the pitch's steps, played forward (page -> feed) or exactly backwards. Sizes come from the live page and post. */
 async function play(fwd,el){
+  if(simple()){tick();return}   // a phone that crashed in the transition opens and closes m-gram at once
   const pan=$('#panel'),P=pan.getBoundingClientRect(),V=$('#view').getBoundingClientRect(),u=U();
   const media=el?.querySelector('.fp-media'),S=media?media.getBoundingClientRect():{left:0,top:scr.getBoundingClientRect().top,width:360*u,height:360*u};
   const px=35*u,pt=22*u,k=(S.width-2*px)/Math.max(1,V.width);
@@ -225,6 +231,7 @@ function wireAvatar(){const avp=root.querySelector('.mg-avp'),crp=root.querySele
 }
 
 export function initMgram(hooks){H=hooks;build();setU();
+  try{if(localStorage.getItem('mgOpening')){localStorage.removeItem('mgOpening');localStorage.setItem('mgSimple','1')}}catch(_){}
   const save=()=>{Books.put(book);ring()};
   wireFeed(flow,{book:()=>book,save,chapter:async d=>{tick();await render(mch+d);scr.scrollTop=0},tap:()=>{},
     mark:(id,pf,text)=>{const I=R.info(),c=mch,k='post:'+id;book.marks=book.marks||[];const f=book.marks.find(m=>m.k===k);

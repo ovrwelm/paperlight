@@ -209,6 +209,21 @@ test('m-gram night mode changes m-gram only',async({page})=>{
   expect(await page.evaluate(()=>document.body.dataset.t)).toBe(theme);
 });
 
+test('m-gram: a phone that crashed while m-gram opened gets m-gram without the transition',async({page})=>{
+  await openApp(page);
+  await page.evaluate(()=>localStorage.setItem('mgOpening','1'));   // as if the page died mid-opening
+  await page.reload();
+  await expect(page.getByRole('button',{name:/^The Great Gatsby/})).toBeVisible({timeout:20_000});
+  expect(await page.evaluate(()=>[localStorage.getItem('mgSimple'),localStorage.getItem('mgOpening')])).toEqual(['1',null]);
+  await page.getByRole('button',{name:/^The Great Gatsby/}).click();
+  await page.locator('[data-read]').click();
+  await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
+  await openMgram(page);
+  expect(await page.evaluate(()=>(window.mgAnims||[]).length),'no transition played').toBe(0);
+  await page.getByRole('button',{name:'Back to the page'}).click();
+  await expect(page.locator('#read article p').first()).toBeVisible();
+});
+
 test('covers: a book with its own cover keeps its colours, one without gets a print',async({page})=>{
   await openApp(page);
   const px=await page.evaluate(async()=>{const {coverFor}=await import('/js/covers.js');
