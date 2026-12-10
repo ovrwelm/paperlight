@@ -1,0 +1,54 @@
+/* Book -> reader (pitches/read.html, pitch C "Button to Bookmark").
+   You tap the black Read button; everything clears; the button glides down and shrinks into the progress dot at your %;
+   the line draws out from it, then the page number, then the page appears top to bottom.
+   The reading page has no progress line any more, so the dot, line and page number fade away as the text arrives.
+   An overlay on top of the real reader: it covers the reader while the book loads, then wipes away. */
+import {TAU,INK,PAPER,cl,E,lerp,smooth,DPR,now,geo} from './mr-blob.js';
+import {themeColours} from './look.js';
+import {info} from './mr-lib.js';
+
+const TT=.3,END=TT+2.05;
+const rgb=h=>{const n=parseInt(String(h).replace('#','').slice(0,6),16);return [n>>16&255,n>>8&255,n&255]};
+const mixC=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`;
+const sweep=(x,k=1.6)=>f=>smooth(cl(x*k-f*(k-1)));
+
+export function enterBook(b,btn,{show,open,fail}){
+  const I=info(b),r0=btn.getBoundingClientRect(),bx=r0.left+r0.width/2,by=r0.top+r0.height/2;
+  const cv=document.createElement('canvas');cv.className='mr-enter';document.body.appendChild(cv);const g=cv.getContext('2d');
+  btn.style.visibility='hidden';
+  let t0=now(),swapped=false,ok=false,err=null,held=0,col=null;
+  /* where the text column sits: live once the reader is showing, estimated before */
+  const column=G=>{const v=document.getElementById('view'),r=v&&!document.getElementById('read').hidden?v.getBoundingClientRect():null;
+    if(r&&r.width)return {L:r.left,R:r.right,top:r.top,bot:r.bottom};const m=+(window.__pl?.S?.margin||26);return {L:m,R:G.W-m,top:G.st+40,bot:G.H-G.sb-40}};
+  return new Promise(res=>{
+    const end=()=>{cv.remove();btn.style.visibility='';res()};
+    (function loop(){
+      if(err){end();fail(err);return}
+      let t=now()-t0-held;
+      if(!swapped&&t>=TT+.3){swapped=true;show();col=themeColours();open().then(()=>ok=true,e=>err=e||new Error('This book could not be opened.'))}
+      /* hold on the dot until the book has loaded */
+      if(t>TT+.95&&!ok){held+=t-(TT+.95);t=TT+.95}
+      if(t>=END){end();return}
+      requestAnimationFrame(loop);
+      const G=geo(),p=DPR(),u=G.u;if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p)}
+      g.setTransform(p,0,0,p,0,0);g.clearRect(0,0,G.W,G.H);
+      const C=column(G),BARY=G.H-Math.max(38*u,G.sb+20),dotX=C.L+(C.R-C.L)*I.p,
+        a=smooth(E(t,TT,.3)),m=smooth(E(t,TT+.1,.85)),mx=smooth(E(t,TT+.1,.7)),bar=smooth(E(t,TT+.95,.45)),ch=smooth(E(t,TT+1.25,.4)),tx=E(t,TT+1.35,.7),fade=1-smooth(tx);
+      /* the cover: paper over the library while it clears, then wiped off the reader (top and bottom bars with the page number, then the text top to bottom) */
+      const pc=rgb(PAPER),bg=col?mixC(pc,rgb(col.bg),ch):PAPER,inkC=col?mixC(rgb(INK),rgb(col.ink),ch):INK;
+      g.fillStyle=bg;
+      if(!swapped){g.globalAlpha=a;g.fillRect(0,0,G.W,G.H)}
+      else{g.globalAlpha=1-ch;g.fillRect(0,0,G.W,C.top);g.fillRect(0,C.bot,G.W,G.H-C.bot);
+        const sw=sweep(tx),h=C.bot-C.top;for(let y=0;y<h;y+=2){const al=1-sw(y/h);if(al<=0)continue;g.globalAlpha=al;g.fillRect(0,C.top+y,G.W,2.5)}}
+      g.globalAlpha=1;
+      /* the progress line draws out from the dot; the page number prints; both fade as the text arrives */
+      if(bar>0&&fade>0){const l=dotX-(dotX-C.L)*bar,r=dotX+(C.R-dotX)*bar;g.fillStyle=inkC;g.globalAlpha=.2*fade;g.fillRect(l,BARY-.4*u,r-l,.8*u);g.globalAlpha=.9*fade;g.fillRect(l,BARY-.6*u,dotX-l,1.2*u)}
+      if(ch>0&&fade>0){g.globalAlpha=.7*ch*fade;g.fillStyle=inkC;g.font=`400 ${7*u}px "Martian Mono",monospace`;g.textAlign='left';
+        g.fillText(`P.${String(I.cur).padStart(3,'0')} / ${I.pgs}`,C.L,BARY+20*u);g.textAlign='right';g.fillText(I.pc+'%',C.R,BARY+20*u)}
+      /* the tap ring and the button itself */
+      const e=E(t,0,.6);if(e>0&&e<1){g.globalAlpha=.6*(1-e);g.strokeStyle=INK;g.lineWidth=.7*u;g.beginPath();g.arc(bx,by,(20+26*smooth(e))*u,0,TAU);g.stroke()}
+      const press=1-.12*Math.sin(Math.PI*E(t,0,.2)),x=lerp(bx,dotX,mx),y=lerp(by,BARY,m),rad=lerp(20*u*press,3*u,m),arrow=cl(1-a*1.6);
+      g.globalAlpha=fade;g.fillStyle=inkC;g.beginPath();g.arc(x,y,rad,0,TAU);g.fill();
+      if(arrow>0){g.globalAlpha=arrow;g.fillStyle=PAPER;g.font=`400 ${15*rad/20}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('→',x,y+.5);g.textBaseline='alphabetic'}
+      g.globalAlpha=1})();
+  })}
