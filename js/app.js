@@ -120,39 +120,7 @@ $('#dictBody').addEventListener('click',e=>{const b=e.target.closest('[data-wiki
 function closeDict(keepMark){const p=$('#dictPop');if(p.hidden)return;p.hidden=true;popSeq++;if(keepMark)return;R.clearHighlight();if(!$('.sheet.open'))B.classList.remove('scrim')}
 const dictOpen=()=>!$('#dictPop').hidden;
 
-/* ---------- display settings sheet ---------- */
-$('#swatches').innerHTML=Object.entries(THEMES).map(([k,[n]])=>`<button class="sw" data-theme="${k}" aria-pressed="false"><b>Aa</b>${n}</button>`).join('');
-$('.fonts').innerHTML=Object.entries(FONTS).map(([k,[n,f]])=>`<button data-v="${k}" style="font-family:${f.replace(/"/g,'&quot;')}">${n}</button>`).join('');
-$$('#sheet .tabs button').forEach(b=>b.onclick=()=>{$$('#sheet .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('#sheet .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===b.dataset.tab))});
-function swatchStyle(){const saved=S.theme;
-  $$('.sw').forEach(b=>{const c=themeColours(b.dataset.theme);b.style.background=c.bg;b.style.color=c.ink;b.setAttribute('aria-pressed',b.dataset.theme===saved)})}
-function syncSheet(){
-  $$('#sheet .seg[data-set]').forEach(g=>{const k=g.dataset.set;g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[k])===b.dataset.v))});
-  $('#fs').value=S.size;$('#fsOut').textContent=S.size+' px';$('#fwOut').textContent=['Light','Regular','Medium','Strong','Bold'][S.bold];
-  $('#flight').value=S.light;$('#warm').value=S.warmth;$('#swarm').value=S.swarm;$('#dim').value=S.dim;
-  const pearl=S.device==='pearl';$('#flight').disabled=$('#warm').disabled=pearl;
-  $('#lOut').textContent=pearl?'none on this device':S.light+'%';$('#wOut').textContent=S.warmth+'%';
-  $('#swOut').textContent=S.swarm+'%';$('#dOut').textContent=S.dim+'%';
-  $('#ambNote').textContent=S.ambient==='auto'?'now: '+AMB[ambientKey()].label:'';
-  $('#devNote').textContent=DEV[S.device].note;$('#themeNote').textContent=THEMES[S.theme][1]+'.';
-  $('#einkCtl').hidden=$('#inkTheme').hidden=!isInk();$('#litCtl').hidden=isInk();
-  swatchStyle();
-}
-document.addEventListener('themechange',()=>{if($('#sheet').classList.contains('open'))syncSheet();emptyDrawn=false});
-function restyle(){applyTheme();R.applyType();R.relayout();syncSheet();save();renderLib()}
-function setTheme(t,origin){
-    const apply=()=>{S.theme=t;restyle()};
-  apply(); /* settings react at once, no refresh flash or crossfade */
-}
-$('#swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setTheme(b.dataset.theme,b)});
-$$('#sheet .seg[data-set]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.set;let v=b.dataset.v;
-  if(k==='bold')v=+v;
-  if(k==='device'){S.device=v;S.chrome=DEV[v].chrome;return restyle()}
-  S[k]=v;restyle()}));
-$('#fs').addEventListener('input',e=>{S.size=+e.target.value;$('#fsOut').textContent=S.size+' px';R.applyType();clearTimeout(window.__fsT);window.__fsT=setTimeout(()=>{R.relayout();save()},160)});
-$$('[data-step]').forEach(b=>b.onclick=()=>{S.size=Math.max(14,Math.min(30,S.size+ +b.dataset.step));restyle()});
-for(const [id,k] of [['flight','light'],['warm','warmth'],['swarm','swarm'],['dim','dim']])
-  $('#'+id).addEventListener('input',e=>{S[k]=+e.target.value;applyTheme();syncSheet();save()});
+document.addEventListener('themechange',()=>{emptyDrawn=false});
 
 /* ---------- reading sounds ---------- */
 function renderSounds(){
@@ -370,7 +338,7 @@ async function openLibSettings(){
   $('#libBody').onclick=async e=>{
     const seg=e.target.closest('[data-ls] button');if(seg){S[seg.parentElement.dataset.ls]=seg.dataset.v;save();openLibSettings();if(seg.parentElement.dataset.ls==="libLayout")renderLib();return}
     const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
-    if(s==='display'){syncSheet();openSheet('sheet')}
+    if(s==='display'){closeSheets();MR.open('aa')}
     if(s==='comm'){closeSheets(true);openCommunity()}
     if(s==='dict'){e.target.textContent='Saving…';await downloadAll(p=>e.target.textContent=`Saving ${Math.round(p*100)}%`);e.target.textContent='Saved';await KV.set('dictSaved',true)}
     if(s==='persist'){const ok=await persist();e.target.textContent=ok?'Protected':'Not allowed';if(!ok)toast('iPhone allows this once Paperlight is on your Home Screen.',3600)}
@@ -490,7 +458,7 @@ function registerSW(){
 initLook();paperTex();
 /* the m-reader menu opens only from the page's top margin (mr-read.js) */
 R.initReader({toast,toggleMenu:()=>{},isMenuOpen:()=>MR.isOpen()||isMenuOpen(),closeMenus:()=>{MR.close();closeMenus()},showDict,showWiki,closeDict,dictOpen});
-MR.initMr({toast,back:backToLib,closeMenus,openToc:()=>{renderToc();openSheet('tocSheet')},openSound:openSounds,openAa:()=>{syncSheet();openSheet('sheet')}});
+MR.initMr({toast,back:backToLib,closeMenus,openToc:()=>{renderToc();openSheet('tocSheet')},openSound:openSounds});
 const sp=splash();
 await seedSample();
 await loadLib();

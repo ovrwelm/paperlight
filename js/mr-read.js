@@ -4,6 +4,7 @@ import {S,save} from './look.js';
 import * as R from './reader.js';
 import {toggleListen,stopListen} from './listen.js';
 import {playing} from './sounds.js';
+import {buildAa} from './mr-aa.js';
 
 const $=s=>document.querySelector(s),B=document.body,root=document.documentElement;
 let H={},st='';
@@ -35,7 +36,7 @@ function build(){
   const z=document.createElement('div');z.id='mrZ';z.className='mr-ztop';z.setAttribute('role','button');z.setAttribute('aria-label','Open the menu');
   z.innerHTML='<span>TAP THE TOP MARGIN FOR THE MENU</span>';
   const sz=document.createElement('div');sz.id='mrSz';sz.className='mr-sz';sz.innerHTML='<b></b> PT';
-  B.append(stage,top,z,sz);
+  B.append(stage,top,z,sz);buildAa(stage);
 }
 
 /* ---------- open / close ---------- */
@@ -46,7 +47,7 @@ export function open(s){
   OPENERS[st]?.();
 }
 export const close=()=>open('');
-const OPENERS={};   // later cards register what they need when shown
+export const OPENERS={};   // later cards register what they need when shown
 
 /* ---------- the menu numbers ---------- */
 /* reader.js paginates per chapter, so book pages are estimated once per text size from the page's area */
@@ -88,7 +89,7 @@ function onTap(e){const g=e.target.closest('[data-go]');if(g){tick();open(g.data
   else if(a==='rdr')ACTIONS.rdr();
   else if(a==='gram'){close();if(window.mrOpenMgram)window.mrOpenMgram();else H.toast('m-gram is coming soon')}
 }
-export const ACTIONS={toc:()=>{close();H.openToc()},snd:()=>{close();H.openSound()},aa:()=>{close();H.openAa()},rdr:()=>{close();toggleListen(H.toast)}};
+export const ACTIONS={toc:()=>{close();H.openToc()},snd:()=>{close();H.openSound()},aa:()=>open('aa'),rdr:()=>{close();toggleListen(H.toast)}};
 
 /* ---------- the top margin ---------- */
 let hinted=false,lastBook=null;
@@ -99,7 +100,7 @@ function onChrome(){sizeZone();if(st==='menu'&&drag==null)paintMenu();
 
 /* ---------- pinch on the page: text size, with only a tiny readout ---------- */
 let szT,rlT;
-function setSize(n){n=Math.max(14,Math.min(30,Math.round(n)));const sz=$('#mrSz');sz.querySelector('b').textContent=n;sz.classList.add('on');clearTimeout(szT);szT=setTimeout(()=>sz.classList.remove('on'),900);
+function setSize(n,quiet){n=Math.max(14,Math.min(30,Math.round(n)));if(!quiet){const sz=$('#mrSz');sz.querySelector('b').textContent=n;sz.classList.add('on');clearTimeout(szT);szT=setTimeout(()=>sz.classList.remove('on'),900)}
   if(n===S.size)return;S.size=n;tick();R.applyType();clearTimeout(rlT);rlT=setTimeout(()=>{R.relayout();save()},160);document.dispatchEvent(new Event('mr:size'))}
 export const nudgeSize=setSize;
 function wirePinch(){const rd=$('#read'),pts=new Map();let d0=0,s0=0,on=false;
