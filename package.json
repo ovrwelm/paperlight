@@ -1,0 +1,11 @@
+{
+  "name": "m-reader",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:show": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

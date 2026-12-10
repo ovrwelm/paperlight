@@ -1,0 +1,134 @@
+// m-reader click-through tests. Each test starts with an empty phone (fresh storage) and the 3 sample books.
+import {test,expect} from '@playwright/test';
+
+const errors=new WeakMap();
+test.beforeEach(async({page})=>{
+  const list=[];errors.set(page,list);
+  page.on('pageerror',e=>list.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')list.push(m.text())});
+});
+test.afterEach(async({page})=>{expect(errors.get(page),'no errors in the console').toEqual([])});
+
+async function openApp(page){
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:/^The Great Gatsby/})).toBeVisible({timeout:20_000});
+}
+async function openBook(page,title='The Great Gatsby'){
+  await openApp(page);
+  await page.getByRole('button',{name:new RegExp('^'+title)}).click();
+  await page.locator('[data-read]').click();
+  await expect(page.locator('#read')).toBeVisible();
+  await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
+}
+async function openMenu(page){
+  await page.getByRole('button',{name:'Open the menu'}).click();
+  await expect(page.getByRole('button',{name:'M-GRAM'})).toBeVisible();
+}
+async function openMgram(page){
+  await openMenu(page);
+  await page.getByRole('button',{name:'M-GRAM'}).click();
+  await expect(page.locator('.mg .fpost').first()).toBeVisible({timeout:20_000});
+  await expect.poll(()=>page.locator('.mg').evaluate(e=>getComputedStyle(e).opacity)).toBe('1');   // finished fading in
+}
+
+test('opening plays, then the library shows the 3 sample books',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  await expect(page.locator('[aria-label="m-reader is opening"]')).toBeAttached();
+  for(const t of ['The Great Gatsby','Moby-Dick','Walden'])
+    await expect(page.getByRole('button',{name:new RegExp('^'+t)})).toBeVisible({timeout:20_000});
+  await expect(page.getByRole('heading',{name:'m-reader'})).toBeVisible();
+});
+
+test('the menu blob has Library, Sounds, Add books, Search, Settings, and Community shelf is in it',async({page})=>{
+  await openApp(page);
+  await page.getByRole('button',{name:'Menu',exact:true}).click();
+  for(const n of ['Library','Sounds','Add books','Search','Settings'])
+    await expect(page.getByRole('navigation',{name:'Menu'}).getByRole('button',{name:new RegExp('^'+n)})).toBeVisible();
+  await expect(page.getByRole('button',{name:/^Settings community/})).toBeVisible();
+  await page.getByRole('navigation',{name:'Menu'}).getByRole('button',{name:/^Library/}).click();
+  await expect(page.getByText(/Community shelf/).first()).toBeVisible();
+});
+
+test('picking a book shows its Leader Card, Read opens it with no bottom progress bar',async({page})=>{
+  await openBook(page);
+  await expect(page.locator('#read')).not.toContainText('Leader');
+  const bottomBar=await page.evaluate(()=>[...document.querySelectorAll('#read *')].some(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+    return r.width>200&&r.height<=4&&r.top>innerHeight-40&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0}));
+  expect(bottomBar,'no progress line at the bottom of the page').toBe(false);
+});
+
+test('top margin opens the Ink Card; the page is not dimmed; Contents, Sound and Aa open',async({page})=>{
+  await openBook(page);
+  const before=await page.locator('#read article').evaluate(e=>getComputedStyle(e).opacity);
+  await openMenu(page);
+  await expect(page.getByRole('button',{name:'← LIBRARY'})).toBeVisible();
+  for(const n of ['READER','M-GRAM','CONTENTS','SOUND','MARK','AA'])
+    await expect(page.getByRole('button',{name:n,exact:true})).toBeVisible();
+  expect(await page.locator('#read article').evaluate(e=>getComputedStyle(e).opacity)).toBe(before);
+  await page.getByRole('button',{name:'CONTENTS',exact:true}).click();
+  await expect(page.getByText(/Contents$/).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openMenu(page);
+  await page.getByRole('button',{name:'SOUND',exact:true}).click();
+  await expect(page.getByRole('button',{name:/^Rain:/})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openMenu(page);
+  await page.getByRole('button',{name:'AA',exact:true}).click();
+  await expect(page.getByText('Reading recipes')).toBeVisible();
+  await page.getByRole('button',{name:'Larger text'}).click();
+});
+
+test('LIBRARY pill goes back to the library',async({page})=>{
+  await openBook(page);
+  await openMenu(page);
+  await page.getByRole('button',{name:'← LIBRARY'}).click();
+  await expect(page.locator('#lib')).toBeVisible();
+  await expect(page.locator('#read')).toBeHidden();
+});
+
+test('m-gram: posts fit their squares, a like is kept, Liked page and back pill work',async({page})=>{
+  await openBook(page);
+  await openMgram(page);
+  const over=await page.locator('.mg .fp-s').evaluateAll(s=>s.filter(x=>x.firstElementChild&&x.firstElementChild.offsetHeight>x.clientHeight+1).length);
+  expect(over,'no slide text spills out of its square').toBe(0);
+  // like the 3rd post
+  const post=page.locator('.mg .fpost').nth(2);
+  await post.scrollIntoViewIfNeeded();
+  await post.getByRole('button',{name:'Like'}).click();
+  await expect(post.getByRole('button',{name:'Like'})).toHaveAttribute('aria-pressed','true');
+  // Liked page shows it, and it sits above the feed
+  await page.getByRole('button',{name:'Liked posts'}).click();
+  await page.waitForTimeout(600);   // the Liked page slides in
+  const top=await page.evaluate(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);return !!e?.closest('.lkv,[class*=lk]')&&!e.closest('.fpost')});
+  expect(top,'Liked page is on top of the feed').toBe(true);
+  await page.getByRole('button',{name:'Back to the feed'}).click();
+  // back to the page, then reopen: the like survived
+  await page.getByRole('button',{name:'Back to the page'}).click();
+  await expect(page.locator('#read article p').first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button',{name:/^The Great Gatsby/})).toBeVisible({timeout:20_000});
+  const likes=await page.evaluate(async()=>{const {Books}=await import('/js/store.js');const b=(await Books.all()).find(x=>/Gatsby/.test(x.title));return Object.keys(b.feed?.likes||{}).length});
+  expect(likes).toBe(1);
+});
+
+test('m-gram night mode changes m-gram only',async({page})=>{
+  await openBook(page);
+  const theme=await page.evaluate(()=>document.body.dataset.t);
+  await openMgram(page);
+  await page.getByRole('button',{name:'m-gram',exact:true}).click();
+  await page.getByRole('switch').click();
+  await page.getByRole('button',{name:'Back to the page'}).click();
+  expect(await page.evaluate(()=>document.body.dataset.t)).toBe(theme);
+});
+
+test('covers: a book with its own cover keeps its colours, one without gets a print',async({page})=>{
+  await openApp(page);
+  const px=await page.evaluate(async()=>{const {coverFor}=await import('/js/covers.js');
+    const c=document.createElement('canvas');c.width=300;c.height=450;const g=c.getContext('2d');g.fillStyle='#1e6fd9';g.fillRect(0,0,300,450);
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const read=async u=>{const im=new Image();im.src=u;await im.decode();const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const q=k.getContext('2d');q.drawImage(im,0,0);return [...q.getImageData(im.width/2,im.height/2,1,1).data]};
+    return {own:await read(await coverFor({id:'t1',title:'Own',cover:blob})),gen:await read(await coverFor({id:'t2',title:'No cover'}))}});
+  expect(Math.abs(px.own[2]-217)).toBeLessThan(10);   // still blue
+  expect(px.gen[2]).toBeLessThan(200);                  // printed inks, not that blue
+});

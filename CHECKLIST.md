@@ -1,5 +1,7 @@
 # m-reader checklist
 
+Automatic tests: in this folder run `npm test` (about 30 s). They click through the app on a phone-sized Chrome and an iPhone-style Safari (WebKit) and check the main items below. Run them after every change; things they cannot check (real iPhone sound, haptics, Home Screen install) still need a look by hand.
+
 What "working right" looks like. Check these (at phone size) before calling a change done.
 Add a line whenever a note gets repeated or a bug comes back.
 
