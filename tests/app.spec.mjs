@@ -231,3 +231,19 @@ test('library night mode: DAY · NIGHT turns the page warm dark grey and is reme
   await page.click('#mrTog');
   await expect(page.locator('html')).not.toHaveClass(/mr-night/);
 });
+
+test('press and hold a book: the Annotated page lists its actions and CLOSE brings the library back',async({page})=>{
+  await openApp(page);
+  const bk=page.getByRole('button',{name:/^Walden/}),r=await bk.boundingBox();
+  await page.mouse.move(r.x+r.width/2,r.y+60);await page.mouse.down();await page.waitForTimeout(700);await page.mouse.up();
+  const sh=page.locator('#bookSheet');
+  await expect(sh).toHaveClass(/open/);
+  await expect(sh.locator('h2')).toHaveText('Walden');
+  for(const t of ['Open','Mark finished','Save file','Remove'])await expect(sh.getByRole('button',{name:new RegExp('^'+t)})).toBeVisible();
+  expect(await sh.locator('.hl path:not(.br)').count()).toBe(await sh.locator('.hacts button,.hdel').count());
+  await sh.getByRole('button',{name:/^Remove/}).click();
+  await expect(sh.locator('.hdel b')).toHaveText('Tap again');
+  await sh.locator('.hx').click();
+  await expect(sh).not.toHaveClass(/open/);
+  await expect(page.getByRole('button',{name:/^Walden/})).toBeVisible();
+});

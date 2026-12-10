@@ -245,6 +245,38 @@ function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
   vt.ready.then(()=>{const t0=now();(function f(){const e=inout(cl((now()-t0-.3)/DUR));clip(e);if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
   vt.finished.finally(()=>{root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
 
+/* ---------- press and hold a book: "Annotated" (pitches: press and hold, 2).
+   The held book lifts out of its cell to the left of a full page; thin leader lines draw from it to each action. ---------- */
+let hold=null;
+export function holdIn(id){const sh=$('#bookSheet'),cell=cells.find(c=>c.b.id===id),bk=sh.querySelector('.hbk'),svg=sh.querySelector('.hl'),still=reduced();
+  hold?.stop();if(!cell)return;const g=bk.getContext('2d');let run=true;
+  cell.el.classList.add('held');
+  (function f(){if(!run)return;if(!sh.classList.contains('open'))return hold?.stop();if(bk.width!==cell.cv.width){bk.width=bk.height=cell.cv.width}
+    g.clearRect(0,0,bk.width,bk.height);g.drawImage(cell.cv,0,0);requestAnimationFrame(f)})();
+  /* the book flies from its cell (FLIP: start where the cell is, end where the CSS put it) */
+  const a=cell.cv.getBoundingClientRect(),z=bk.getBoundingClientRect(),from=`translate(${a.left-z.left}px,${a.top-z.top}px) scale(${a.width/z.width})`;
+  /* leader lines: from the book's right edge, across, down to each action's dot */
+  const sr=sh.getBoundingClientRect(),cx=z.left+z.width/2-sr.left,cy=z.top+z.height/2-sr.top,acts=[...sh.querySelectorAll('.hacts button,.hdel')],n=acts.length,u=geo().u;
+  svg.setAttribute('viewBox',`0 0 ${sr.width} ${sr.height}`);
+  const k=z.width/112,bx=cx+44*u*k/1.65,ys=acts.map((_,j)=>cy-52*u+j*(104*u/Math.max(1,n-1)));
+  svg.innerHTML=acts.map((el,j)=>{const r=el.querySelector('b').getBoundingClientRect(),ex=r.left-sr.left-9*u,ey=r.top-sr.top+r.height/2,mx=ex-12*u;
+      return `<path pathLength="1" d="M${bx},${ys[j]}H${mx}V${ey}H${ex}"/><circle class="d0" cx="${bx}" cy="${ys[j]}" r="1.8"/><circle class="d1" cx="${ex}" cy="${ey}" r="1.8"/>`}).join('')
+    +[[-1,-1],[1,-1],[-1,1],[1,1]].map(([sx,sy])=>{const x=cx+sx*z.width*.4,y=cy+sy*z.height*.4;return `<path class="br" d="M${x-sx*9},${y}H${x}V${y-sy*9}"/>`}).join('');
+  const T=(el,kf,o)=>still?null:el.animate(kf,{fill:'both',easing:'cubic-bezier(.65,0,.35,1)',...o});
+  T(sh.querySelector('.hbg'),[{opacity:0},{opacity:1}],{duration:380});
+  T(bk,[{transform:from},{transform:'none'}],{duration:620});
+  T(sh.querySelector('.hh'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:400,delay:280});
+  svg.querySelectorAll('path:not(.br)').forEach((p,j)=>T(p,[{strokeDashoffset:1},{strokeDashoffset:0}],{duration:420,delay:380+j*60}));
+  svg.querySelectorAll('.d0,.br').forEach(p=>T(p,[{opacity:0},{opacity:1}],{duration:200,delay:380}));
+  svg.querySelectorAll('.d1').forEach((p,j)=>T(p,[{opacity:0},{opacity:1}],{duration:160,delay:700+j*60}));
+  acts.forEach((el,j)=>T(el,[{opacity:0,transform:'translateX(-6px)'},{opacity:1,transform:'none'}],{duration:300,delay:720+j*60,easing:'ease-out'}));
+  hold={from,stop(){run=false;cell.el.classList.remove('held');hold=null}}}
+/* CLOSE: everything fades and the book flies back into its cell, then the sheet closes */
+export function holdOut(done){const sh=$('#bookSheet');if(!hold||reduced())return done();const h=hold,o={fill:'both',duration:420,easing:'cubic-bezier(.65,0,.35,1)'};
+  [sh.querySelector('.hh'),sh.querySelector('.hl'),...sh.querySelectorAll('.hacts button,.hdel')].forEach(el=>el.animate([{opacity:1},{opacity:0}],{...o,duration:180}));
+  sh.querySelector('.hbg').animate([{opacity:1},{opacity:0}],{...o,delay:120});
+  sh.querySelector('.hbk').animate([{transform:'none'},{transform:h.from}],o).finished.then(()=>{done();sh.getAnimations({subtree:true}).forEach(a=>a.cancel())})}
+
 function setUnits(){togBar();const G=geo();document.documentElement.style.setProperty('--u',G.u+'px');document.documentElement.style.setProperty('--ox',G.ox+'px')}
 
 export function initLib(hooks){H=hooks;applyNight(!!H.S.night);$('#mrTog').onclick=toggleNight;document.fonts?.ready.then(togBar);setUnits();addEventListener('resize',setUnits);three().catch(e=>console.warn('three',e));

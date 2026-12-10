@@ -165,3 +165,27 @@ html.mr-night :is(#mrMenuLab,#bClose,#mrMenu .bm){color:#ece8de}
 html.mr-ht::view-transition-old(root),html.mr-ht::view-transition-new(root){animation:mrHold 1.5s linear both;mix-blend-mode:normal}
 html.mr-ht::view-transition-new(root){clip-path:var(--mr-ht)}
 @keyframes mrHold{from{opacity:1}to{opacity:1}}
+
+/* press and hold a book: "Annotated" (js/mr-lib.js holdIn) */
+html body:not(.reading) #bookSheet{inset:0;max-height:none;padding:0;border:0;background:none;overflow:hidden;--fg:#111;--pg:#f2f0ea;color:var(--fg)}
+html.mr-night body:not(.reading) #bookSheet{--fg:#ece8de;--pg:#2a2a29}
+body:has(#bookSheet.open) #scrim{display:none}
+#bookBody{position:absolute;inset:0}
+#bookSheet .hbg{position:absolute;inset:0;background:var(--pg)}
+#bookSheet .hl{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:.7;overflow:visible}
+#bookSheet .hl path{stroke-dasharray:1;opacity:.75}
+#bookSheet .hl path.br{stroke-dasharray:none;opacity:.5;stroke-width:1}
+#bookSheet .hl circle{fill:currentColor;stroke:none}
+#bookSheet .hbk{position:absolute;left:calc(var(--ox) + 4*var(--u));top:calc(var(--st) + 250*var(--u));width:calc(187*var(--u));height:calc(187*var(--u));transform-origin:0 0}
+#bookSheet .hh{position:absolute;left:calc(var(--ox) + 24*var(--u));width:calc(314*var(--u));top:0;padding-top:calc(var(--st) + 100*var(--u))}
+#bookSheet .hx{position:absolute;right:0;top:calc(var(--st) + 34*var(--u));padding:calc(10*var(--u)) 0;border:0;background:none;color:inherit;font:400 calc(9.5*var(--u))/1 "Martian Mono",monospace;letter-spacing:.1em}
+#bookSheet h2{margin:0;font:700 calc(32*var(--u))/1.05 "Funnel Display",sans-serif;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#bookSheet .hh p{margin:calc(12*var(--u)) 0 0;font:400 calc(8.5*var(--u))/1.5 "Martian Mono",monospace;letter-spacing:.06em;opacity:.65}
+#bookSheet .hacts{position:absolute;left:calc(var(--ox) + 210*var(--u));width:calc(146*var(--u));top:calc(var(--st) + 262*var(--u));display:grid;gap:calc(14*var(--u))}
+#bookSheet :is(.hacts button,.hdel){display:block;padding:calc(4*var(--u)) 0;border:0;background:none;color:inherit;text-align:left}
+#bookSheet :is(.hacts,.hdel) b{display:block;font:700 calc(18*var(--u))/1.15 "Funnel Display",sans-serif}
+#bookSheet :is(.hacts,.hdel) i{display:block;margin-top:calc(3*var(--u));font:400 calc(7.5*var(--u))/1.3 "Martian Mono",monospace;font-style:normal;text-transform:uppercase;letter-spacing:.06em;opacity:.6}
+#bookSheet .hdel{position:absolute;left:calc(var(--ox) + 210*var(--u));top:calc(var(--st) + 560*var(--u));opacity:.7}
+#bookSheet .hdel b{font-size:calc(14*var(--u))}
+#bookSheet .hdel[data-sure]{opacity:1}
+.mr-bk.held canvas{visibility:hidden}

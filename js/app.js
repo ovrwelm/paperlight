@@ -9,7 +9,7 @@ import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
 import {initCommunity,openCommunity,shareBook} from './community.js?v=54';
-import {initLib,renderLib as paintLib,intro,measure,clearSel} from './mr-lib.js';
+import {initLib,renderLib as paintLib,intro,measure,clearSel,holdIn,holdOut} from './mr-lib.js';
 import {playOpening} from './mr-open.js';
 import {enterBook} from './mr-enter.js';
 import {leaveBook} from './mr-leave.js';
@@ -64,7 +64,7 @@ document.addEventListener('pointerdown',e=>{lastPt={x:e.clientX,y:e.clientY};
 function stopInk(){inkRuns.forEach(j=>{j.ink.stop=true;j.cv.remove()});inkRuns.clear()}
 
 /* ---------- sheets ---------- */
-function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;if(!(id==='commSheet'&&B.classList.contains('lay-cozy')))inkIn(el);return el}
+function openSheet(id){closeSheets(true);const el=$('#'+id);el.classList.add('open');B.classList.add('scrim');el.scrollTop=0;if(!(id==='commSheet'&&B.classList.contains('lay-cozy'))&&id!=='bookSheet')inkIn(el);return el}
 function closeSheets(keepScrim){stopInk();$$('.sheet.open').forEach(s=>s.classList.remove('open'));if(!keepScrim)B.classList.remove('scrim')}
 $('#scrim').addEventListener('click',()=>{closeSheets();closeDict()});
 const isMenuOpen=()=>B.classList.contains('menu')||!!$('.sheet.open');
@@ -154,20 +154,24 @@ async function leaveToLib(){closeMenus();await leaveBook(async()=>{R.closeBook()
 function bookMenu(id){
   const b=books.find(x=>x.id===id);if(!b)return;
   const conv=b.kind==='reflow'&&b.fromPdf;
-  $('#bookBody').innerHTML=`<div class="bhead">${coverHTML(b)}<div><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author||'')}</div><div class="a">${b.kind==='pdf'?'PDF, original pages':b.kind==='epub'?'EPUB':conv?'Converted from PDF':'Book'} · ${pctOf(b)}% read</div></div></div>
-    <div class="btns"><button class="sbtn dark" data-act="open">Open</button>
-    <button class="sbtn" data-act="finish">${b.finished?'Mark as not finished':'Mark as finished'}</button>
-    ${conv?'<button class="sbtn" data-act="epub">Save as EPUB file</button><button class="sbtn" data-act="orig">Read the original PDF pages</button>':''}
-    ${b.kind==='pdf'&&!b.scanned?'<button class="sbtn" data-act="convert">Convert to a resizable book</button>':''}
-    ${b.kind==='epub'?'<button class="sbtn" data-act="share">Share to the community shelf</button>':''}
-    <button class="sbtn" data-act="file">Save the original file</button>
-    <button class="sbtn" data-act="del">Remove from library</button></div>`;
-  openSheet('bookSheet');paintCovers($('#bookBody'));
-  $('#bookBody').onclick=async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
+  /* "Annotated": the book on the left, leader lines to each action (js/mr-lib.js holdIn) */
+  const act=(a,t,s)=>`<button data-act="${a}"><b>${t}</b><i>${s}</i></button>`,fmt=b.kind==='pdf'?'PDF':b.kind==='epub'?'EPUB':conv?'FROM PDF':'BOOK';
+  $('#bookBody').innerHTML=`<div class="hbg"></div><svg class="hl" aria-hidden="true"></svg><canvas class="hbk" aria-hidden="true"></canvas>
+    <div class="hh"><button class="hx" data-act="x">CLOSE ×</button><h2>${esc(b.title)}</h2><p>${esc((b.author||'').toUpperCase())}${b.author?' · ':''}${fmt} · ${pctOf(b)}% READ</p></div>
+    <div class="hacts">${act('open','Open',b.finished?'read it again':pctOf(b)?'continue reading':'start reading')}
+    ${act('finish',b.finished?'Not finished':'Mark finished',b.finished?'back to reading':'move to finished')}
+    ${conv?act('epub','Save as EPUB','a resizable copy')+act('orig','Original pages','the PDF as printed'):''}
+    ${b.kind==='pdf'&&!b.scanned?act('convert','Convert','to a resizable book'):''}
+    ${b.kind==='epub'?act('share','Share','to the community shelf'):''}
+    ${act('file','Save file',`the original ${b.kind==='epub'?'EPUB':b.fromPdf||b.kind==='pdf'?'PDF':'file'}`)}</div>
+    <button class="hdel" data-act="del"><b>Remove</b><i>from this phone</i></button>`;
+  openSheet('bookSheet');holdIn(id);
+  $('#bookBody').onclick=async e=>{const el=e.target.closest('[data-act]'),a=el?.dataset.act;if(!a)return holdOut(closeSheets);
+    if(a==='x')return holdOut(closeSheets);
     if(a==='open'){closeSheets();openBookById(id)}
     if(a==='share'){closeSheets();shareBook(b)}
     if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
-    if(a==='del'){if(e.target.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}}
+    if(a==='del'){if(el.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{el.dataset.sure=1;el.querySelector('b').textContent='Tap again';el.querySelector('i').textContent='to remove it'}}
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
     if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
     if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
@@ -283,7 +287,7 @@ function paperTex(){const N=420,c=document.createElement('canvas');c.width=c.hei
 
 /* ---------- sheets follow the finger and can be pulled down to close ---------- */
 $$('.sheet').forEach(sh=>{let y0=null,dy=0,t0=0;
-  sh.addEventListener('pointerdown',e=>{if(B.classList.contains('mr-blinding')||sh.scrollTop>0||e.target.closest('input,button,textarea,a'))return;const r=sh.getBoundingClientRect();if(e.clientY-r.top>70&&!e.target.closest('.grab,.sh'))return;y0=e.clientY;dy=0;t0=performance.now();sh.classList.add('dragging')});
+  sh.addEventListener('pointerdown',e=>{if(B.classList.contains('mr-blinding')||sh.id==='bookSheet'||sh.scrollTop>0||e.target.closest('input,button,textarea,a'))return;const r=sh.getBoundingClientRect();if(e.clientY-r.top>70&&!e.target.closest('.grab,.sh'))return;y0=e.clientY;dy=0;t0=performance.now();sh.classList.add('dragging')});
   sh.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(-20,e.clientY-y0);sh.style.transform=`translateY(${dy<0?dy*.3:dy}px)`});
   const end=()=>{if(y0===null)return;y0=null;sh.classList.remove('dragging');const v=dy/Math.max(1,performance.now()-t0);
     if(dy>90||v>.6){sh.classList.add('settle');sh.style.transform=`translateY(${innerHeight}px)`;setTimeout(()=>{closeSheets();closeDict();sh.style.transform='';sh.classList.remove('settle')},260)}
