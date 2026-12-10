@@ -92,3 +92,6 @@ body.mr-intro .mr-bk i{opacity:calc(.7*var(--mr-w,0))}
 body.mr-intro #mrMenuLab{opacity:var(--mr-lab,0)}
 html body:not(.reading) .sheet .t{font:700 24px/1.05 "Funnel Display",sans-serif;letter-spacing:-.02em}
 html body:not(.reading) .sheet .a{font:400 10px/1.5 "Martian Mono",monospace}
+/* sheets cover the blob; the toast sits above it */
+body.scrim #mrGoo,body.scrim #mrBlobBtn,body.scrim #mrMenuLab{visibility:hidden}
+html body:not(.reading) #toast{bottom:calc(var(--mrb) + 48px)}

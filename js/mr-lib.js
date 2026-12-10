@@ -111,11 +111,15 @@ function select(id){const t=now();if(id===sel.id)id=null;if(sel.id)prev={id:sel.
     <h3 class="st" style="--d:1">${H.esc(b.title)}</h3>
     <div class="ln">${[(b.author||'').toUpperCase(),`CH ${I.chN?`${pad2(I.ch)}/${pad2(I.chN)}`:pad2(I.ch)} · ${I.pc}%`,`LEFT ${I.left}`,`LAST ${I.last}`].map((s,i)=>`<span class="ty" style="--d:${i}">${H.esc(s)}</span>`).join('')}</div>
     <button type="button" class="rd st" style="--d:6" data-read><b>→</b><span>${I.cta.toUpperCase().replace(' ','<br>')}</span></button>`;
-  const left=cell.i%2===0;pop.style.left=(left?186:0)*u+'px';pop.style.top=cell.el.offsetTop+'px';pop.dataset.side=left?'r':'l';
+  placePop();
   void pop.offsetWidth;pop.classList.add('on');
   /* keep the row clear of the menu blob */
   const lib=$('#lib'),lr=lib.getBoundingClientRect(),cr=cell.el.getBoundingClientRect(),bottom=lr.bottom-(geo().sb+110*u);
   const dy=cr.top<lr.top+8?cr.top-lr.top-8:cr.top+200*u>bottom?cr.top+200*u-bottom:0;if(dy)lib.scrollBy({top:dy,behavior:'smooth'})}
+/* the card sits beside the chosen cell; re-placed on resize since rows move */
+function placePop(){const cell=cells.find(c=>c.b.id===sel.id);if(!cell)return;const pop=$('#mrPop'),left=cell.i%2===0;
+  pop.style.left=left?'calc(186*var(--u))':'0';pop.style.top=cell.el.offsetTop+'px';pop.dataset.side=left?'r':'l'}
+addEventListener('resize',placePop);
 export function clearSel(){if(sel.id)select(sel.id)}
 export const selectedId=()=>sel.id;
 

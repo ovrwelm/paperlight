@@ -41,10 +41,8 @@ export function enterBook(b,btn,{show,open,fail}){
       else{g.globalAlpha=1-ch;g.fillRect(0,0,G.W,C.top);g.fillRect(0,C.bot,G.W,G.H-C.bot);
         const sw=sweep(tx),h=C.bot-C.top;for(let y=0;y<h;y+=2){const al=1-sw(y/h);if(al<=0)continue;g.globalAlpha=al;g.fillRect(0,C.top+y,G.W,2.5)}}
       g.globalAlpha=1;
-      /* the progress line draws out from the dot; the page number prints; both fade as the text arrives */
+      /* the progress line draws out from the dot and fades as the text arrives; the page number is the reader's own footer, uncovered with the bottom band */
       if(bar>0&&fade>0){const l=dotX-(dotX-C.L)*bar,r=dotX+(C.R-dotX)*bar;g.fillStyle=inkC;g.globalAlpha=.2*fade;g.fillRect(l,BARY-.4*u,r-l,.8*u);g.globalAlpha=.9*fade;g.fillRect(l,BARY-.6*u,dotX-l,1.2*u)}
-      if(ch>0&&fade>0){g.globalAlpha=.7*ch*fade;g.fillStyle=inkC;g.font=`400 ${7*u}px "Martian Mono",monospace`;g.textAlign='left';
-        g.fillText(`P.${String(I.cur).padStart(3,'0')} / ${I.pgs}`,C.L,BARY+20*u);g.textAlign='right';g.fillText(I.pc+'%',C.R,BARY+20*u)}
       /* the tap ring and the button itself */
       const e=E(t,0,.6);if(e>0&&e<1){g.globalAlpha=.6*(1-e);g.strokeStyle=INK;g.lineWidth=.7*u;g.beginPath();g.arc(bx,by,(20+26*smooth(e))*u,0,TAU);g.stroke()}
       const press=1-.12*Math.sin(Math.PI*E(t,0,.2)),x=lerp(bx,dotX,mx),y=lerp(by,BARY,m),rad=lerp(20*u*press,3*u,m),arrow=cl(1-a*1.6);
