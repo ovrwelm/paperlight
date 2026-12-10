@@ -7,7 +7,7 @@ import {TAU,INK,PAPER,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre
 const ratchet=(x,n)=>{x=cl(x);if(x>=1)return 1;const y=x*n,i=Math.floor(y);return (i+inout(cl((y-i)*3)))/n};
 const mono=(g,px)=>{g.font=`400 ${px}px "Martian Mono",monospace`;g.letterSpacing='0px'};
 /* placement and size, in design units (the screen is 360 wide). tools/opening-tuner.html changes these live */
-export const LAYOUT={logoX:99.5,logoY:134.5,logoSize:161,titleX:180,titleY:345,titleSize:14,titleSpacing:14};
+export const LAYOUT={logoX:99.5,logoY:134.5,logoSize:161,titleX:180,titleY:345,titleSize:14,titleSpacing:14,barY:51,barWidth:312,barText:6.5};
 let X0,Y0,S,NY,FONT,TRE,TX,P0,WRP,WV;
 const WORD='m-reader',OPEN_DUR=2.9;
 export const T2=3.2,END=T2+3.2;   // transition start; the ball has become the blob at END
@@ -22,8 +22,10 @@ function xs(c,str,font,tr){c.font=font;const w=[...str].map(ch=>c.measureText(ch
 const T0=1.35,STEP=.15,K=t=>ratchet(E(t,T0,STEP*8),8),NC=t=>Math.floor(K(t)*8+1e-6);
 function nameAt(c,t,a=1){c.font=FONT;const w=[...WORD].map(ch=>c.measureText(ch).width),sum=w.reduce((x,y)=>x+y,0),trS=Math.min(40,(310-sum)/7),X=xs(c,WORD,FONT,lerp(trS,TRE,K(t)));
   c.fillStyle=INK;c.textAlign='left';c.globalAlpha=a*smooth(E(t,T0,.3));[...WORD].forEach((ch,i)=>c.fillText(ch,X[i],NY));c.globalAlpha=1}
-function txt(g,str,x,y,al,a=.6){mono(g,6.5);g.fillStyle=INK;g.globalAlpha=a;g.letterSpacing='.8px';g.textAlign=al;g.fillText(str,x,y);g.letterSpacing='0px';g.globalAlpha=1}
-function hudOpen(c,t,a=1){txt(c,`SIG ${NC(t)}/8`,24,44,'left',.6*a);txt(c,'VOL. I',336,44,'right',.6*a);if(a>0){const p=cl(t/OPEN_DUR);c.fillStyle=INK;c.globalAlpha=.15*a;c.fillRect(24,51,312,1);c.globalAlpha=a;c.fillRect(24,51,Math.round(12*p)/12*312,1)}c.globalAlpha=1}
+function txt(g,str,x,y,al,a=.6){mono(g,LAYOUT.barText);g.fillStyle=INK;g.globalAlpha=a;g.letterSpacing='.8px';g.textAlign=al;g.fillText(str,x,y);g.letterSpacing='0px';g.globalAlpha=1}
+/* the loading bar across the top: "SIG n/8" and "VOL. I" sit just above it, at its two ends */
+function hudOpen(c,t,a=1){const {barY:y,barWidth:w,barText:fs}=LAYOUT,x=180-w/2,ty=y-fs-.5;
+  txt(c,`SIG ${NC(t)}/8`,x,ty,'left',.6*a);txt(c,'VOL. I',x+w,ty,'right',.6*a);if(a>0){const p=cl(t/OPEN_DUR);c.fillStyle=INK;c.globalAlpha=.15*a;c.fillRect(x,y,w,1);c.globalAlpha=a;c.fillRect(x,y,Math.round(12*p)/12*w,1)}c.globalAlpha=1}
 function paintOpen(c,t){mark(c,t);nameAt(c,t);hudOpen(c,t)}
 function corners(c,x,y,w,a){if(a<=0)return;c.save();c.globalAlpha=a;c.strokeStyle=INK;c.lineWidth=.8;const l=9;[[x,y,1,1],[x+w,y,-1,1],[x,y+w,1,-1],[x+w,y+w,-1,-1]].forEach(([p,q,sx,sy])=>{c.beginPath();c.moveTo(p,q+l*sy);c.lineTo(p,q);c.lineTo(p+l*sx,q);c.stroke()});c.restore()}
 function lines(c,q,frac=1,rev=false,al=1){if(frac<=0||al<=0)return;const N=22,C=[X0+S,Y0+S];c.save();c.globalAlpha=al;c.strokeStyle=INK;c.lineCap='butt';c.lineJoin='miter';
