@@ -6,8 +6,10 @@ import {TAU,INK,PAPER,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre
 
 const ratchet=(x,n)=>{x=cl(x);if(x>=1)return 1;const y=x*n,i=Math.floor(y);return (i+inout(cl((y-i)*3)))/n};
 const mono=(g,px)=>{g.font=`400 ${px}px "Martian Mono",monospace`;g.letterSpacing='0px'};
-const X0=64,Y0=160,S=232,NY=454;
-const WORD='m-reader',FONT='100 22px Genos',TRE=14,OPEN_DUR=2.9;
+/* placement and size, in design units (the screen is 360 wide). tools/opening-tuner.html changes these live */
+export const LAYOUT={logoX:64,logoY:160,logoSize:232,titleX:180,titleY:454,titleSize:22,titleSpacing:14};
+let X0,Y0,S,NY,FONT,TRE,TX,P0,WRP,WV;
+const WORD='m-reader',OPEN_DUR=2.9;
 export const T2=3.2,END=T2+3.2;   // transition start; the ball has become the blob at END
 
 function brackets(g,t,t0,[x,y,w,h]){const e=inout(E(t,t0,.5)),q=(1-e)*18,l=9;if(e<=0)return;g.save();g.globalAlpha=e;g.strokeStyle=INK;g.lineWidth=.8;
@@ -16,7 +18,7 @@ function mark(c,t){const N=22,C=[X0+S,Y0+S],q=ratchet(E(t,1.35,1.2),8);c.strokeS
   for(let k=0;k<=N;k++){const s=k/N,y=Y0+S*s,p=E(t,.15+k*.035,.4);if(p<=0)continue;const F=[X0+S-S*.9*s*q,y],l=F[0]-X0+Math.hypot(C[0]-F[0],C[1]-F[1]);
    c.lineWidth=.45+3.6*s**1.4;c.setLineDash([l*inout(p),9999]);c.beginPath();c.moveTo(X0,y);c.lineTo(F[0],F[1]);c.lineTo(C[0],C[1]);c.stroke()}
   c.setLineDash([]);brackets(c,t,1.9,[X0,Y0,S,S])}
-function xs(c,str,font,tr){c.font=font;const w=[...str].map(ch=>c.measureText(ch).width),tot=w.reduce((a,b)=>a+b,0)+tr*(str.length-1);let x=180-tot/2;return w.map(wi=>{const r=x;x+=wi+tr;return r})}
+function xs(c,str,font,tr){c.font=font;const w=[...str].map(ch=>c.measureText(ch).width),tot=w.reduce((a,b)=>a+b,0)+tr*(str.length-1);let x=TX-tot/2;return w.map(wi=>{const r=x;x+=wi+tr;return r})}
 const T0=1.35,STEP=.15,K=t=>ratchet(E(t,T0,STEP*8),8),NC=t=>Math.floor(K(t)*8+1e-6);
 function nameAt(c,t,a=1){c.font=FONT;const w=[...WORD].map(ch=>c.measureText(ch).width),sum=w.reduce((x,y)=>x+y,0),trS=Math.min(40,(310-sum)/7),X=xs(c,WORD,FONT,lerp(trS,TRE,K(t)));
   c.fillStyle=INK;c.textAlign='left';c.globalAlpha=a*smooth(E(t,T0,.3));[...WORD].forEach((ch,i)=>c.fillText(ch,X[i],NY));c.globalAlpha=1}
@@ -33,7 +35,10 @@ function wedge(f){const N=22,C=[X0+S,Y0+S],V=[C];for(let k=0;k<=N;k++){const s=k
 function radial(V,G,n=96){const out=[];for(let j=0;j<n;j++){const a=j/n*TAU,dx=Math.cos(a),dy=Math.sin(a);let best=0;
    for(let e=0;e<V.length;e++){const A=V[e],B=V[(e+1)%V.length],ex=B[0]-A[0],ey=B[1]-A[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;
     const u=((A[0]-G[0])*ey-(A[1]-G[1])*ex)/den,v=((A[0]-G[0])*dy-(A[1]-G[1])*dx)/den;if(u>0&&v>=0&&v<=1)best=Math.max(best,u)}out.push(best)}return out}
-const P0=[X0+S-5.5,Y0+S-5.5],FW=.07,WRP=radial(wedge(FW),P0),WV=wedge(FW);
+const FW=.07;
+export function tune(o={}){Object.assign(LAYOUT,o);const L=LAYOUT;X0=L.logoX;Y0=L.logoY;S=L.logoSize;NY=L.titleY;TX=L.titleX;TRE=L.titleSpacing;FONT=`100 ${L.titleSize}px Genos`;
+  P0=[X0+S-5.5,Y0+S-5.5];WRP=radial(wedge(FW),P0);WV=wedge(FW)}
+tune();
 
 /* one frame at time t (seconds since the opening started). gt = the shared clock the blob turns on */
 function draw(cv,g,t,gt){const G=geo(),p=DPR();
@@ -76,4 +81,4 @@ export function playOpening({onStart,skipNow=false}={}){
   });
 }
 /* debugging: freeze on one frame */
-export function openingFrame(t){const cv=document.getElementById('mrOpen');if(cv)draw(cv,cv.getContext('2d'),t,t)}
+export function openingFrame(t,cv=document.getElementById('mrOpen')){if(cv)draw(cv,cv.getContext('2d'),t,t)}
