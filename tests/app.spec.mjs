@@ -219,3 +219,15 @@ test('covers: a book with its own cover keeps its colours, one without gets a pr
   expect(Math.abs(px.own[2]-217)).toBeLessThan(10);   // still blue
   expect(px.gen[2]).toBeLessThan(200);                  // printed inks, not that blue
 });
+
+test('library night mode: DAY · NIGHT turns the page warm dark grey and is remembered',async({page})=>{
+  await openApp(page);
+  await page.click('#mrTog');
+  await expect(page.locator('html')).toHaveClass(/mr-night/);
+  await expect(page.locator('#mrTog')).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>getComputedStyle(document.querySelector('#lib')).backgroundColor)).toBe('rgb(42, 42, 41)');
+  await page.reload();await openApp(page);
+  await expect(page.locator('html')).toHaveClass(/mr-night/);
+  await page.click('#mrTog');
+  await expect(page.locator('html')).not.toHaveClass(/mr-night/);
+});

@@ -142,3 +142,26 @@ html body.mr-blinding:not(.reading) .sheet .cact{display:flex;flex-direction:col
 /* leaving a book (js/mr-leave.js): the library waits, clean, while the page's ink drains into the menu button */
 body.mr-leaving #lib>*{opacity:0;transition:none}
 body.mr-leaving #mrMenuLab{opacity:0}
+
+/* night mode (js/mr-lib.js toggleNight): warm dark grey #2a2a29, paper-white ink with a soft glow, the covers as "night editions" */
+.mr-tog{position:absolute;right:calc(22*var(--u));top:calc(28*var(--u));display:flex;gap:calc(14*var(--u));padding:calc(10*var(--u)) 0 calc(12*var(--u));border:0;background:none;color:inherit;font:400 calc(8.5*var(--u))/1 "Martian Mono",monospace;letter-spacing:.1em;transition:opacity .3s}
+.mr-tog span{opacity:.4;transition:opacity .35s}
+html:not(.mr-night) .mr-tog span:first-child,html.mr-night .mr-tog span:last-child{opacity:1}
+.mr-tog i{position:absolute;left:0;bottom:calc(5*var(--u));width:calc(18*var(--u));height:calc(3*var(--u));margin-left:calc(-9*var(--u));border-radius:2px;background:currentColor;transform:translateX(var(--tx,0px));transition:transform .4s cubic-bezier(.65,0,.35,1)}
+body.bopen .mr-tog{opacity:0;pointer-events:none}
+html.mr-night body:not(.mr-x) #lib{background:#2a2a29;color:#ece8de}
+html.mr-night:not(.mr-dark):has(body:not(.reading)),html.mr-night:not(.mr-dark) body:not(.reading){background:#2a2a29}
+html.mr-night #lib :is(.mr-name,.mr-sum,.mr-tog,.mr-bk b,.mr-bk i,.mr-filt,.mr-none,.mr-e1,.mr-e2){text-shadow:0 0 calc(8*var(--u)) rgba(236,232,222,.4);transition:text-shadow .9s .8s,opacity .4s}
+html.mr-night .mr-find input{border-color:#ece8de;color:#ece8de}
+html.mr-night #lib :is(.mr-find button,.mr-filt button,.mr-empty button){color:#ece8de}
+html.mr-night .mr-pop{background:#2a2a29;color:#ece8de}
+html.mr-night .mr-pop .c{border-color:#ece8de}
+html.mr-night .mr-pop :is(.k button,.rd){color:#ece8de}
+html.mr-night .mr-pop .rd b{background:#ece8de;color:#2a2a29}
+html.mr-night .mr-ldr polyline{stroke:#ece8de}
+html.mr-night .mr-ldr circle{fill:#ece8de}
+html.mr-night :is(#mrMenuLab,#bClose,#mrMenu .bm){color:#ece8de}
+/* the change to night spreads from the toggle in printed dots: the new page is clipped to a growing halftone (--mr-ht) */
+html.mr-ht::view-transition-old(root),html.mr-ht::view-transition-new(root){animation:mrHold 1.5s linear both;mix-blend-mode:normal}
+html.mr-ht::view-transition-new(root){clip-path:var(--mr-ht)}
+@keyframes mrHold{from{opacity:1}to{opacity:1}}

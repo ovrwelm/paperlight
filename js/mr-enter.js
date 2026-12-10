@@ -3,7 +3,7 @@
    the line draws out from it, then the page number, then the page appears top to bottom.
    The reading page has no progress line any more, so the dot, line and page number fade away as the text arrives.
    An overlay on top of the real reader: it covers the reader while the book loads, then wipes away. */
-import {TAU,INK,PAPER,cl,E,lerp,smooth,DPR,now,geo} from './mr-blob.js';
+import {TAU,cl,E,lerp,smooth,DPR,now,geo,pal} from './mr-blob.js';
 import {themeColours} from './look.js';
 import {info} from './mr-lib.js';
 
@@ -12,7 +12,7 @@ const rgb=h=>{const n=parseInt(String(h).replace('#','').slice(0,6),16);return [
 const mixC=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')})`;
 const sweep=(x,k=1.6)=>f=>smooth(cl(x*k-f*(k-1)));
 
-export function enterBook(b,btn,{show,open,fail}){
+export function enterBook(b,btn,{show,open,fail}){const {bg:PAPER,ink:INK}=pal();   // the library's colours (night mode too)
   const I=info(b),r0=btn.getBoundingClientRect(),bx=r0.left+r0.width/2,by=r0.top+r0.height/2;
   const cv=document.createElement('canvas');cv.className='mr-enter';document.body.appendChild(cv);const g=cv.getContext('2d');
   btn.style.visibility='hidden';

@@ -4,18 +4,19 @@
    and a Leader Card stands beside it with a black round Read button.
    The menu blob (Paperlight/paperlight js/dots.js): five dots melted together; tap it and they pull apart into
    five still circles beside Library, Sounds, Add books, Search and Settings. */
-import {TAU,INK,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre} from './mr-blob.js';
+import {TAU,INK,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre,isNight,pal,NIGHT_INK} from './mr-blob.js';
 import {coverFor,forgetCover} from './covers.js';
 import {Books,Files} from './store.js';
 import {LAB_AT,HANDOFF} from './mr-open.js';
 import {openEpub} from './books.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const B=document.body,ink=a=>`rgba(17,17,17,${a})`,add3=(a,d)=>a.map((v,j)=>v+d[j]);
+let NIGHT=false;
+const B=document.body,ink=a=>NIGHT?`rgba(236,232,222,${a})`:`rgba(17,17,17,${a})`,add3=(a,d)=>a.map((v,j)=>v+d[j]);
 const pad2=n=>String(n).padStart(2,'0'),pad3=n=>String(n).padStart(3,'0');
 const backOut=x=>{const c=1.4;return 1+(c+1)*(x-1)**3+c*(x-1)**2};
 const seg=(g,a,b,al,lw)=>{g.strokeStyle=ink(al);g.lineWidth=lw||.6;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()};
-const mtxt=(c,s,x,y,px,al,align='left')=>{if(al<=0)return;c.save();c.globalAlpha=al;c.fillStyle=INK;c.font=`400 ${px}px "Martian Mono",monospace`;c.textAlign=align;c.fillText(s,x,y);c.restore()};
+const mtxt=(c,s,x,y,px,al,align='left')=>{if(al<=0)return;c.save();c.globalAlpha=al;c.fillStyle=NIGHT?NIGHT_INK:INK;c.font=`400 ${px}px "Martian Mono",monospace`;c.textAlign=align;c.fillText(s,x,y);c.restore()};
 let H={},all=[],shown=[],filter='all',query='';
 
 /* ---------- reading numbers (estimates until the chapters have been counted) ---------- */
@@ -57,14 +58,23 @@ async function makeRec(b){const key=b.id+'|'+(b.cover?'a':'g')+'|'+b.title;if(re
     /* the boards take the cover's darkest quarter */
     const d=c.getImageData(0,0,240,360).data,px=[];for(let y=6;y<360;y+=24)for(let x=6;x<240;x+=24){const i=(y*240+x)*4;px.push([d[i],d[i+1],d[i+2]])}
     px.sort((a,q)=>(a[0]+a[1]+a[2])-(q[0]+q[1]+q[2]));const dk=px.slice(0,Math.max(1,px.length>>2)),dark=[0,1,2].map(j=>Math.round(dk.reduce((a,q)=>a+q[j],0)/dk.length));
-    const t=rec.thick,g=new THREE.Group(),tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
+    /* night mode: the same cover as a "night edition", light and dark swapped but every colour keeping its hue */
+    const cvN=document.createElement('canvas');cvN.width=240;cvN.height=360;const cn=cvN.getContext('2d'),im2=c.getImageData(0,0,240,360);nightEdition(im2.data);cn.putImageData(im2,0,0);
+    const t=rec.thick,g=new THREE.Group(),tx=new THREE.CanvasTexture(cv),txN=new THREE.CanvasTexture(cvN);for(const x of [tx,txN]){x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4}
     const board=new THREE.MeshStandardMaterial({color:new THREE.Color(`rgb(${dark.join(',')})`),roughness:.78}),front=new THREE.MeshStandardMaterial({map:tx,roughness:.72}),
       paper=new THREE.MeshStandardMaterial({color:'#e9dfca',roughness:.9}),geos=[],add=(geo,m,z,x=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,0,z);g.add(o)};
     const pg=new RB(BW-.075,BH-.105,Math.max(.08,t-.052),3,.018),bg=new RB(BW,BH,.034,4,.025),sp=new RB(.055,BH-.01,t+.012,3,.018);
     add(pg,paper,0);add(bg,[board,board,board,board,front,board],t/2);add(bg,board,-t/2);add(sp,board,0,-BW/2+.022);
-    rec.dis=[tx,board,front,paper,pg,bg,sp];rec.g3=g}catch(e){console.warn('book',b.title,e)}}
+    const flip=c3=>{const a=new Uint8ClampedArray([...c3,255]);nightEdition(a);return `rgb(${a[0]},${a[1]},${a[2]})`};
+    rec.look={front,board,paper,tx,txN,board0:`rgb(${dark.join(',')})`,boardN:flip(dark),paper0:'#e9dfca',paperN:flip([233,223,202]),night:false};
+    rec.dis=[tx,txN,board,front,paper,pg,bg,sp];rec.g3=g}catch(e){console.warn('book',b.title,e)}}
 function disposeRec(id){const r=recs.get(id);if(!r)return;r.dis.forEach(x=>x.dispose?.());recs.delete(id)}
-function render3D(rec,t){const g=rec.g3,ph=rec.ph;
+function nightEdition(d){for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,dd=mx-mn;let h=0,s=0;
+    if(dd>1e-6){s=dd/(l<.5?mx+mn:2-mx-mn);h=(mx===r?(g-b)/dd+(g<b?6:0):mx===g?(b-r)/dd+2:(r-g)/dd+4)/6}
+    const L=.2+.66*Math.pow(1-l,1.05),S=Math.min(1,s*1.35),q=L<.5?L*(1+S):L+S-L*S,p=2*L-q,f=x=>{x=(x%1+1)%1;return 255*(x<1/6?p+(q-p)*6*x:x<.5?q:x<2/3?p+(q-p)*(2/3-x)*6:p)};
+    d[i]=f(h+1/3);d[i+1]=f(h);d[i+2]=f(h-1/3)}}
+function render3D(rec,t){const g=rec.g3,ph=rec.ph,L=rec.look;
+  if(L&&L.night!==NIGHT){L.night=NIGHT;L.front.map=NIGHT?L.txN:L.tx;L.board.color.set(NIGHT?L.boardN:L.board0);L.paper.color.set(NIGHT?L.paperN:L.paper0)}
   g.rotation.set(-.38+Math.sin(t*.3+ph)*.07,Math.sin(t*.45+ph)*.7,Math.sin(t*.37+ph)*.1,'YXZ');g.position.y=Math.sin(t*1.1+ph)*.06;
   T.scene.add(g);T.r.render(T.scene,T.cam);T.scene.remove(g);return T.r.domElement}
 const project=(rec,p)=>{const v=T.v3.set(p[0],p[1],p[2]).applyMatrix4(rec.g3.matrixWorld).project(T.cam);return [(v.x+1)/2*PX,(1-v.y)/2*PX]};
@@ -75,7 +85,7 @@ function drawCell(cell,t,G){const {cv,g,b}=cell,p=DPR(),w=Math.round(156*G.u*p);
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(p*G.u,0,0,p*G.u,0,0);
   const rec=recs.get(b.id),r=introBook(cell.i);if(!rec?.g3||!T||r<=0)return;
   const src=render3D(rec,t),k=2*RD/PX,P=v=>{const[x,y]=project(rec,v);return [CX-RD+x*k,CY-RD+y*k]};
-  g.globalAlpha=r;g.fillStyle=ink(.1);g.beginPath();g.ellipse(CX,CY+RD*.98,RD*.5,RD*.07,0,0,TAU);g.fill();g.drawImage(src,CX-RD,CY-RD,2*RD,2*RD);
+  g.globalAlpha=r;g.fillStyle=NIGHT?'rgba(0,0,0,.3)':ink(.1);g.beginPath();g.ellipse(CX,CY+RD*.98,RD*.5,RD*.07,0,0,TAU);g.fill();g.drawImage(src,CX-RD,CY-RD,2*RD,2*RD);
   const T3=rec.thick,m=.07,X=BW/2+m,Y=BH/2+m,Z=T3/2+m,L=.18;
   for(const sx of[-1,1])for(const sy of[-1,1])for(const sz of[-1,1]){const q=[sx*X,sy*Y,sz*Z],a=P(q);[[L,0,0],[0,L,0],[0,0,Math.min(L,T3)]].forEach(d=>seg(g,a,P(add3(q,[-sx*d[0],-sy*d[1],-sz*d[2]])),.6))}
   const o=[-X,-Y,Z],po=P(o);[[.42,0,0],[0,.42,0],[0,0,.42]].forEach(d=>{const e=P(add3(o,d));seg(g,po,e,.8,.7);g.fillStyle=ink(.85);g.beginPath();g.arc(e[0],e[1],1,0,TAU);g.fill()});
@@ -201,9 +211,9 @@ function drawGoo(t,G){const cv=$('#mrGoo'),p=DPR(),g=cv.getContext('2d');if(cv.w
     const side=i%2?1:-1,hop=Math.abs(by-y0)*.35+55*u,pos=q=>[lerp(x0,cx,q)+side*48*u*Math.sin(Math.PI*q),lerp(y0,by,q)-4*hop*q*(1-q)],
       [x,y]=pos(r.k),[tx,ty]=pos(Math.max(0,r.k-.06)),rad=lerp(r0,7.4*u,r.k);live.push([x,y,rad],[tx,ty,rad*.62])});
   /* open and settled: nothing moves, so draw it once */
-  const sig='open'+G.W+G.H+(bl?bl.row:'');if(!busy&&gooSig===sig)return;
+  const sig='open'+G.W+G.H+(bl?bl.row:'')+NIGHT;if(!busy&&gooSig===sig)return;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(p,0,0,p,0,0);
-  g.fillStyle=INK;for(const[x,y,w,h,a]of bars){if(a<=0)continue;g.globalAlpha=a;g.beginPath();g.roundRect(x,y,w,h,Math.min(w,h)/2);g.fill()}g.globalAlpha=1;
+  g.fillStyle=pal().ink;for(const[x,y,w,h,a]of bars){if(a<=0)continue;g.globalAlpha=a;g.beginPath();g.roundRect(x,y,w,h,Math.min(w,h)/2);g.fill()}g.globalAlpha=1;
   goo(g,live,u);gooSig=busy?'':sig}
 
 /* ---------- one loop for the books, the leader line and the blob ---------- */
@@ -219,9 +229,25 @@ function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hi
     const dot=ldr.querySelector('circle');dot.setAttribute('cx',ex);dot.setAttribute('cy',pt+20*u);dot.setAttribute('r',1.8*u);ldr.classList.add('on')}else ldr.classList.remove('on');
   drawGoo(t,G)}
 
-function setUnits(){const G=geo();document.documentElement.style.setProperty('--u',G.u+'px');document.documentElement.style.setProperty('--ox',G.ox+'px')}
+/* ---------- night mode: DAY · NIGHT in the header; the change spreads from it in printed dots (a view transition clipped to a halftone) ---------- */
+function togBar(){const t=$('#mrTog');if(!t)return;const s=t.querySelectorAll('span')[NIGHT?1:0];t.style.setProperty('--tx',(s.offsetLeft+s.offsetWidth/2)+'px')}
+function applyNight(on){NIGHT=on;document.documentElement.classList.toggle('mr-night',on);const t=$('#mrTog');t?.setAttribute('aria-pressed',on);togBar();
+  if(!$('#mrOpen')&&!B.classList.contains('reading'))document.querySelector('meta[name=theme-color]').content=pal().bg}
+function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
+  if(!document.startViewTransition||reduced())return applyNight(on);
+  const r=$('#mrTog').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,root=document.documentElement,W=innerWidth,Hh=innerHeight,
+    D=Math.max(...[[0,0],[W,0],[0,Hh],[W,Hh]].map(([x,y])=>Math.hypot(x-ox,y-oy))),S=11,DUR=1.1;
+  const clip=e=>{const f=(e*1.25-.237)*D-8;let p=f>0?`M${(ox-f).toFixed(1)},${oy.toFixed(1)}a${f.toFixed(1)},${f.toFixed(1)} 0 1,0 ${(2*f).toFixed(1)},0a${f.toFixed(1)},${f.toFixed(1)} 0 1,0 ${(-2*f).toFixed(1)},0`:'M0,0';
+    for(let y=S/2;y<Hh+S;y+=S)for(let x=S/2;x<W+S;x+=S){const d=Math.hypot(x-ox,y-oy);if(d<f-12)continue;const rr=cl((e*1.25-d/D)/.25)*8.2;if(rr>.3)p+=`M${(x-rr).toFixed(1)},${y}a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(2*rr).toFixed(1)},0a${rr.toFixed(1)},${rr.toFixed(1)} 0 1,0 ${(-2*rr).toFixed(1)},0`}
+    root.style.setProperty('--mr-ht',`path("${p}")`)};
+  clip(0);root.classList.add('mr-ht');
+  const vt=document.startViewTransition(()=>applyNight(on));
+  vt.ready.then(()=>{const t0=now();(function f(){const e=inout(cl((now()-t0-.3)/DUR));clip(e);if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
+  vt.finished.finally(()=>{root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
 
-export function initLib(hooks){H=hooks;setUnits();addEventListener('resize',setUnits);three().catch(e=>console.warn('three',e));
+function setUnits(){togBar();const G=geo();document.documentElement.style.setProperty('--u',G.u+'px');document.documentElement.style.setProperty('--ox',G.ox+'px')}
+
+export function initLib(hooks){H=hooks;applyNight(!!H.S.night);$('#mrTog').onclick=toggleNight;document.fonts?.ready.then(togBar);setUnits();addEventListener('resize',setUnits);three().catch(e=>console.warn('three',e));
   const grid=$('#mrGrid');let lp=null,lpFired=false;
   grid.addEventListener('pointerdown',e=>{const c=e.target.closest('.mr-bk');if(!c)return;lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;H.options(c.dataset.id)},520)});
   ['pointerup','pointercancel','pointerleave'].forEach(t=>grid.addEventListener(t,()=>clearTimeout(lp)));

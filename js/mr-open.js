@@ -108,8 +108,8 @@ export function playOpening({onStart,skipNow=false}={}){
   return new Promise(async res=>{
     const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
     /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the top half has lifted off the screen */
-    const light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent';if(theme)theme.content='#f2f0ea'};
-    let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content='#f2f0ea';res()};
+    const lib=()=>document.documentElement.classList.contains('mr-night')?'#2a2a29':'#f2f0ea',light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent';if(theme)theme.content=lib()};
+    let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content=lib();res()};
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
     cv.addEventListener('pointerdown',skip);

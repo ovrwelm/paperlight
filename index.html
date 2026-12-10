@@ -31,7 +31,8 @@
 
   <!-- ============ LIBRARY (m-reader: js/mr-lib.js, css/mr-lib.css) ============ -->
   <section id="lib" class="view" aria-label="Library">
-    <header class="mr-head"><h1 class="mr-name">m-reader</h1><p class="mr-sum" id="mrSum"></p></header>
+    <header class="mr-head"><h1 class="mr-name">m-reader</h1><p class="mr-sum" id="mrSum"></p>
+      <button class="mr-tog" id="mrTog" type="button" aria-label="Night mode" aria-pressed="false"><span>DAY</span><span>NIGHT</span><i></i></button></header>
     <div class="mr-find" id="mrFind" hidden><input id="q" type="search" placeholder="Title or author" aria-label="Search title or author" autocomplete="off"><button type="button" id="mrFindX">CLOSE ✕</button></div>
     <p class="mr-filt" id="mrFilt" hidden><span id="mrFiltT"></span><button type="button" id="mrFiltX">CLEAR ✕</button></p>
     <div class="mr-grid" id="mrGrid"><div class="mr-pop" id="mrPop"></div><svg class="mr-ldr" id="mrLdr" aria-hidden="true"><polyline fill="none" stroke="#111" stroke-opacity=".6"/><circle fill="#111"/></svg></div>

@@ -1,7 +1,7 @@
 /* Reader -> library: "Ink drains" (Paperlight/paperlight leave5 pitch 2).
    Every line of the page runs down into a funnel and pools at the bottom, where it becomes the menu blob; the clean paper becomes the library.
    The page's words are redrawn once onto a canvas (the browser cannot photograph itself), then that picture is drained in thin strips. */
-import {INK,PAPER,cl,E,lerp,smooth,DPR,now,geo,blobDots,goo,blobCentre} from './mr-blob.js';
+import {cl,E,lerp,smooth,DPR,now,geo,blobDots,goo,blobCentre,pal} from './mr-blob.js';
 import {themeColours} from './look.js';
 
 const END=1.55,SH=2;
@@ -34,6 +34,7 @@ function capture(g,W,Hh){const root=document.getElementById('read');
 
 export async function leaveBook(swap){
   if(reduced())return swap();
+  const {bg:PAPER,ink:INK}=pal();   // what the library will look like (night mode too)
   const G=geo(),p=DPR(),W=G.W,Hh=G.H,col=themeColours();
   const mk=()=>{const c=document.createElement('canvas');c.width=Math.round(W*p);c.height=Math.round(Hh*p);return c};
   const pageC=mk(),pg=pageC.getContext('2d');pg.setTransform(p,0,0,p,0,0);

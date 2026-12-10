@@ -132,7 +132,7 @@ function paintCovers(root=document){
   root.querySelectorAll('img[data-cid]').forEach(async img=>{const id=img.dataset.cid;img.removeAttribute('data-cid');
     const b=books.find(x=>x.id===id);if(!b)return;const u=await coverFor(b);coverURLs.set(b.id+'|'+(b.cover?'a':'g'),u);
     img.onload=()=>img.classList.add('in');img.src=u})}
-function renderLib(){paintLib(books);setTitles();if(!$('#mrOpen'))document.querySelector('meta[name=theme-color]').content='#f2f0ea'}   // while the opening plays it keeps the bar black
+function renderLib(){paintLib(books);setTitles();if(!$('#mrOpen'))document.querySelector('meta[name=theme-color]').content=document.documentElement.classList.contains('mr-night')?'#2a2a29':'#f2f0ea'}   // while the opening plays it keeps the bar black
 let measuring=false;
 async function loadLib(){books=(await Books.all().catch(()=>[])).filter(b=>!b.hiddenCopy);renderLib();
   /* chapter lengths for the pages / chapters / time-left readouts, counted once per book in the background */
