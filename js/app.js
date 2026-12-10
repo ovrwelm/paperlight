@@ -12,6 +12,7 @@ import {initCommunity,openCommunity,shareBook} from './community.js?v=54';
 import {initLib,renderLib as paintLib,intro,measure,clearSel} from './mr-lib.js';
 import {playOpening} from './mr-open.js';
 import {enterBook} from './mr-enter.js';
+import {leaveBook} from './mr-leave.js';
 import {Pen as Ink,TouchPen as TouchInk} from './pen.js';
 import {sourceCanvas,inkText,inkPath,sampleCurve,revealSource} from './ink.js';
 import * as MR from './mr-read.js';
@@ -145,7 +146,10 @@ async function openBookById(id,btn){
   await swapView(async()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')});
   try{await R.openBook(b)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
 }
-async function backToLib(){closeMenus();R.closeBook();clearSel();await swapView(async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()})}
+const showLib=async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()};
+async function backToLib(){closeMenus();R.closeBook();clearSel();await swapView(showLib)}
+/* the LIBRARY pill: the page's ink drains into the menu button (js/mr-leave.js) */
+async function leaveToLib(){closeMenus();await leaveBook(async()=>{R.closeBook();clearSel();await showLib()})}
 
 function bookMenu(id){
   const b=books.find(x=>x.id===id);if(!b)return;
@@ -279,7 +283,7 @@ function paperTex(){const N=420,c=document.createElement('canvas');c.width=c.hei
 
 /* ---------- sheets follow the finger and can be pulled down to close ---------- */
 $$('.sheet').forEach(sh=>{let y0=null,dy=0,t0=0;
-  sh.addEventListener('pointerdown',e=>{if(sh.scrollTop>0||e.target.closest('input,button,textarea,a'))return;const r=sh.getBoundingClientRect();if(e.clientY-r.top>70&&!e.target.closest('.grab,.sh'))return;y0=e.clientY;dy=0;t0=performance.now();sh.classList.add('dragging')});
+  sh.addEventListener('pointerdown',e=>{if(B.classList.contains('mr-blinding')||sh.scrollTop>0||e.target.closest('input,button,textarea,a'))return;const r=sh.getBoundingClientRect();if(e.clientY-r.top>70&&!e.target.closest('.grab,.sh'))return;y0=e.clientY;dy=0;t0=performance.now();sh.classList.add('dragging')});
   sh.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(-20,e.clientY-y0);sh.style.transform=`translateY(${dy<0?dy*.3:dy}px)`});
   const end=()=>{if(y0===null)return;y0=null;sh.classList.remove('dragging');const v=dy/Math.max(1,performance.now()-t0);
     if(dy>90||v>.6){sh.classList.add('settle');sh.style.transform=`translateY(${innerHeight}px)`;setTimeout(()=>{closeSheets();closeDict();sh.style.transform='';sh.classList.remove('settle')},260)}
@@ -314,7 +318,7 @@ function registerSW(){
 initLook();paperTex();
 /* the m-reader menu opens only from the page's top margin (mr-read.js) */
 R.initReader({toast,toggleMenu:()=>{},isMenuOpen:()=>MR.isOpen()||isMenuOpen(),closeMenus:()=>{MR.close();closeMenus()},showDict,showWiki,closeDict,dictOpen});
-MR.initMr({toast,back:backToLib,closeMenus});
+MR.initMr({toast,back:leaveToLib,closeMenus});
 initLib({S,save,esc,openSheet,closeSheets,toast,read:(b,btn)=>openBookById(b.id,btn),options:id=>bookMenu(id),
   sounds:()=>MR.open('snd'),settings:openLibSettings,community:()=>openCommunity(),add:()=>$('#fileIn').click(),addSamples:async()=>{await seedSample(true);loadLib()}});
 const sp=splash();

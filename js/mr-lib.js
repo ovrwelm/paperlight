@@ -149,23 +149,62 @@ export function renderLib(books){all=books.filter(b=>!b.hiddenCopy);shown=sorted
     const cv=el.firstChild,c={el,cv,g:cv.getContext('2d'),b,i,vis:true};el.__cell=c;io.observe(el);makeRec(b);return c});
   grid.classList.toggle('picked',!!sel.id)}
 
-/* ---------- the blob menu ---------- */
-const bez=(x1,y1,x2,y2)=>{const f=(a,b,t)=>3*a*t*(1-t)**2+3*b*t*t*(1-t)+t**3;
-  return x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1,t=x;for(let k=0;k<24;k++){t=(lo+hi)/2;if(f(x1,x2,t)<x)lo=t;else hi=t}return f(y1,y2,t)}};
-const ease=bez(.6,-.2,.25,1.2),DUR=.9,reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const D=[0,1,2,3,4].map(i=>({from:0,to:0,t0:0,delay:i*.06}));let menuOpen=false;
-const prog=(d,t)=>{if(reduced())return d.to;const k=cl((t-d.t0)/DUR);return d.from+(d.to-d.from)*ease(k)};
-export function setMenu(on){if(on===menuOpen)return;if(on)clearSel();menuOpen=on;const t=now();D.forEach(d=>{d.from=prog(d,t);d.to=on?1:0;d.t0=t+d.delay});
-  B.classList.toggle('bopen',on);$('#mrBlobBtn').setAttribute('aria-expanded',on);$('#mrBlobBtn').setAttribute('aria-label',on?'Close menu':'Menu')}
+/* ---------- the menu: Lob (Paperlight/paperlight menu6 pitch 2) ----------
+   Five drops leave the blob in arcs, the bottom word first, and land as a short bar under each centred word; the word drops in on a spring.
+   Closing: each bar rounds back into a drop and they all fly home. */
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spring=x=>1-Math.exp(-6*x)*Math.cos(11*x);
+const rowTop=(G,i)=>G.st+150*G.u+i*86*G.u, barY=(G,i)=>rowTop(G,i)+56*G.u, TITLE=G=>G.st+108*G.u;   // matches #mrMenu .bm in css/mr-lib.css
+const TI=i=>.1+(4-i)*.11,DI=i=>.4+.05*(4-i);
+let menuOpen=false,mT=-99;const mK=[0,0,0,0,0],mL=[0,0,0,0,0];
+function rowState(i,t){
+  if(reduced())return menuOpen?{k:1,land:9,word:1,drop:0}:{k:0,land:-1,word:0,drop:0};
+  const s=t-mT;
+  if(menuOpen){const k=E(s,TI(i),DI(i)),land=k>=1?s-TI(i)-DI(i):-1;return {k,land,word:land<0?0:smooth(E(land,0,.25)),drop:land<0?0:12*(1-spring(E(land,0,.55)))}}
+  const hold=mL[i]?.12:0,k=mK[i]*(1-inout(E(s,hold+i*.04,.42)));
+  return {k,land:mL[i]&&s<hold?-2:-1,shrink:E(s,0,.12),word:mL[i]?1-smooth(E(s,0,.2)):0,drop:0}}
+export function setMenu(on){if(on===menuOpen)return;const t=now();
+  if(on)clearSel();else for(let i=0;i<5;i++){const r=rowState(i,t);mK[i]=r.k;mL[i]=r.land>=0?1:0}
+  menuOpen=on;mT=t;B.classList.toggle('bopen',on);$('#mrBlobBtn').setAttribute('aria-expanded',on);$('#mrBlobBtn').setAttribute('aria-label',on?'Close menu':'Menu')}
+function menuNow(on){setMenu(on);mK.fill(0);mL.fill(0)}
+
+/* ---------- Library and Settings: the roller blind (menu8 pitch 2) ----------
+   The tapped word glides up to be the title; its bar widens to both edges, then a black page unrolls down from it.
+   The page is the real sheet (#mrShelfSheet, #libSheet, and any sheet opened from them), shaped by --bt --bx --bh --br. Tapping the title rolls it back up. */
+let bl=null;
+const blK=t=>{if(!bl)return 0;if(reduced())return bl.dir>0?1:0;const s=t-bl.t0;
+  return bl.dir>0?lerp(bl.k0,1,inout(E(s,0,Math.max(.1,1.15*(1-bl.k0))))):bl.k0*(1-inout(E(s,0,Math.max(.1,.75*bl.k0))))};
+function blind(i,open){bl={row:i,t0:now(),dir:1,k0:0,seen:false};B.classList.add('mr-blinding');$$('#mrMenu .bm').forEach((r,j)=>r.classList.toggle('cur',j===i));open()}
+function blindBack(then){if(!bl||bl.dir<0)return;const t=now();bl.k0=blK(t);bl.t0=t;bl.dir=-1;bl.then=then}
+function blindEnd(){bl=null;B.classList.remove('mr-blinding');$$('#mrMenu .bm').forEach(r=>{r.classList.remove('cur');r.style.transform=''})}
+function stepBlind(t,G){if(!bl)return;
+  const open=!!document.querySelector('.sheet.open');if(open)bl.seen=true;
+  /* the sheet was closed some other way (Reading look, a restore...): put everything away at once */
+  if(bl.dir>0&&bl.seen&&!open){blindEnd();menuNow(false);return}
+  const k=blK(t),i=bl.row,u=G.u,off=(TITLE(G)-rowTop(G,i))*k,e1=smooth(E(k,0,.55)),e2=smooth(E(k,.2,.8)),bt=barY(G,i)+off-2.3*u;
+  $$('#mrMenu .bm')[i].style.transform=`translateY(${off}px)`;
+  const st=B.style;st.setProperty('--bt',bt+'px');st.setProperty('--bx',lerp(G.W/2-14*u,0,e1)+'px');st.setProperty('--bh',lerp(4.6*u,G.H-bt+2,e2)+'px');st.setProperty('--br',lerp(2.3*u,0,e1)+'px');
+  if(bl.dir<0&&k<=0){const then=bl.then;blindEnd();H.closeSheets();then?.()}}
+
 let gooSig='';
 function drawGoo(t,G){const cv=$('#mrGoo'),p=DPR(),g=cv.getContext('2d');if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p);gooSig=''}
-  const show=introT()>=HANDOFF,bc=blobCentre();if(!show||!bc){if(gooSig!=='none'){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);gooSig='none'}return}
-  const still=reduced(),rows=$$('#mrMenu .bm'),ps=D.map(d=>prog(d,t));
-  /* fully open and settled: the circles stand still, so draw them once */
-  const settled=ps.every(v=>v===1);if(settled&&gooSig==='open'+G.W+G.H)return;
-  const dots=blobDots(still?0:t,1,15).map(([dx,dy,r],i)=>{const x0=bc[0]+dx*G.u,y0=bc[1]+dy*G.u,r0=r*G.u,pp=ps[i];if(pp===0)return [x0,y0,r0];
-    const rr=rows[i].getBoundingClientRect(),x1=G.ox+74*G.u,y1=rr.top+20*G.u,r1=29.7*G.u;return [lerp(x0,x1,pp),lerp(y0,y1,pp),Math.max(0,lerp(r0,r1,pp))]});
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(p,0,0,p,0,0);goo(g,dots,G.u);gooSig=settled?'open'+G.W+G.H:''}
+  stepBlind(t,G);
+  const show=introT()>=HANDOFF&&!document.querySelector('canvas.mr-leave'),bc=blobCentre();if(!show||!bc){if(gooSig!=='none'){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);gooSig='none'}return}
+  const still=reduced(),u=G.u,cx=G.ox+180*u,rows=$$('#mrMenu .bm'),base=blobDots(still?0:t,1,15),live=[],bars=[],bk=blK(t),fade=1-smooth(E(bk,0,.5));
+  let busy=!menuOpen||!!bl&&(bl.dir<0||bk<1);
+  rows.forEach((el,i)=>{const r=rowState(i,t),[dx,dy,rr]=base[i],x0=bc[0]+dx*u,y0=bc[1]+dy*u,r0=rr*u,by=barY(G,i),f=bl&&i!==bl.row?fade:1;
+    el.style.opacity=r.word*f;if(!bl||i!==bl.row)el.style.transform=r.drop?`translateY(${-r.drop*u}px)`:'';
+    if(r.land<9&&r.k<1||r.land>=0&&r.land<.6)busy=true;
+    if(r.k<=0){if(!menuOpen)live.push([x0,y0,r0]);return}
+    if(r.land>=0||r.land===-2){if(bl&&i===bl.row)return;const a=r.land===-2?r.shrink:0,w=r.land>=0?lerp(15,28,spring(E(r.land,0,.5))):lerp(28,15,a),h=r.land>=0?lerp(15,4.6,smooth(E(r.land,0,.16))):lerp(4.6,15,a);
+      bars.push([cx-w*u/2,by-h*u/2,w*u,h*u,f]);return}
+    const side=i%2?1:-1,hop=Math.abs(by-y0)*.35+55*u,pos=q=>[lerp(x0,cx,q)+side*48*u*Math.sin(Math.PI*q),lerp(y0,by,q)-4*hop*q*(1-q)],
+      [x,y]=pos(r.k),[tx,ty]=pos(Math.max(0,r.k-.06)),rad=lerp(r0,7.4*u,r.k);live.push([x,y,rad],[tx,ty,rad*.62])});
+  /* open and settled: nothing moves, so draw it once */
+  const sig='open'+G.W+G.H+(bl?bl.row:'');if(!busy&&gooSig===sig)return;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(p,0,0,p,0,0);
+  g.fillStyle=INK;for(const[x,y,w,h,a]of bars){if(a<=0)continue;g.globalAlpha=a;g.beginPath();g.roundRect(x,y,w,h,Math.min(w,h)/2);g.fill()}g.globalAlpha=1;
+  goo(g,live,u);gooSig=busy?'':sig}
 
 /* ---------- one loop for the books, the leader line and the blob ---------- */
 function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hidden||lib.hidden||B.classList.contains('reading')||B.classList.contains('mr-entering'))return;
@@ -196,12 +235,18 @@ export function initLib(hooks){H=hooks;setUnits();addEventListener('resize',setU
   grid.addEventListener('keydown',e=>{if(e.key==='Enter'){const c=e.target.closest('.mr-bk');if(c)select(c.dataset.id)}});
   $('#lib').addEventListener('click',e=>{if(sel.id&&!e.target.closest('#mrGrid'))select(sel.id)});
   /* menu */
-  $('#mrBlobBtn').onclick=()=>setMenu(!menuOpen);$('#bClose').onclick=()=>setMenu(false);
-  addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuOpen)setMenu(false);else if(sel.id)select(sel.id)}});
-  $('#mrMenu').addEventListener('click',e=>{const r=e.target.closest('[data-bm]');setMenu(false);if(!r)return;const a=r.dataset.bm;
+  const closeAll=()=>bl?blindBack(()=>setMenu(false)):setMenu(false);
+  $('#mrBlobBtn').onclick=()=>setMenu(!menuOpen);$('#bClose').onclick=closeAll;
+  addEventListener('keydown',e=>{if(e.key==='Escape'){if(menuOpen)closeAll();else if(sel.id)select(sel.id)}});
+  $('#mrMenu').addEventListener('click',e=>{const r=e.target.closest('[data-bm]');
+    if(bl){if(r?.classList.contains('cur'))blindBack();return}   // the title takes you back to the menu
+    const a=r?.dataset.bm,i=$$('#mrMenu .bm').indexOf(r);
+    if(a==='lib')return blind(i,()=>H.openSheet('mrShelfSheet'));
+    if(a==='set')return blind(i,()=>H.settings());
+    setMenu(false);if(!r)return;
     if(a==='add')return H.add();   // the file picker must open inside the tap itself (iPhone)
     if(a==='find'){$('#mrFind').hidden=false;$('#q').focus();$('#lib').scrollTo({top:0});return}
-    setTimeout(()=>({lib:()=>H.openSheet('mrShelfSheet'),snd:H.sounds,set:H.settings})[a]?.(),260)});
+    if(a==='snd')setTimeout(H.sounds,260)});
   /* search */
   $('#q').addEventListener('input',e=>{query=e.target.value.trim();renderLib(all)});
   const clearAll=()=>{query='';filter='all';$('#q').value='';$('#mrFind').hidden=true;renderLib(all)};

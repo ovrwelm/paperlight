@@ -75,6 +75,41 @@ test('the menu blob has Library, Sounds, Add books, Search, Settings, and Commun
   await expect(page.getByText(/Community shelf/).first()).toBeVisible();
 });
 
+test('Library and Settings unroll as a black page, and so does the Community shelf opened from them',async({page})=>{
+  await openApp(page);
+  await page.getByRole('button',{name:'Menu',exact:true}).click();
+  const nav=page.getByRole('navigation',{name:'Menu'}),bg=id=>page.locator(id).evaluate(e=>getComputedStyle(e).backgroundColor);
+  await nav.getByRole('button',{name:/^Library/}).click();
+  await expect(page.locator('#mrShelfSheet')).toBeVisible();
+  expect(await bg('#mrShelfSheet')).toBe('rgb(17, 17, 17)');
+  await page.locator('#mrShelfSheet [data-mf=reading]').click();
+  await expect(page.locator('#mrShelfSheet [data-mf=reading]')).toHaveAttribute('aria-pressed','true');
+  await nav.getByRole('button',{name:/^Library/}).click();   // the title goes back to the menu
+  await expect(page.locator('#mrShelfSheet')).toBeHidden();
+  await expect(nav.getByRole('button',{name:/^Sounds/})).toBeVisible();
+  await nav.getByRole('button',{name:/^Settings/}).click();
+  await expect(page.locator('#libSheet')).toBeVisible();
+  await expect(page.getByText('Make a backup')).toBeVisible();
+  await page.locator('#libBody [data-s=comm]').click();
+  await expect(page.locator('#commSheet')).toBeVisible();
+  expect(await bg('#commSheet')).toBe('rgb(17, 17, 17)');
+  await page.getByRole('button',{name:/^CLOSE/}).click();
+  await expect(page.locator('#commSheet')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/bopen|mr-blinding/);
+});
+
+test('LIBRARY pill: the page drains into the menu button and the library comes back',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await openBook(page);
+  await openMenu(page);
+  await page.getByRole('button',{name:'← LIBRARY'}).click();
+  await expect(page.locator('canvas.mr-leave')).toHaveCount(1);
+  await expect(page.locator('#lib')).toBeVisible();
+  await expect(page.locator('canvas.mr-leave')).toHaveCount(0,{timeout:10_000});
+  await expect(page.locator('body')).not.toHaveClass(/mr-leaving|reading/);
+  await expect(page.getByRole('button',{name:/^The Great Gatsby/})).toBeVisible();
+});
+
 test('picking a book shows its Leader Card, Read opens it with no bottom progress bar',async({page})=>{
   await openBook(page);
   await expect(page.locator('#read')).not.toContainText('Leader');

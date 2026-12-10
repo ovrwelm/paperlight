@@ -14,7 +14,10 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Paper #f2f0ea + ink #111; each book is a hovering 3D book with its inner corner brackets and X/Y/Z axis always showing; 2 columns; scrolls with many books
 - [ ] Tap a book: page scanner settles on its page, outermost frame brackets + readouts appear, Leader Card beside it (title, author, page, chapter, time left, black circle Read button), other books fade
 - [ ] Read: the button glides into the progress dot, the line draws, then the page appears top to bottom (dot and line fade)
-- [ ] Menu blob wobbles; tap pulls it apart into Library, Sounds, Add books, Search, Settings; ✕ Close
+- [ ] Menu blob wobbles; tap throws five drops up in arcs that land as a short bar under each centred word: Library, Sounds, Add books, Search, Settings; CLOSE ✕ sends them back into the blob
+- [ ] Library and Settings open as a roller blind: the word glides up to be the title, its bar widens to both edges, then a black page unrolls smoothly (no bounce); choices are plain words with a small bar under the picked one; tapping the title rolls it back up to the menu
+- [ ] Any screen opened from inside Library or Settings (Community shelf, sharing, adding a book) stays on the same black page
+- [ ] Leaving a book (LIBRARY pill): the page's words drain down a funnel into the menu button, then the library fades in; the first frame looks exactly like the page (drop cap, hyphens)
 - [ ] Filters and sort (Library sheet), search, "+" add EPUB/PDF, long-press a book for its options, backups (Settings) all work
 - [ ] Community shelf is in the menu (Library sheet and Settings → Community shelf) and joining with an invite code works
 - [ ] The three sample books are there (Gatsby, Moby-Dick, Walden)
