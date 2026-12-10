@@ -1,5 +1,5 @@
 /* Paperlight offline: keep the app, fonts and dictionary on the phone after the first visit. */
-const V='mreader-v130';
+const V='mreader-v131';
 const CORE=['./','index.html','css/app.css','js/app.js','js/look.js','js/store.js','js/books.js','js/reader.js','js/dict.js','js/sounds.js','js/ink.js','js/opening.js','js/feed.js','img/opening.jpg','img/logo.png','img/opening-map.png','img/opening-paper.png','img/opening-mask.png','js/listen.js','js/pronounce.js','js/kokoro-worker.js',
   'js/mr-read.js','js/mr-aa.js','js/mr-cards.js','js/mr-fv.js','css/mr-read.css',
  

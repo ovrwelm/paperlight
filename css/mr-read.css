@@ -108,3 +108,7 @@ html body.mr-fvon #view,html body.mr-fvon #selLayer{visibility:hidden}
 .mr-fch.mr-dk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .mr-fvs{position:absolute;left:0;right:0;bottom:calc(22px * var(--mru) + var(--sb));text-align:center;opacity:.45;font:400 calc(8px * var(--mru))/1.6 "Martian Mono",monospace;letter-spacing:.12em}
 #lbar{display:none!important}
+
+/* short screens (landscape): tall cards stop below the top edge and scroll inside */
+.mr-fc{max-height:min(680px,calc((100dvh - var(--st)) / var(--mru) - 24px));overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.mr-fc::-webkit-scrollbar{display:none}
+.mr-kpap{top:auto;height:min(404px,calc((100dvh - var(--st)) / var(--mru) - 24px))}
