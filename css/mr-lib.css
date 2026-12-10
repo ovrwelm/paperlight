@@ -189,3 +189,5 @@ body:has(#bookSheet.open) #scrim{display:none}
 #bookSheet .hdel b{font-size:calc(14*var(--u))}
 #bookSheet .hdel[data-sure]{opacity:1}
 .mr-bk.held canvas{visibility:hidden}
+/* a bigger invisible tap zone round DAY · NIGHT (the words and bar stay the same size) */
+.mr-tog::before{content:"";position:absolute;inset:calc(-16*var(--u)) calc(-20*var(--u)) calc(-14*var(--u)) calc(-18*var(--u))}
