@@ -75,7 +75,7 @@ function blobAt(c,x,y,r,wob,ph){c.beginPath();for(let i=0;i<=96;i++){const a=i/9
 function draw(cv,g,t,gt){const G=geo(),p=DPR();
   if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p)}
   size(cv.width,cv.height);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
-  if(t<T2){g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);g.drawImage(grain(cv.width,cv.height),0,0);const [w,[y0,bh]]=whites(t,G,p);g.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh);glow(g,t,G,p);return}
+  if(t<T2){g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);g.globalAlpha=smooth(E(t,0,.4));g.drawImage(grain(cv.width,cv.height),0,0);g.globalAlpha=1;const [w,[y0,bh]]=whites(t,G,p);g.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh);glow(g,t,G,p);return}
   /* the black pulls in from every edge straight to the menu spot (the library shows through around it), then opens into the blob */
   const s=t-T2,bc=blobCentre()||[G.ox+180*G.u,G.H-60*G.u],R=15*G.u;g.setTransform(p,0,0,p,0,0);
   if(s<S0){const a=smooth(E(s,0,S0)),far=Math.hypot(Math.max(bc[0],G.W-bc[0]),bc[1])+8;
