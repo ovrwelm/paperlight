@@ -291,6 +291,13 @@ function chapterLabel(i=ch){if(!src)return '';let best=null;for(const t of src.t
 /* m-gram (js/mgram.js) builds its feed from any chapter's HTML */
 export const chapterHTML=i=>chapterData(i).then(c=>c.html);
 export const labelOf=i=>chapterLabel(i);
+/* m-gram: turn to the page where this text starts (the match nearest the current page) */
+export function goText(key){if(!book||isPdf()||!key)return;
+  const re=new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+'),'i'),vr=view.getBoundingClientRect();let best=null,bd=Infinity;
+  for(const b of flow.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')){const m=re.exec(b.textContent);if(!m)continue;
+    const r=rangeFor(b,m.index,m.index+1).getClientRects()[0];if(!r)continue;const d=scrollish()?Math.abs(r.top-vr.top):Math.abs(r.left-vr.left);if(d<bd){bd=d;best=r}}
+  if(!best)return;if(scrollish())view.scrollTop+=best.top-vr.top-8;else goPage(Math.floor((best.left-flow.getBoundingClientRect().left+2)/step),true);
+  updateChrome();savePosSoon()}
 
 /* ---------- saving the reading spot ---------- */
 let st;function savePosSoon(){clearTimeout(st);st=setTimeout(savePos,400)}

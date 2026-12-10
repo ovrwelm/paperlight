@@ -10,7 +10,7 @@ import {tick} from './mr-read.js';
 const $=s=>document.querySelector(s),B=document.body;
 const HP='<path d="M20.8 5a5.2 5.2 0 0 0-7.4 0L12 6.4 10.6 5a5.2 5.2 0 0 0-7.4 7.4l1.4 1.4L12 21.2l7.4-7.4 1.4-1.4a5.2 5.2 0 0 0 0-7.4z"/>';
 const HF=`<svg viewBox="0 0 24 24" class="mg-hf">${HP}</svg>`;
-let H={},root,col,scr,flow,book=null,mch=0,slides=[],shown=false,busy=false;
+let H={},root,col,scr,flow,book=null,mch=0,slides=[],firsts=[],shown=false,busy=false;
 let entry=null,spot=null,home=null,landed=null,startProg=null,dirty=false,themeWas='';
 
 /* one design unit: the pitch phone is 360 wide */
@@ -39,7 +39,7 @@ function build(){
 const norm=t=>t.replace(/\s+/g,' ').trim().toLowerCase();
 async function render(i){
   mch=i;const html=await R.chapterHTML(i),I=R.info();
-  slides=buildPosts(html).map(p=>p.map(s=>norm(s.parts.map(x=>x.t).join(' '))));
+  const posts=buildPosts(html);slides=posts.map(p=>p.map(s=>norm(s.parts.map(x=>x.t).join(' '))));firsts=posts.map(p=>p.map(s=>norm(s.parts[0]?.t||'').slice(0,40)));
   flow.innerHTML=feedHTML(html,{book,ch:i,chCount:I.chCount,label:R.labelOf(i)});
   /* a heading made of parts (<b>II</b><small>The Great Gatsby</small>) keeps its parts on separate lines */
   const heads=new Map();for(const h of new DOMParser().parseFromString(html,'text/html').querySelectorAll('h1,h2,h3,h4')){const ps=[...h.childNodes].map(n=>n.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);if(ps.length>1)heads.set(h.textContent.replace(/\s+/g,' ').trim(),ps)}
@@ -56,11 +56,11 @@ const topOf=el=>el.getBoundingClientRect().top-scr.getBoundingClientRect().top+s
 /* the post at the top of the screen, and which of its slides is showing */
 function cur(){const ps=postEls(),y=scr.scrollTop+60*U();let k=0;ps.forEach((p,n)=>{if(topOf(p)<=y)k=n});
   const sl=ps[k]?.querySelector('.fp-slides');return {ch:mch,post:k,slide:sl?Math.round(sl.scrollLeft/Math.max(1,sl.clientWidth)):0}}
-/* the slide that holds the first sentence on the page */
-function findEntry(){const s=R.listenSentences()[0],key=s?norm(s.text).slice(0,40):'';
-  if(key)for(let p=0;p<slides.length;p++)for(let k=0;k<slides[p].length;k++)if(slides[p][k].includes(key))return {post:p,slide:k};
-  const I=R.info(),cf=Math.max(0,(I.f*I.total-I.cum[I.ch])/(I.cum[I.ch+1]-I.cum[I.ch])),all=slides.flat().length,n=Math.min(all-1,Math.floor(cf*all));
-  return {post:Math.floor(n/3),slide:n%3}}
+/* the slide that holds the first sentence on the page; a short line ("Yes.") can match several, so take the one nearest the page's place */
+function findEntry(){const s=R.listenSentences()[0],key=s?norm(s.text).slice(0,40):'',flat=slides.flat();
+  const I=R.info(),pf=Math.max(0,(I.cur-1)/Math.max(1,I.of)),est=Math.min(flat.length-1,Math.floor(pf*flat.length));
+  let n=-1;if(key)flat.forEach((t,k)=>{if(t.includes(key)&&(n<0||Math.abs(k-est)<Math.abs(n-est)))n=k});
+  if(n<0)n=est;let p=0;while(n>=slides[p].length){n-=slides[p].length;p++}return {post:p,slide:n}}
 function showSpot(p,slide,smooth){const el=postEls()[p];if(!el)return null;
   scr.scrollTo({top:topOf(el),behavior:smooth?'smooth':'instant'});
   const sl=el.querySelector('.fp-slides');if(sl&&slide)sl.scrollLeft=slide*sl.clientWidth;return el}
@@ -85,7 +85,7 @@ async function closeMg(){
   if(home){if(home.ch!==mch)await render(home.ch);scr.scrollTop=home.top;spot=home.spot;pill(false);home=landed=null}
   else spot=cur();
   const moved=spot.ch!==entry.ch||spot.post!==entry.post||spot.slide!==entry.slide;
-  if(moved)await R.goFraction(fracOf(spot),true);
+  if(moved){await R.goFraction(fracOf(spot),true);R.goText(firsts[spot.post]?.[spot.slide])}
   else if(dirty){book.progress=startProg;Books.put(book)}
   const el=postEls()[spot.post];
   if(el&&Math.abs(topOf(el)-scr.scrollTop)>2){scr.scrollTo({top:topOf(el),behavior:'smooth'});await new Promise(r=>setTimeout(r,320))}
