@@ -1,47 +1,45 @@
-# Paperlight checklist
+# m-reader checklist
 
 What "working right" looks like. Check these (at phone size) before calling a change done.
 Add a line whenever a note gets repeated or a bug comes back.
 
 ## Opening
-- [ ] Opening animation plays, and "Tap to skip" skips it
-- [ ] The opening is the Phonebook drawing: title and booth ink in together (outline fades in, splashes fill details), rain falls behind the title, then it fades into the library
-- [ ] Library shows books with cover, title, author and status (New / Reading / Finished)
+- [ ] Opening (m-reader): folded-lines mark draws with the load bar ("SIG n/8" left, "VOL. I" right), "m-reader" in Genos Thin lands on the fold's 8 clicks; tap skips it
+- [ ] Opening → library: lines shrink into the corner, go solid only when small, round into a ball inside the corner (no pause, never past its edge), the ball grows as it drops to the menu spot and becomes the wobbling blob
 - [ ] No errors in the browser console
 
 ## Library
-- [ ] Filters work: All, Reading, New, Finished
-- [ ] Sort menu works
-- [ ] Search finds books by title or author
-- [ ] "+" adds a book (EPUB and PDF)
-- [ ] Book options menu ("...") opens
-- [ ] The three sample books are there (Gatsby, Moby-Dick, Walden) with printed covers
-- [ ] Library layouts all work: Cozy (default), Colour, Shelf, Riso, Ridgeline, Index
-- [ ] Colour layout: covers only, no words; each cover is grey above and in colour from the bottom up to how far you've read (new = all grey, done = all colour); filters, "+", search and Community shelf still work; tapping a cover opens it; the 8 layout buttons in Settings fit on two rows
-- [ ] Shelf layout (phone, 3D): the orange fabric fills the whole screen like a tabletop seen from above, the header buttons, title and filters sit on it (no cream panels); books lie flat cover-up in a row with a lamp, mug etc. lying between them; drag sideways and the next book lifts into an angled pose; tap the cover or "Inspect in 3D" to twist it further and orbit it with one finger; Back to shelf returns it; the lamp's glow spreads across the fabric; the Read / Inspect buttons never touch the filter bar
-- [ ] Cozy: one big cover in the middle, neighbours lean in, swiping changes the title/time left under it, tapping the middle opens it, the green phonebook logo is top-left, the filter pill fits on screen without scrolling
-- [ ] The now-reading cover fills its column
+- [ ] Paper #f2f0ea + ink #111; each book is a hovering 3D book with its inner corner brackets and X/Y/Z axis always showing; 2 columns; scrolls with many books
+- [ ] Tap a book: page scanner settles on its page, outermost frame brackets + readouts appear, Leader Card beside it (title, author, page, chapter, time left, black circle Read button), other books fade
+- [ ] Read: the button glides into the progress dot, the line draws, then the page appears top to bottom (dot and line fade)
+- [ ] Menu blob wobbles; tap pulls it apart into Library, Sounds, Add books, Search, Settings; ✕ Close
+- [ ] Filters and sort (Library sheet), search, "+" add EPUB/PDF, long-press a book for its options, backups (Settings) all work
+- [ ] Community shelf is in the menu (Library sheet and Settings → Community shelf) and joining with an invite code works
+- [ ] The three sample books are there (Gatsby, Moby-Dick, Walden)
 - [ ] A PDF converts into a resizable book, with pictures if that option is on
 
 ## Reading
-- [ ] Tapping a book opens it at the right page
-- [ ] Tapping the right edge turns forward, the left edge turns back
-- [ ] Page turns are one quick, smooth slide, with e-ink ghosting after it
-- [ ] Chapter turns are fast too
-- [ ] A book with all its text in one giant file is cut into chapters only where the book shows them (contents list, else headings), never by size; its contents list jumps to the right place
+- [ ] Tapping the top margin opens the black Ink Card (page number, chapter ticks drag rule, Contents / Sound / Mark / Aa) with LIBRARY, READER and M-GRAM pills; the page stays visible and is never dimmed
+- [ ] No progress bar or page number at the bottom of the page
+- [ ] Pinch changes the text size live with only a tiny readout (it does not open Aa)
+- [ ] Tapping the right edge turns forward, the left edge turns back; page turns are quick and smooth
+- [ ] A book with all its text in one giant file is cut into chapters only where the book shows them; its contents list jumps to the right place
 - [ ] The last line never spills onto the next page, in portrait and landscape
-- [ ] The gap above the page number looks the same in portrait and landscape
-- [ ] Page count and % at the bottom update
-- [ ] Clock is hidden by default; the setting can hide or show the clock and page number
-- [ ] Press and hold a word shows its dictionary meaning (in every layout, including scroll) with a gray marker on it
-- [ ] A plain tap on a word does not select text by accident
-- [ ] Hold and drag across a phrase shows a Wikipedia summary
-- [ ] Bionic-style reading can be turned on and off
-- [ ] Read aloud (Kitten voice): the bar shows "1 / N", the sentence is marked, pages turn by themselves, voice and speed buttons work
-- [ ] Reading sounds play, can be switched off, and can be turned back on again
-- [ ] Settings (look, text size, etc.) change the page
-- [ ] The Cozy reading theme (Display settings > Theme) matches the library: warm cream, soft grain, brown ink
+- [ ] Press and hold a word shows its meaning; a plain tap never selects text; hold and drag shows a Wikipedia summary
+- [ ] Aa = Reading recipes (puck + −/+, Font / Theme / Spacing, 4 recipes, Fine-tune everything holds every other setting); changes show on the page live
+- [ ] Contents = paper index (Literata, dotted leaders, Roman numerals, no ribbon) + bookmarks (incl. m-gram post bookmarks)
+- [ ] Sound = sound circles (tap on/off, drag up/down for volume, raindrops for Rain, Binaural + Sleep chips)
+- [ ] READER = Follow the words: one big sentence, words light up, tap pauses, swipe skips, voice/speed chips, Page view; keeps the book's font, theme, size, boldness and light; no Stop button (pause or LIBRARY stops it)
+- [ ] Read aloud reads a chapter heading's number and title separately (no "VThe Great Gatsby")
 - [ ] Book titles don't get their bottoms cut off (letters like g, p, y)
+
+## m-gram
+- [ ] M-GRAM: the page shrinks into the post holding its text; ‹ plays it back to the exact same page
+- [ ] Posts use the book's font at a fixed size and never overflow; like (button and double-tap), notes, share, bookmark work and are kept after reopening
+- [ ] "m-gram ⌄" opens only the Night mode switch, which changes m-gram only (saved per book)
+- [ ] Heart → Liked grid of real likes + Stories; Go to post / grid tap jumps there and the "↩ Back to your spot" pill at the BOTTOM returns you
+- [ ] Avatar: plain until the book has likes, then the gradient ring; tap = Stories; press and hold = Upload photo / Remove photo → circle crop with pinch, drag and slider
+- [ ] On iPhone: Liked page, pill, dropdown, Stories, pop-up and crop circle all sit above the feed (no feed bleeding through)
 
 ## Sharing
 - [ ] Community shelf: joining with an invite code works, and an EPUB can be shared with friends
@@ -53,5 +51,3 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Works offline once loaded (installed to iPhone home screen)
 - [ ] On the iPhone home screen, the app fills the full screen
 - [ ] A new version shows up right away (the app reloads itself)
-- Feed layout (Reading look → Layout → Feed): every chapter is a list of posts; each post has 3 swipe-able slides cut only between sentences; like, note, share and bookmark buttons work and are kept after reopening the book; double-tap a slide to like; Read aloud says it isn't in Feed yet.
-- The library layout and the reading layout (single page / two pages / scroll / feed) are separate settings and must not change each other.

@@ -136,7 +136,6 @@ let measuring=false;
 async function loadLib(){books=(await Books.all().catch(()=>[])).filter(b=>!b.hiddenCopy);renderLib();
   /* chapter lengths for the pages / chapters / time-left readouts, counted once per book in the background */
   if(!measuring&&books.some(b=>!b.chLens&&(b.kind==='reflow'||b.kind==='epub'))){measuring=true;measure(books).then(ch=>{measuring=false;if(ch)loadLib()}).catch(()=>measuring=false)}}
-$('#bSounds').onclick=()=>MR.open('snd');
 
 /* from the Leader Card's Read button: the m-reader transition (js/mr-enter.js); anything else opens straight away */
 async function openBookById(id,btn){
