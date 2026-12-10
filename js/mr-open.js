@@ -61,17 +61,20 @@ export function playOpening({onStart,skipNow=false}={}){
   onStart?.(t0+T2-LEAD);
   return new Promise(async res=>{
     const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
-    let done=false;const finish=()=>{if(done)return;done=true;cv.remove();if(theme)theme.content='#f2f0ea';res()};
+    /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the black starts to shrink */
+    const light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent'};
+    let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content='#f2f0ea';res()};
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
     cv.addEventListener('pointerdown',skip);
     /* the canvas fonts; wait at most 1.5 s for them */
     const fonts=[FONT,'400 6.5px "Martian Mono"'].map(f=>document.fonts?.load(f));
-    draw(cv,g,0,now());cv.style.background='transparent';   // the canvas paints its own paper from here on, so the library can show through later
+    draw(cv,g,0,now());
     await Promise.race([Promise.all(fonts).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
     if(done)return;
     const s0=now();onStart?.(s0+T2-LEAD);   // the clock starts once the fonts are in
-    (function loop(){if(done)return;const gt=now(),t=gt-s0;if(t>=END)return finish();try{draw(cv,g,t,gt)}catch(e){console.warn('opening',e);return skip()}requestAnimationFrame(loop)})();
+    (function loop(){if(done)return;const gt=now(),t=gt-s0;if(t>=END)return finish();if(t>=T2)light();   // from here the library shows through around the black
+    try{draw(cv,g,t,gt)}catch(e){console.warn('opening',e);return skip()}requestAnimationFrame(loop)})();
   });
 }
 /* debugging: freeze on one frame */

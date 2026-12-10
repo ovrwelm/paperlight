@@ -266,7 +266,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus()}});
 
 /* ---------- opening screen (js/mr-open.js): the folded mark plays, then becomes the menu blob; tap to skip ---------- */
 async function splash(){
-  try{await playOpening({onStart:intro,skipNow:reduced()})}catch(e){console.warn(e);intro(performance.now()/1000-99);$('#mrOpen')?.remove()}
+  try{await playOpening({onStart:intro,skipNow:reduced()})}catch(e){console.warn(e);intro(performance.now()/1000-99);$('#mrOpen')?.remove();document.documentElement.classList.remove('mr-dark')}
 }
 
 /* ---------- paper texture for backlit themes ---------- */
