@@ -210,11 +210,12 @@ async function chapterJump(i,opts){
 }
 export function next(){if(isPdf())return pdfTurn(pdfPage+1);if(scrollish())return;turnTo(page+perView)}
 export function prev(){if(isPdf())return pdfTurn(pdfPage-1);if(scrollish())return;turnTo(page-perView)}
-export async function goFraction(f){
+export async function goFraction(f,quiet){
   if(isPdf())return pdfTurn(Math.max(1,Math.round(f*(pdfPages-1))+1));
   const target=f*total;let i=0;while(i<chCount-1&&cum[i+1]<=target)i++;
   const fr=(target-cum[i])/sizes[i];
   if(i===ch){goPage(Math.round(fr*Math.max(0,pages-perView)),true);updateChrome();savePosSoon()}
+  else if(quiet){partials=0;ghosts.innerHTML='';await loadChapter(i,{frac:fr})}   // m-gram: no flash or fade, the page is hidden
   else await chapterJump(i,{frac:fr});
 }
 const toEl=el=>{if(isFeed())view.scrollTop+=el.getBoundingClientRect().top-view.getBoundingClientRect().top-8;else goPage(pageOf(el),true)};
@@ -286,7 +287,10 @@ function chapterNo(){const t=tocList();let n=0;t.forEach((x,i)=>{if(x.ch<=ch)n=i
 /* what the m-reader menu shows */
 export function info(){if(!book)return null;
   return {...stats(),ch,chCount,cum,total,title:book.title,pdf:isPdf(),label:chapterLabel(),chNo:chapterNo(),chN:isPdf()?1:tocList().length,marked:!!findMark()}}
-function chapterLabel(){if(!src)return '';let best=null;for(const t of src.toc||[])if(t.ch<=ch)best=t;return best?.label||`Section ${ch+1}`}
+function chapterLabel(i=ch){if(!src)return '';let best=null;for(const t of src.toc||[])if(t.ch<=i)best=t;return best?.label||`Section ${i+1}`}
+/* m-gram (js/mgram.js) builds its feed from any chapter's HTML */
+export const chapterHTML=i=>chapterData(i).then(c=>c.html);
+export const labelOf=i=>chapterLabel(i);
 
 /* ---------- saving the reading spot ---------- */
 let st;function savePosSoon(){clearTimeout(st);st=setTimeout(savePos,400)}

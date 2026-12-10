@@ -6,6 +6,7 @@ import {stopListen} from './listen.js';
 import {buildAa} from './mr-aa.js';
 import {buildCards,anySound} from './mr-cards.js';
 import {buildFv,openReader} from './mr-fv.js';
+import {initMgram} from './mgram.js';
 
 const $=s=>document.querySelector(s),B=document.body,root=document.documentElement;
 let H={},st='';
@@ -123,7 +124,7 @@ function wirePinch(){const rd=$('#read'),pts=new Map();let d0=0,s0=0,on=false;
 const unit=()=>Math.min(innerWidth/360,innerHeight/480);
 function fit(){root.style.setProperty('--mru',unit().toFixed(4));sizeZone()}
 
-export function initMr(hooks){H=hooks;build();buildFv(H);fit();addEventListener('resize',fit);wireRule();wirePinch();
+export function initMr(hooks){H=hooks;build();buildFv(H);initMgram(H);fit();addEventListener('resize',fit);wireRule();wirePinch();
   for(const el of [$('#mrStage'),$('#mrTop')])el.addEventListener('click',onTap);
   $('#mrZ').addEventListener('click',()=>{tick();H.closeMenus?.();open('menu')});
   document.addEventListener('mr:chrome',onChrome);
