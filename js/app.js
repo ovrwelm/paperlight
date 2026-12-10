@@ -122,26 +122,6 @@ const dictOpen=()=>!$('#dictPop').hidden;
 
 document.addEventListener('themechange',()=>{emptyDrawn=false});
 
-/* ---------- reading sounds ---------- */
-function renderSounds(){
-  $('#soundList').innerHTML=SOUNDS.map(s=>{const st=S.snd[s.id]||{on:false,vol:.5};
-    return `<div class="snd"><div><div class="n">${s.name}</div><div class="d">${s.note}</div></div><button class="tog" data-snd-on="${s.id}" aria-pressed="${st.on}" aria-label="${s.name}"></button>
-      <input type="range" min="0" max="100" value="${Math.round(st.vol*100)}" data-snd-vol="${s.id}" aria-label="${s.name} volume"></div>`}).join('');
-  $$('#soundSheet [data-snd=beat] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.beat));
-  $$('#soundSheet [data-snd=sleep] button').forEach(b=>b.setAttribute('aria-pressed',String(S.sleep||0)===b.dataset.v));
-}
-$('#soundList').addEventListener('click',async e=>{const b=e.target.closest('[data-snd-on]');if(!b)return;const id=b.dataset.sndOn;const st=S.snd[id]||{on:false,vol:.5};st.on=!st.on;S.snd[id]=st;save();
-  b.setAttribute('aria-pressed',st.on);if(st.on&&id!=='binaural')toast('Making the sound…',1200);
-  try{await setSound(id,st.on,st.vol,{beat:BINAURAL[S.beat].beat})}catch(err){toast('Sound could not start on this device.')}});
-$('#soundList').addEventListener('input',e=>{const r=e.target.closest('[data-snd-vol]');if(!r)return;const id=r.dataset.sndVol;const st=S.snd[id]||{on:false,vol:.5};st.vol=r.value/100;S.snd[id]=st;save();if(st.on)setSound(id,true,st.vol,{beat:BINAURAL[S.beat].beat})});
-$('#soundSheet [data-snd=beat]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.beat=b.dataset.v;save();renderSounds();if(S.snd.binaural?.on)setSound('binaural',true,S.snd.binaural.vol,{beat:BINAURAL[S.beat].beat})});
-$('#soundSheet [data-snd=sleep]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sleep=+b.dataset.v;save();
-  const end=setSleep(S.sleep,()=>{Object.values(S.snd).forEach(s=>s.on=false);S.sleep=0;save();renderSounds()});
-  $('#sleepOut').textContent=end?'sounds fade out at '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';renderSounds()});
-function openSounds(){renderSounds();openSheet('soundSheet')}
-/* sounds stopped when the app closed; the switches show off until tapped again */
-Object.values(S.snd).forEach(s=>s.on=false);
-
 /* ---------- library ---------- */
 const coverURLs=new Map();
 const pctOf=b=>Math.round((b.progress?.pct||0)*100);
@@ -205,7 +185,7 @@ $('#q').addEventListener('input',e=>{query=e.target.value.trim();renderLib()});
 $('#sortB').onclick=()=>{syncLibSeg();openSheet('sortSheet')};
 function syncLibSeg(){$$('[data-lib]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',S[g.dataset.lib]===b.dataset.v)))}
 $$('[data-lib]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.lib]=b.dataset.v;save();syncLibSeg();renderLib()}));
-$('#lSounds').onclick=openSounds;
+$('#lSounds').onclick=()=>MR.open('snd');
 /* books lean toward your finger while pressed */
 let tilted=null;
 function tilt(e){const bk=e.target.closest?.('.book,.hero')?.querySelector('.bk');if(!bk)return;const r=bk.getBoundingClientRect();
@@ -352,17 +332,6 @@ $('#restoreIn').addEventListener('change',async e=>{const f=e.target.files[0];e.
   try{const items=await readBackup(f);let n=0;for(const it of items){if(it.file)await Files.put(it.rec.id,it.file);delete it.rec.hasCover;await Books.put(it.rec);n++}
     closeSheets();await loadLib();toast(`Restored ${n} book${n===1?'':'s'}`)}catch(err){toast('That file is not a Paperlight backup.')}});
 
-/* ---------- reader menus ---------- */
-function renderToc(){
-  const d=R.tocData();
-  $('#tocList').innerHTML=d.toc.map((t,i)=>{const pct=d.cum?Math.round(d.cum[t.ch]/d.total*100)+'%':'';
-    return `<li class="${t.ch===d.cur?'cur ':''}d${Math.min(2,t.depth||0)}"><button data-toc="${i}"><span>${esc(t.label)}</span><span>${pct}</span></button></li>`}).join('');
-  $('#markList').innerHTML=d.marks.length?d.marks.map((m,i)=>`<li><button data-mark="${i}"><span>${esc(m.text||m.label||'Bookmark')}${m.text?'…':''}</span><span>${Math.round((m.f||0)*100)}%</span></button></li>`).join('')
-    :'<li><p class="note">No bookmarks yet. Tap the bookmark icon at the top of a page.</p></li>';
-  $('#tocList').onclick=e=>{const b=e.target.closest('[data-toc]');if(b){closeMenus();R.openToc(d.toc[+b.dataset.toc])}};
-  $('#markList').onclick=e=>{const b=e.target.closest('[data-mark]');if(b){closeMenus();R.openMark(d.marks[+b.dataset.mark])}};
-}
-$$('#tocSheet .tabs button').forEach(b=>b.onclick=()=>{$$('#tocSheet .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$('#tocList').hidden=b.dataset.tt!=='toc';$('#markList').hidden=b.dataset.tt!=='marks'});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus()}});
 
 /* ---------- opening screen: the Phonebook drawing is inked onto the paper ---------- */
@@ -458,7 +427,7 @@ function registerSW(){
 initLook();paperTex();
 /* the m-reader menu opens only from the page's top margin (mr-read.js) */
 R.initReader({toast,toggleMenu:()=>{},isMenuOpen:()=>MR.isOpen()||isMenuOpen(),closeMenus:()=>{MR.close();closeMenus()},showDict,showWiki,closeDict,dictOpen});
-MR.initMr({toast,back:backToLib,closeMenus,openToc:()=>{renderToc();openSheet('tocSheet')},openSound:openSounds});
+MR.initMr({toast,back:backToLib,closeMenus});
 const sp=splash();
 await seedSample();
 await loadLib();

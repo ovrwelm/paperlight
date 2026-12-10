@@ -3,8 +3,8 @@
 import {S,save} from './look.js';
 import * as R from './reader.js';
 import {toggleListen,stopListen} from './listen.js';
-import {playing} from './sounds.js';
 import {buildAa} from './mr-aa.js';
+import {buildCards,anySound} from './mr-cards.js';
 
 const $=s=>document.querySelector(s),B=document.body,root=document.documentElement;
 let H={},st='';
@@ -36,7 +36,7 @@ function build(){
   const z=document.createElement('div');z.id='mrZ';z.className='mr-ztop';z.setAttribute('role','button');z.setAttribute('aria-label','Open the menu');
   z.innerHTML='<span>TAP THE TOP MARGIN FOR THE MENU</span>';
   const sz=document.createElement('div');sz.id='mrSz';sz.className='mr-sz';sz.innerHTML='<b></b> PT';
-  B.append(stage,top,z,sz);buildAa(stage);
+  B.append(stage,top,z,sz);buildAa(stage);buildCards(stage,H);
 }
 
 /* ---------- open / close ---------- */
@@ -66,7 +66,7 @@ function paintMenu(){E=est();if(!E)return;showAt(drag??E.f);
   let last=-1,t='';if(!E.pdf){for(const c of new Set((R.tocData().toc||[]).map(x=>x.ch))){const p=E.cum[c]/E.total;if(p-last>=.025){t+=`<i style="left:${(p*100).toFixed(2)}%"></i>`;last=p}}t+='<i style="left:100%"></i>'}
   q('ticks').innerHTML=t;
   const cd=k=>$(`#mrStage [data-a=${k}] .mr-cd`);
-  cd('snd').classList.toggle('mr-o',!playing().length);cd('mark').classList.toggle('mr-o',!E.marked);
+  cd('snd').classList.toggle('mr-o',!anySound());cd('mark').classList.toggle('mr-o',!E.marked);
 }
 function showAt(f){const q=k=>$(`#mrStage [data-mr=${k}]`),pg=E.pdf?Math.round(f*(E.np-1))+1:Math.min(E.np,Math.max(1,Math.ceil(f*E.np-.01)));
   $('#mrStage .mr-rl').style.setProperty('--v',(f*100).toFixed(2)+'%');
@@ -89,7 +89,7 @@ function onTap(e){const g=e.target.closest('[data-go]');if(g){tick();open(g.data
   else if(a==='rdr')ACTIONS.rdr();
   else if(a==='gram'){close();if(window.mrOpenMgram)window.mrOpenMgram();else H.toast('m-gram is coming soon')}
 }
-export const ACTIONS={toc:()=>{close();H.openToc()},snd:()=>{close();H.openSound()},aa:()=>open('aa'),rdr:()=>{close();toggleListen(H.toast)}};
+export const ACTIONS={toc:()=>open('toc'),snd:()=>open('snd'),aa:()=>open('aa'),rdr:()=>{close();toggleListen(H.toast)}};
 
 /* ---------- the top margin ---------- */
 let hinted=false,lastBook=null;

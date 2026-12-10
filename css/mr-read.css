@@ -71,3 +71,26 @@ html body.reading:not(.mr-open) .mr-ztop{display:grid}
 .mr-sl2{display:grid;grid-template-columns:92px 1fr 36px;align-items:center;gap:8px;height:34px;font:400 12.5px/1 var(--fd);--v:0%}.mr-sl2 span{opacity:.6}.mr-sl2 b{font-weight:600;text-align:right}
 .mr-sl2 i{position:relative;height:26px;touch-action:none;cursor:pointer}.mr-sl2 i::before{content:'';position:absolute;left:0;right:0;top:12px;height:2px;border-radius:1px;background:rgba(242,240,234,.2)}
 .mr-sl2 u{position:absolute;left:0;top:12px;height:2px;width:var(--v);background:#f2f0ea}.mr-sl2 em{position:absolute;left:var(--v);top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#f2f0ea;box-shadow:0 0 0 4px #111;transition:left .12s}
+
+/* ---- Contents: Paper index (cream printed-book page, no ribbon) ---- */
+.mr-kpap{position:absolute;left:10px;right:10px;top:286px;bottom:10px;border-radius:26px;background:#fbfaf6;color:#111;box-shadow:0 18px 44px rgba(0,0,0,.22),0 0 0 1px rgba(0,0,0,.06);transform:translateY(36px);transition:transform .5s var(--soft);display:flex;flex-direction:column;padding:16px 22px 0}
+.mr-stage[data-s=toc] .mr-kpap{transform:none}
+.mr-kph{display:flex;justify-content:space-between;align-items:center;font:500 13px/1 var(--fd)}
+.mr-x3{width:28px;height:28px;border-radius:50%;background:#111;color:#f2f0ea;display:grid;place-items:center;font-size:11px;cursor:pointer}
+.mr-kpt{text-align:center;font:400 26px/1 "Literata V",Georgia,serif;margin:0 0 12px}.mr-kpt span{display:block;font:400 7px/1 var(--mono);letter-spacing:.2em;opacity:.5;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-kpl{flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:18px;overscroll-behavior:contain;touch-action:pan-y}.mr-kpl::-webkit-scrollbar{display:none}
+.mr-kr{display:flex;align-items:baseline;gap:6px;padding:7px 0 7px 16px;font:400 15px/1.2 "Literata V",Georgia,serif;cursor:pointer}
+.mr-kr span:first-child{max-width:236px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mr-kr i{flex:1;min-width:12px;border-bottom:1.5px dotted rgba(17,17,17,.35);transform:translateY(-4px)}
+.mr-kr.cur{font-weight:600}
+.mr-krh{font:italic 400 13px/1 "Literata V",Georgia,serif;opacity:.55;margin:14px 0 4px 16px}.mr-kno{font-style:normal;line-height:1.4}
+.mr-kbm span:first-child{font-style:italic;max-width:205px}
+
+/* ---- Sound circles ---- */
+.mr-stage[data-s=snd] [data-ly=snd] .mr-inkc{transform:none}
+.mr-hd2{position:absolute;left:26px;right:22px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;color:#f2f0ea}.mr-hd2 b{font:600 16px/1 var(--fd);letter-spacing:-.01em}
+.mr-vd{position:absolute;top:530px;width:58px;height:58px;touch-action:none;--v:0}.mr-vd svg{position:absolute;left:-4px;top:-4px;width:66px;height:66px;transform:rotate(-90deg);overflow:visible}
+.mr-vd circle{fill:none;stroke:rgba(242,240,234,.14);stroke-width:1.5}.mr-vd .mr-ar{stroke:#f2f0ea;stroke-width:3;stroke-dasharray:calc(var(--v) * 1) 100;stroke-linecap:round;opacity:0;transition:stroke-dasharray .2s}.mr-vd.on .mr-ar{opacity:1}
+.mr-vd b{position:absolute;inset:4px;border-radius:50%;border:1px solid rgba(242,240,234,.55);display:grid;place-items:center;font:500 17px/1 var(--fd);transition:background .2s,color .2s}.mr-vd.on b{background:#f2f0ea;color:#111;border-color:#f2f0ea}
+.mr-vd b svg.mr-rn{position:static;transform:none;width:22px;height:22px;fill:currentColor;overflow:visible}
+.mr-vfl{position:absolute;transform:translateX(-50%);font:500 12px/1 var(--fd);white-space:nowrap;opacity:.75}
+.mr-vrow{position:absolute;left:28px;right:24px;display:flex;gap:8px}.mr-vc{padding:9px 13px;border-radius:18px;border:1px solid rgba(242,240,234,.28);font:400 12.5px/1 var(--fd);cursor:pointer;white-space:nowrap}.mr-vc b{font-weight:600}.mr-vc.on{background:#f2f0ea;color:#111;border-color:#f2f0ea}
