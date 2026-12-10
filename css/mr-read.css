@@ -112,3 +112,5 @@ html body.mr-fvon #view,html body.mr-fvon #selLayer{visibility:hidden}
 /* short screens (landscape): tall cards stop below the top edge and scroll inside */
 .mr-fc{max-height:min(680px,calc((100dvh - var(--st)) / var(--mru) - 24px));overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}.mr-fc::-webkit-scrollbar{display:none}
 .mr-kpap{top:auto;height:min(404px,calc((100dvh - var(--st)) / var(--mru) - 24px))}
+/* iPhone Home Screen app: iOS blurs a band just below the clock, so inside a book (page, menu, m-gram) everything starts below that band */
+html.ios-pwa body.reading{--st:calc(env(safe-area-inset-top,0px) + 24px)}

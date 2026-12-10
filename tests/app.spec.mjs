@@ -91,6 +91,14 @@ test('top margin opens the Ink Card; the page is not dimmed; Contents, Sound and
   await page.getByRole('button',{name:'Larger text'}).click();
 });
 
+test('Home Screen app: the book info sits below the blurry band under the clock',async({page})=>{
+  await openBook(page);
+  const y=()=>page.locator('#hd').evaluate(e=>e.getBoundingClientRect().top);
+  const before=await y();
+  await page.evaluate(()=>document.documentElement.classList.add('ios-pwa'));   // what an installed iPhone app sets
+  expect(await y()-before).toBe(24);
+});
+
 test('LIBRARY pill goes back to the library',async({page})=>{
   await openBook(page);
   await openMenu(page);
