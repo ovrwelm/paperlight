@@ -48,7 +48,7 @@ test('the library header never peeks through before the opening plays',async({pa
   await page.waitForTimeout(500);
   const onTop=await page.evaluate(()=>{const h=document.querySelector('#lib h1')||document.querySelector('#lib [role=heading],#lib h2');const r=h.getBoundingClientRect();
     return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.id+'|'+getComputedStyle(document.getElementById('mrOpen')).backgroundColor});
-  expect(onTop).toBe('mrOpen|rgb(242, 240, 234)');
+  expect(onTop).toBe('mrOpen|rgb(24, 24, 24)');   // matte black, like the opening
   errors.get(page).length=0;   // the blocked file is reported as an error on purpose
 });
 

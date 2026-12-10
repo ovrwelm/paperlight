@@ -158,7 +158,7 @@ export function setMenu(on){if(on===menuOpen)return;if(on)clearSel();menuOpen=on
   B.classList.toggle('bopen',on);$('#mrBlobBtn').setAttribute('aria-expanded',on);$('#mrBlobBtn').setAttribute('aria-label',on?'Close menu':'Menu')}
 let gooSig='';
 function drawGoo(t,G){const cv=$('#mrGoo'),p=DPR(),g=cv.getContext('2d');if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p);gooSig=''}
-  const show=introT()>=3.2,bc=blobCentre();if(!show||!bc){if(gooSig!=='none'){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);gooSig='none'}return}
+  const show=introT()>=3.7,bc=blobCentre();if(!show||!bc){if(gooSig!=='none'){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);gooSig='none'}return}
   const still=reduced(),rows=$$('#mrMenu .bm'),ps=D.map(d=>prog(d,t));
   /* fully open and settled: the circles stand still, so draw them once */
   const settled=ps.every(v=>v===1);if(settled&&gooSig==='open'+G.W+G.H)return;
@@ -170,7 +170,7 @@ function drawGoo(t,G){const cv=$('#mrGoo'),p=DPR(),g=cv.getContext('2d');if(cv.w
 function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hidden||lib.hidden||B.classList.contains('reading')||B.classList.contains('mr-entering'))return;
   const t=now(),G=geo(),tt=introT();
   if(introAt!=null){if(tt>4.2){introAt=null;B.classList.remove('mr-intro');lib.style.removeProperty('--mr-w');B.style.removeProperty('--mr-lab')}
-    else{lib.style.setProperty('--mr-w',smooth(E(tt,3.15,.5)));B.style.setProperty('--mr-lab',smooth(E(tt,2.75,.35)))}}
+    else{lib.style.setProperty('--mr-w',smooth(E(tt,3.15,.5)));B.style.setProperty('--mr-lab',smooth(E(tt,3.15,.4)))}}
   for(const c of cells)if(c.vis)try{drawCell(c,t,G)}catch(e){}
   const ldr=$('#mrLdr'),pop=$('#mrPop'),c=sel.id&&cells.find(x=>x.b.id===sel.id);
   if(c&&c.anchor){const gr=$('#mrGrid').getBoundingClientRect(),cr=c.cv.getBoundingClientRect(),k=cr.width/156,x=cr.left-gr.left+c.anchor[0]*k,y=cr.top-gr.top+c.anchor[1]*k,
