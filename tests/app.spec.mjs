@@ -100,6 +100,20 @@ test('Home Screen app: the book info sits below the blurry band under the clock'
   expect(await y()-before).toBe(24);
 });
 
+test('after a pinch whose finger-lift got lost, taps turn pages again',async({page})=>{
+  await openBook(page);
+  await page.waitForTimeout(2000);   // the book-opening animation finishes
+  const pg=()=>page.evaluate(()=>{const i=window.__pl.R.info();return JSON.stringify([i.ch,i.cur])});
+  const before=await pg();
+  // two fingers go down on the page and spread; on iPhone the lift can go to text the re-layout removed, so #read never hears it
+  await page.evaluate(()=>{const el=document.querySelector('#view')||document.querySelector('#panel'),r=el.getBoundingClientRect(),y=r.top+r.height/2;
+    const f=(t,id,x,p)=>el.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:y,bubbles:true,pointerType:'touch',isPrimary:p}));
+    f('pointerdown',11,150,true);f('pointerdown',12,240,false);f('pointermove',12,300,false)});
+  await page.waitForTimeout(2000);   // the pages re-lay out at the new size
+  await page.mouse.click(370,500);   // right edge: next page
+  await expect.poll(pg).not.toBe(before);
+});
+
 test('LIBRARY pill goes back to the library',async({page})=>{
   await openBook(page);
   await openMenu(page);

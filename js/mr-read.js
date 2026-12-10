@@ -104,13 +104,16 @@ export const nudgeSize=setSize;
 function wirePinch(){const rd=$('#read'),pts=new Map();let d0=0,s0=0,on=false;
   const D=()=>{const[a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
   const pdf=()=>R.info()?.pdf;
-  rd.addEventListener('pointerdown',e=>{if(!e.target.closest('#panel')||e.target.closest('.mr-fv'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  rd.addEventListener('pointerdown',e=>{
+    /* a first finger starts a new touch: forget fingers whose lift never reached us (on iPhone it can land on text the re-layout removed) */
+    if(e.isPrimary){pts.clear();on=false}
+    if(!e.target.closest('#panel')||e.target.closest('.mr-fv'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===2&&!st&&!pdf()){on=true;d0=D();s0=S.size;$('#panel').dispatchEvent(new PointerEvent('pointercancel',{bubbles:true}));setSize(s0)}
     if(on)e.stopPropagation()},true);
   rd.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(on){e.stopPropagation();if(pts.size===2)setSize(s0+(D()-d0)/(22*unit()))}},true);
   const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(on)e.stopPropagation();if(!pts.size)on=false};
-  rd.addEventListener('pointerup',up,true);rd.addEventListener('pointercancel',e=>{if(e.isTrusted)up(e)},true);
+  addEventListener('pointerup',up,true);addEventListener('pointercancel',e=>{if(e.isTrusted)up(e)},true);
   rd.addEventListener('click',e=>{if(on)e.stopPropagation()},true);
   rd.addEventListener('gesturestart',e=>e.preventDefault());
   let acc=0;rd.addEventListener('wheel',e=>{if(!e.ctrlKey||st||pdf())return;e.preventDefault();acc-=e.deltaY;let s=S.size;while(Math.abs(acc)>12){const k=Math.sign(acc);acc-=k*12;s+=k}setSize(s)},{passive:false});
