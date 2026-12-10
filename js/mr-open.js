@@ -98,14 +98,17 @@ function draw(cv,g,t,gt){const G=geo(),p=DPR();
   goo(g,blobDots(gt,smooth(E(s,OPENS,.6)),15).map(([dx,dy,rr])=>[bc[0]+dx*G.u,bc[1]+dy*G.u,rr*G.u]),G.u);
 }
 
+/* true once the split's top half has lifted fully off the screen (s = seconds since T2) */
+function topGone(s){const G=geo(),BY=G.st+LAYOUT.barY*G.u;return inout(E(s,PART_AT,PART))*(BY+30)>=BY+.8}
+
 /* plays the opening on #mrOpen. onStart(tLib) tells the library when (on the shared clock) the transition starts. Resolves when done or skipped. */
 export function playOpening({onStart,skipNow=false}={}){
   const cv=document.getElementById('mrOpen'),g=cv.getContext('2d'),t0=now();
   onStart?.(t0+T2-LEAD);
   return new Promise(async res=>{
     const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
-    /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the screen starts to split */
-    const light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent'};
+    /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the top half has lifted off the screen */
+    const light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent';if(theme)theme.content='#f2f0ea'};
     let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content='#f2f0ea';res()};
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
@@ -116,7 +119,7 @@ export function playOpening({onStart,skipNow=false}={}){
     await Promise.race([Promise.all(fonts).catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
     if(done)return;
     const s0=now();onStart?.(s0+T2-LEAD);   // the clock starts once the fonts are in
-    (function loop(){if(done)return;const gt=now(),t=gt-s0;if(t>=END)return finish();if(t>=T2)light();   // from here the library shows through around the black
+    (function loop(){if(done)return;const gt=now(),t=gt-s0;if(t>=END)return finish();if(t>=T2)cv.style.background='transparent';if(topGone(t-T2))light();   // from T2 the library shows through around the black
     try{draw(cv,g,t,gt)}catch(e){console.warn('opening',e);return skip()}requestAnimationFrame(loop)})();
   });
 }
