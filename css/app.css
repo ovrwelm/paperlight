@@ -6,6 +6,8 @@
 @font-face{font-family:"Fraunces V";src:url(../fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:block}
 @font-face{font-family:"Fraunces V";src:url(../fonts/fraunces-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:block}
 @font-face{font-family:"Instrument V";src:url(../fonts/instrument.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}
+@font-face{font-family:"Funnel Display";src:url(../fonts/funnel-display.woff2) format("woff2");font-weight:300 800;font-display:block}
+@font-face{font-family:"Martian Mono";src:url(../fonts/martian-mono.woff2) format("woff2");font-weight:100 800;font-display:block}
 @font-face{font-family:"Literata V";src:url(../fonts/literata.woff2) format("woff2");font-weight:200 900;font-style:normal;font-display:block}
 @font-face{font-family:"Literata V";src:url(../fonts/literata-italic.woff2) format("woff2");font-weight:200 900;font-style:italic;font-display:block}
 :root{--bg:#d8d6d1;--ink:#2f2d2a;--mute:#5c5a56;--rule:#2f2d2a;--soft:#cfcdc8;
