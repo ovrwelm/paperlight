@@ -1,5 +1,5 @@
 /* m-reader opening, in white on matte black: the folded-plane mark, "m-reader" and the SIG readout play;
-   then the black pulls in from every edge straight down to the menu spot and opens into the wobbling blob.
+   then the loading bar's line spreads to the edges, the screen splits along it, and the lower half pulls in to the menu spot and opens into the wobbling blob.
    The library fades in underneath (js/mr-lib.js) once the black lands, on the same clock. Tap anywhere to skip. */
 import {TAU,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre} from './mr-blob.js';
 
@@ -12,9 +12,11 @@ const mono=(g,px)=>{g.font=`400 ${px}px "Martian Mono",monospace`;g.letterSpacin
 export const LAYOUT={logoX:99.5,logoY:264.5,logoSize:161,titleX:180,titleY:475,titleSize:14,titleSpacing:14,barY:242,barWidth:168,barText:4};
 let X0,Y0,S,NY,FONT,TRE,TX;
 const WORD='m-reader',OPEN_DUR=2.9;
-/* after T2 the black pulls in to the menu spot (S0 s), rests as a ball, then opens into the blob by END.
-   LEAD: the library's intro clock runs this far ahead of T2, so its books start fading in as the black lands */
-export const T2=3.2,S0=.8,OPENS=S0+.25,END=T2+OPENS+.7,LEAD=2.75-S0;
+/* after T2 the bar's line spreads (SPREAD s), the screen splits (from PART_AT) and the lower half pulls in to the menu spot (from SQ_AT);
+   the library fades in from S0, the ball opens into the blob from OPENS and the opening is gone at END.
+   LEAD: the library's intro clock runs this far ahead of T2, so its books start fading in at S0 */
+const SPREAD=.6,PART_AT=SPREAD+.12,PART=1,SQ_AT=PART_AT+.75;
+export const T2=3.2,S0=SQ_AT+.4,OPENS=S0+.25,END=T2+OPENS+.7,LEAD=2.75-S0;
 /* on the library's intro clock: when the MENU label starts to show (just after the blob starts to open), and when the library's own blob takes over */
 export const LAB_AT=LEAD+OPENS+.15,HANDOFF=LEAD+END-T2;
 
@@ -69,20 +71,30 @@ function glow(g,t,G,p){const x=(t-GLOW_AT)/GLOW_LEN;if(x<=0||x>=1)return;const k
 const GRAINC=mk();
 function grain(w,h){if(GRAINC.width===w&&GRAINC.height===h)return GRAINC;GRAINC.width=w;GRAINC.height=h;const g=GRAINC.getContext('2d');let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
   for(const c of ['rgba(255,255,255,.07)','rgba(0,0,0,.25)']){g.fillStyle=c;for(let i=0,n=w*h/52;i<n;i++)g.fillRect(r()*w,r()*h,1.4,1.4)}return GRAINC}
-function blobAt(c,x,y,r,wob,ph){c.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,rr=r+wob*(Math.sin(3*a+ph)*.6+Math.sin(5*a-ph*.8)*.4);i?c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
 
 /* one frame at time t (seconds since the opening started). gt = the shared clock the blob turns on */
 function draw(cv,g,t,gt){const G=geo(),p=DPR();
   if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p)}
   size(cv.width,cv.height);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
   if(t<T2){g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);g.globalAlpha=smooth(E(t,0,.4));g.drawImage(grain(cv.width,cv.height),0,0);g.globalAlpha=1;const [w,[y0,bh]]=whites(t,G,p);g.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh);glow(g,t,G,p);return}
-  /* the black pulls in from every edge straight to the menu spot (the library shows through around it), then opens into the blob */
-  const s=t-T2,bc=blobCentre()||[G.ox+180*G.u,G.H-60*G.u],R=15*G.u;g.setTransform(p,0,0,p,0,0);
-  if(s<S0){const a=smooth(E(s,0,S0)),far=Math.hypot(Math.max(bc[0],G.W-bc[0]),bc[1])+8;
-    if(SNAP.dataset.at!==sized){SNAP.dataset.at=sized;const q=SNAP.getContext('2d');q.clearRect(0,0,SNAP.width,SNAP.height);q.drawImage(whites(T2-.001,G,p)[0],0,0)}
-    g.save();blobAt(g,bc[0],bc[1],lerp(far,R,a),7*G.u*Math.sin(Math.PI*a),s*9);g.fillStyle=BG;g.fill();g.clip();g.drawImage(grain(cv.width,cv.height),0,0,G.W,G.H);
-    const sc=lerp(1,.08,smooth(E(s/S0,0,.8))),al=1-smooth(E(s/S0,.05,.5));   // the white marks are pulled in with it and fade
-    if(al>0){g.globalAlpha=al;g.drawImage(SNAP,0,0,SNAP.width,SNAP.height,bc[0]*(1-sc),bc[1]*(1-sc),G.W*sc,G.H*sc)}g.restore();return}
+  /* the loading bar's line spreads out to both edges, then the screen splits along it: the top half lifts away,
+     the bottom half (logo and title still on it) slides down and pulls in to the menu spot, then opens into the blob */
+  const s=t-T2,bc=blobCentre()||[G.ox+180*G.u,G.H-60*G.u],R=15*G.u,{W,H,u}=G,[CX,CY]=bc;g.setTransform(p,0,0,p,0,0);
+  if(s<SQ_AT+.55){
+    if(SNAP.dataset.at!==sized){SNAP.dataset.at=sized;const q=SNAP.getContext('2d');q.fillStyle=BG;q.fillRect(0,0,SNAP.width,SNAP.height);q.drawImage(grain(SNAP.width,SNAP.height),0,0);
+      const [w,[y0,bh]]=whites(T2-.001,G,p);q.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh)}
+    const BY=G.st+LAYOUT.barY*u,BX0=G.ox+(180-LAYOUT.barWidth/2)*u,BX1=G.ox+(180+LAYOUT.barWidth/2)*u,
+      e=inout(E(s,0,SPREAD)),ox=E(s,PART_AT,PART),o=inout(ox),bow=20*u*Math.sin(Math.PI*ox),ks=inout(E(s,SQ_AT,.55)),
+      yu=BY+.8-o*(BY+30),top=BY-.8+o*(CY-R-BY),x0=lerp(0,CX-R,ks),x1=lerp(W,CX+R,ks),bot=lerp(H+2,CY+R,ks),rad=R*ks,b=bow*(1-ks),mx=(x0+x1)/2;
+    const upper=()=>{g.beginPath();g.moveTo(0,-60);g.lineTo(W,-60);g.lineTo(W,yu);g.quadraticCurveTo(W/2,yu+2*bow,0,yu);g.closePath()},
+      lower=()=>{g.beginPath();g.moveTo(x0+rad,top);g.quadraticCurveTo(mx,top-2*b,x1-rad,top);g.arcTo(x1,top,x1,top+rad,rad);g.lineTo(x1,bot-rad);g.arcTo(x1,bot,x1-rad,bot,rad);g.lineTo(x0+rad,bot);g.arcTo(x0,bot,x0,bot-rad,rad);g.lineTo(x0,top+rad);g.arcTo(x0,top,x0+rad,top,rad);g.closePath()};
+    const hud=E(s,0,.3);   // the SIG / VOL. I readout fades out as the line spreads
+    for(const path of [upper,lower]){g.save();path();g.clip();g.drawImage(SNAP,0,0,W,H);
+      if(hud>0){g.beginPath();g.rect(0,BY-8*u,W,7.6*u);g.clip();g.globalAlpha=hud;g.fillStyle=BG;g.fillRect(0,0,W,H);g.drawImage(grain(cv.width,cv.height),0,0,W,H)}g.restore()}
+    g.fillStyle=g.strokeStyle=FG;g.lineWidth=u;
+    if(ox<=0)g.fillRect(lerp(BX0,-1,e),BY,lerp(BX1-BX0,W+2,e),u);   // the line spreads both ways to the edges
+    else{const al=1-E(s,PART_AT+.25,.4);if(al>0){g.globalAlpha=al;g.beginPath();g.moveTo(0,yu);g.quadraticCurveTo(W/2,yu+2*bow,W,yu);g.moveTo(0,top);g.quadraticCurveTo(mx,top-2*b,W,top);g.stroke();g.globalAlpha=1}}
+    return}
   goo(g,blobDots(gt,smooth(E(s,OPENS,.6)),15).map(([dx,dy,rr])=>[bc[0]+dx*G.u,bc[1]+dy*G.u,rr*G.u]),G.u);
 }
 
@@ -92,7 +104,7 @@ export function playOpening({onStart,skipNow=false}={}){
   onStart?.(t0+T2-LEAD);
   return new Promise(async res=>{
     const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
-    /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the black starts to shrink */
+    /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the screen starts to split */
     const light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent'};
     let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content='#f2f0ea';res()};
     const skip=()=>{onStart?.(now()-99);finish()};
