@@ -3,7 +3,7 @@
    The library fades in underneath (js/mr-lib.js) once the black lands, on the same clock. Tap anywhere to skip. */
 import {TAU,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre} from './mr-blob.js';
 
-const FG='#f2f0ea',BG='#181818';   // the opening plays in white on black
+const FG='#f2f0ea',BG='#181818';   // the opening plays in white on matte black
 /* the look, as tuned in the blur demo: motion blur on what moves, a light fuzz in the white, a glow as the square seals (at 1.32 s) */
 const BLUR=2,GRAIN=.2,GRAIN_SIZE=.5,GLOW=.6,GLOW_AT=1.32-.25,GLOW_LEN=1.2,SEAL=1.32;
 const ratchet=(x,n)=>{x=cl(x);if(x>=1)return 1;const y=x*n,i=Math.floor(y);return (i+inout(cl((y-i)*3)))/n};
@@ -65,18 +65,22 @@ function soft(g,src,r,p,al){const k=r*p/1.3,k1=Math.sqrt(k),w1=Math.max(1,Math.r
 /* the glow as the square seals: rises fast, then fades over the rest of its length */
 function glow(g,t,G,p){const x=(t-GLOW_AT)/GLOW_LEN;if(x<=0||x>=1)return;const k=GLOW*(x<.2?smooth(x/.2):1-smooth((x-.2)/.8));
   paint(LG,t,G,p,band(G,p),1,[mark]);g.globalCompositeOperation='lighter';soft(g,LG,6,p,Math.min(1,.55*k));soft(g,LG,18,p,Math.min(1,.45*k));g.globalCompositeOperation='source-over'}
+/* fine speckle that makes the black matte */
+const GRAINC=mk();
+function grain(w,h){if(GRAINC.width===w&&GRAINC.height===h)return GRAINC;GRAINC.width=w;GRAINC.height=h;const g=GRAINC.getContext('2d');let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(const c of ['rgba(255,255,255,.07)','rgba(0,0,0,.25)']){g.fillStyle=c;for(let i=0,n=w*h/52;i<n;i++)g.fillRect(r()*w,r()*h,1.4,1.4)}return GRAINC}
 function blobAt(c,x,y,r,wob,ph){c.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,rr=r+wob*(Math.sin(3*a+ph)*.6+Math.sin(5*a-ph*.8)*.4);i?c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
 
 /* one frame at time t (seconds since the opening started). gt = the shared clock the blob turns on */
 function draw(cv,g,t,gt){const G=geo(),p=DPR();
   if(cv.width!==Math.round(G.W*p)||cv.height!==Math.round(G.H*p)){cv.width=Math.round(G.W*p);cv.height=Math.round(G.H*p)}
   size(cv.width,cv.height);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
-  if(t<T2){g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);const [w,[y0,bh]]=whites(t,G,p);g.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh);glow(g,t,G,p);return}
+  if(t<T2){g.fillStyle=BG;g.fillRect(0,0,cv.width,cv.height);g.drawImage(grain(cv.width,cv.height),0,0);const [w,[y0,bh]]=whites(t,G,p);g.drawImage(w,0,y0,w.width,bh,0,y0,w.width,bh);glow(g,t,G,p);return}
   /* the black pulls in from every edge straight to the menu spot (the library shows through around it), then opens into the blob */
   const s=t-T2,bc=blobCentre()||[G.ox+180*G.u,G.H-60*G.u],R=15*G.u;g.setTransform(p,0,0,p,0,0);
   if(s<S0){const a=smooth(E(s,0,S0)),far=Math.hypot(Math.max(bc[0],G.W-bc[0]),bc[1])+8;
     if(SNAP.dataset.at!==sized){SNAP.dataset.at=sized;const q=SNAP.getContext('2d');q.clearRect(0,0,SNAP.width,SNAP.height);q.drawImage(whites(T2-.001,G,p)[0],0,0)}
-    g.save();blobAt(g,bc[0],bc[1],lerp(far,R,a),7*G.u*Math.sin(Math.PI*a),s*9);g.fillStyle=BG;g.fill();g.clip();
+    g.save();blobAt(g,bc[0],bc[1],lerp(far,R,a),7*G.u*Math.sin(Math.PI*a),s*9);g.fillStyle=BG;g.fill();g.clip();g.drawImage(grain(cv.width,cv.height),0,0,G.W,G.H);
     const sc=lerp(1,.08,smooth(E(s/S0,0,.8))),al=1-smooth(E(s/S0,.05,.5));   // the white marks are pulled in with it and fade
     if(al>0){g.globalAlpha=al;g.drawImage(SNAP,0,0,SNAP.width,SNAP.height,bc[0]*(1-sc),bc[1]*(1-sc),G.W*sc,G.H*sc)}g.restore();return}
   goo(g,blobDots(gt,smooth(E(s,OPENS,.6)),15).map(([dx,dy,rr])=>[bc[0]+dx*G.u,bc[1]+dy*G.u,rr*G.u]),G.u);
