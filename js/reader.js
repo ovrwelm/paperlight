@@ -5,6 +5,7 @@ import {Books,Files} from './store.js';
 import {openEpub,openReflow,needPdf} from './books.js';
 import {lookup} from './dict.js';
 import {feedHTML,wireFeed} from './feed.js';
+import {setBar} from './bar.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const B=document.body,root=document.documentElement;
@@ -97,8 +98,7 @@ function bionic(rootEl,strength){
 const FONTS={literata:'"Literata V",Georgia,serif',newyork:'ui-serif,"New York","Iowan Old Style",Georgia,serif',charter:'Charter,"Bitstream Charter","Charis SIL",Georgia,serif',
   iowan:'"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif',georgia:'Georgia,serif',sans:'-apple-system,system-ui,"Segoe UI",Roboto,sans-serif'};
 /* the phone's status bar follows Feed's Instagram day / night colours, and goes back to the book theme afterwards */
-function themeColor(fd){const m=document.querySelector('meta[name=theme-color]');if(!m)return;
-  m.content=fd==='day'?'#ffffff':fd==='night'?'#000000':(root.style.getPropertyValue('--bg').trim()||m.content)}
+function themeColor(fd){setBar(fd==='day'?'#ffffff':fd==='night'?'#000000':root.style.getPropertyValue('--bg').trim())}
 export function applyType(){
   const st=root.style;
   st.setProperty('--font',FONTS[S.font]||FONTS.literata);st.setProperty('--fs',S.size+'px');st.setProperty('--lh',S.lh);

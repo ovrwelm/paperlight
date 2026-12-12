@@ -2,6 +2,7 @@
    then the loading bar's line spreads to the edges, the screen splits along it, and the lower half pulls in to the menu spot and opens into the wobbling blob.
    The library fades in underneath (js/mr-lib.js) once the black lands, on the same clock. Tap anywhere to skip. */
 import {TAU,cl,E,lerp,inout,smooth,DPR,now,geo,blobDots,goo,blobCentre} from './mr-blob.js';
+import {setBar,holdBar} from './bar.js';
 
 const FG='#f2f0ea',BG='#181818';   // the opening plays in white on matte black
 /* the look, as tuned in the blur demo: motion blur on what moves, a light fuzz in the white, a glow as the square seals (at 1.32 s) */
@@ -106,10 +107,10 @@ export function playOpening({onStart,skipNow=false}={}){
   const cv=document.getElementById('mrOpen'),g=cv.getContext('2d'),t0=now();
   onStart?.(t0+T2-LEAD);
   return new Promise(async res=>{
-    const theme=document.querySelector('meta[name=theme-color]');if(theme)theme.content=BG;   // Safari's own bar matches the black while it plays
+    const release=holdBar(BG);   // Safari's own bar matches the black while it plays (bar.js)
     /* newer Safari colours its bar from the page itself, so the page stays black (html.mr-dark) until the top half has lifted off the screen */
-    const lib=()=>document.documentElement.classList.contains('mr-night')?'#2a2a29':'#f2f0ea',light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent';if(theme)theme.content=lib()};
-    let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();if(theme)theme.content=lib();res()};
+    const lib=()=>document.documentElement.classList.contains('mr-night')?'#2a2a29':'#f2f0ea',light=()=>{document.documentElement.classList.remove('mr-dark');cv.style.background='transparent';setBar(lib());release()};
+    let done=false;const finish=()=>{if(done)return;done=true;light();cv.remove();res()};
     const skip=()=>{onStart?.(now()-99);finish()};
     if(skipNow)return skip();
     cv.addEventListener('pointerdown',skip);

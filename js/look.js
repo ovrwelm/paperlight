@@ -1,3 +1,4 @@
+import {setBar} from './bar.js';
 /* Paperlight look: settings, the e-paper light model, panel grain, refresh flashes, springs. */
 export const DEF={theme:'cozy',device:'pw',ambient:'auto',light:35,warmth:20,font:'literata',size:18,bold:1,lh:'1.5',align:'justify',
   layout:'single',feedTheme:'day',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',bars:'page',
@@ -69,7 +70,7 @@ export function applyTheme(){
     root.style.setProperty('--grain-o',(fxo*d.grain).toFixed(2));
     const s=(c.P.ambShare*0.075*fxo).toFixed(3);
     root.style.setProperty('--lightgrad',fxo?`linear-gradient(128deg,rgb(255 255 255/${s}) 0%,transparent 48%,rgb(0 0 0/${(s*0.9).toFixed(3)}) 100%)`:'none');}
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c.bg;
+  setBar(c.bg);
   root.style.setProperty('--warm-o',ink?0:(S.swarm/100*0.42).toFixed(3));
   root.style.setProperty('--dim-o',ink?0:(S.dim/100).toFixed(2));
   root.style.setProperty('--fw',400+S.bold*35+(ink?15:0));

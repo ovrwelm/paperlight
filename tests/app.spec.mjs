@@ -267,6 +267,22 @@ test('night mode: opening a book keeps the Safari bar dark until the page arrive
   expect(await page.evaluate(()=>document.body.style.background)).toBe('');
 });
 
+test('opening a book changes the Safari bar once: no flicker between library and book colours',async({page})=>{
+  // Before Dec 11, 2026, eight files set the bar themselves and it flipped 4 times in 0.6 s. Now only js/bar.js sets it.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await openApp(page);
+  await expect(page.locator('#mrOpen')).toHaveCount(0,{timeout:15_000});   // the opening has finished
+  await page.waitForTimeout(500);
+  await page.evaluate(()=>{const m=document.querySelector('meta[name=theme-color]');window.barChanges=[];
+    new MutationObserver(()=>barChanges.push(m.content)).observe(m,{attributes:true})});
+  await page.getByRole('button',{name:/^The Great Gatsby/}).click();
+  await page.locator('[data-read]').click();
+  await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
+  await expect(page.locator('canvas.mr-enter')).toHaveCount(0,{timeout:10_000});
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(()=>window.barChanges)).toHaveLength(1);
+});
+
 test('press and hold a book: the Annotated page lists its actions and CLOSE brings the library back',async({page})=>{
   await openApp(page);
   const bk=page.getByRole('button',{name:/^Walden/}),r=await bk.boundingBox();

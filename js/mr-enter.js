@@ -6,6 +6,7 @@
 import {TAU,cl,E,lerp,smooth,DPR,now,geo,pal} from './mr-blob.js';
 import {themeColours} from './look.js';
 import {info} from './mr-lib.js';
+import {holdBar} from './bar.js';
 
 const TT=.3,END=TT+2.05;
 const rgb=h=>{const n=parseInt(String(h).replace('#','').slice(0,6),16);return [n>>16&255,n>>8&255,n&255]};
@@ -18,11 +19,10 @@ export function enterBook(b,btn,{show,open,fail}){const {bg:PAPER,ink:INK}=pal()
   btn.style.visibility='hidden';
   let t0=now(),swapped=false,ok=false,err=null,held=0,col=null;
   /* Safari tints its bar from theme-color and the page background: both keep the library colour until the cover has faded halfway to the book's */
-  const meta=document.querySelector('meta[name=theme-color]'),pin=[document.documentElement,document.body];let want=null,pinned=false;
-  const keep=()=>{if(meta&&meta.content!==PAPER){want=meta.content;meta.content=PAPER}};
-  const mo=new MutationObserver(keep);   // the reader sets the bar as it loads: put it back before Safari paints
-  const hold=()=>{pinned=true;keep();pin.forEach(el=>el.style.background=PAPER);if(meta)mo.observe(meta,{attributes:true})};
-  const letGo=()=>{if(!pinned)return;pinned=false;mo.disconnect();pin.forEach(el=>el.style.removeProperty('background'));if(meta&&want)meta.content=want};
+  const pin=[document.documentElement,document.body];let pinned=false,release=null;
+  /* the reader sets the bar as it loads: holdBar keeps the library colour and puts the reader's on at release (bar.js) */
+  const hold=()=>{pinned=true;release=holdBar(PAPER);pin.forEach(el=>el.style.background=PAPER)};
+  const letGo=()=>{if(!pinned)return;pinned=false;pin.forEach(el=>el.style.removeProperty('background'));release()};
   /* where the text column sits: live once the reader is showing, estimated before */
   const column=G=>{const v=document.getElementById('view'),r=v&&!document.getElementById('read').hidden?v.getBoundingClientRect():null;
     if(r&&r.width)return {L:r.left,R:r.right,top:r.top,bot:r.bottom};const m=+(window.__pl?.S?.margin||26);return {L:m,R:G.W-m,top:G.st+40,bot:G.H-G.sb-40}};

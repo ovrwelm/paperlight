@@ -6,6 +6,7 @@ import {Books} from './store.js';
 import {esc} from './look.js';
 import {feedHTML,wireFeed,buildPosts} from './feed.js';
 import {tick} from './mr-read.js';
+import {setBar,barWanted} from './bar.js';
 
 const $=s=>document.querySelector(s),B=document.body;
 const HP='<path d="M20.8 5a5.2 5.2 0 0 0-7.4 0L12 6.4 10.6 5a5.2 5.2 0 0 0-7.4 7.4l1.4 1.4L12 21.2l7.4-7.4 1.4-1.4a5.2 5.2 0 0 0 0-7.4z"/>';
@@ -78,7 +79,7 @@ async function openMg(){
   ls('mgOpening','1');   // still here after a reload = this phone crashed opening m-gram
   await render(I.ch);const e=findEntry();entry={ch:I.ch,...e};spot={...entry};
   const el=showSpot(e.post,e.slide);
-  B.classList.add('mg-on','mg-tr');themeWas=$('meta[name=theme-color]')?.content||'';themeColor();
+  B.classList.add('mg-on','mg-tr');themeWas=barWanted();themeColor();
   await play(true,el);root.style.opacity='';B.classList.remove('mg-tr');shown=true;busy=false;
   setTimeout(()=>ls('mgOpening',null),3000);
 }
@@ -95,7 +96,7 @@ async function closeMg(){
   const el=postEls()[spot.post];
   if(el&&Math.abs(topOf(el)-scr.scrollTop)>2){scr.scrollTo({top:topOf(el),behavior:'smooth'});await new Promise(r=>setTimeout(r,320))}
   B.classList.add('mg-tr');await play(false,el);
-  root.hidden=true;B.classList.remove('mg-on','mg-tr');const m=$('meta[name=theme-color]');if(m&&themeWas)m.content=themeWas;
+  root.hidden=true;B.classList.remove('mg-on','mg-tr');if(themeWas)setBar(themeWas);
   shown=false;busy=false;
 }
 /* the pitch's steps, played forward (page -> feed) or exactly backwards. Sizes come from the live page and post. */
@@ -117,7 +118,7 @@ async function play(fwd,el){
 }
 
 /* ---------- look: night mode, avatar photo and ring ---------- */
-function themeColor(){const m=$('meta[name=theme-color]');if(m)m.content=book?.mgNight?'#000000':'#ffffff'}
+function themeColor(){setBar(book?.mgNight?'#000000':'#ffffff')}
 function paintLook(){root.classList.toggle('night',!!book.mgNight);
   if(book.avatar)root.style.setProperty('--pic',`url("${book.avatar}")`);else root.style.removeProperty('--pic');
   root.classList.toggle('pic',!!book.avatar);ring()}

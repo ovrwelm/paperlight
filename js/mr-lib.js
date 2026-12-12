@@ -9,6 +9,7 @@ import {coverFor,forgetCover} from './covers.js';
 import {Books,Files} from './store.js';
 import {LAB_AT,HANDOFF} from './mr-open.js';
 import {openEpub} from './books.js';
+import {setBar,holdBar} from './bar.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let NIGHT=false;
@@ -232,7 +233,7 @@ function frame(){requestAnimationFrame(frame);const lib=$('#lib');if(document.hi
 /* ---------- night mode: DAY · NIGHT in the header; the change spreads from it in printed dots (a view transition clipped to a halftone) ---------- */
 function togBar(){const t=$('#mrTog');if(!t)return;const s=t.querySelectorAll('span')[NIGHT?1:0];t.style.setProperty('--tx',(s.offsetLeft+s.offsetWidth/2)+'px')}
 function applyNight(on){NIGHT=on;document.documentElement.classList.toggle('mr-night',on);const t=$('#mrTog');t?.setAttribute('aria-pressed',on);togBar();
-  if(!$('#mrOpen')&&!B.classList.contains('reading'))document.querySelector('meta[name=theme-color]').content=pal().bg}
+  if(!B.classList.contains('reading'))setBar(pal().bg)}   // while the opening plays it holds the bar (bar.js)
 function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
   if(!document.startViewTransition||reduced())return applyNight(on);
   const r=$('#mrTog').getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2,root=document.documentElement,W=innerWidth,Hh=innerHeight,
@@ -243,9 +244,9 @@ function toggleNight(){const on=!NIGHT;H.S.night=on;H.save();
   clip(0);root.classList.add('mr-ht');
   /* Safari tints its bar from theme-color and the page background, so both keep the old colour (only html and body: #lib is inside the live new view)
      until the dots have filled the top edge of the screen (its far corner is solid) */
-  const old=pal().bg,meta=document.querySelector('meta[name=theme-color]'),hold=[root,B],corner=Math.max(Math.hypot(ox,oy),Math.hypot(W-ox,oy));let held=true;
-  const letGo=()=>{if(!held)return;held=false;hold.forEach(el=>el.style.removeProperty('background'));applyNight(on)};
-  const vt=document.startViewTransition(()=>{applyNight(on);if(meta)meta.content=old});
+  const old=pal().bg,release=holdBar(old),hold=[root,B],corner=Math.max(Math.hypot(ox,oy),Math.hypot(W-ox,oy));let held=true;
+  const letGo=()=>{if(!held)return;held=false;hold.forEach(el=>el.style.removeProperty('background'));applyNight(on);release()};
+  const vt=document.startViewTransition(()=>applyNight(on));
   vt.ready.then(()=>{hold.forEach(el=>el.style.background=old);const t0=now();
     (function f(){const e=inout(cl((now()-t0)/DUR));clip(e);if((e*1.25-.237)*D-8>=corner)letGo();if(e<1)requestAnimationFrame(f)})()}).catch(()=>{});
   vt.finished.finally(()=>{letGo();root.classList.remove('mr-ht');root.style.removeProperty('--mr-ht')})}
