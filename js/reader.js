@@ -1,6 +1,6 @@
 /* Paperlight reader: chapter pagination, e-paper page turns, saved spot, contents, bookmarks,
    tap-a-word dictionary, bionic-style bolding, and PDFs shown as original pages. */
-import {S,save,isInk,DEV,wait,reduced,fullFlash,isFlashing,esc} from './look.js';
+import {S,save,isSpread,isInk,DEV,wait,reduced,fullFlash,isFlashing,esc} from './look.js';
 import {Books,Files} from './store.js';
 import {openEpub,openReflow,needPdf} from './books.js';
 import {lookup} from './dict.js';
@@ -102,7 +102,7 @@ function themeColor(fd){const m=document.querySelector('meta[name=theme-color]')
 export function applyType(){
   const st=root.style;
   st.setProperty('--font',FONTS[S.font]||FONTS.literata);st.setProperty('--fs',S.size+'px');st.setProperty('--lh',S.lh);
-  const measure=((view?.clientWidth)||340)/(S.layout==='spread'?2:1)/(S.size*0.47);
+  const measure=((view?.clientWidth)||340)/(isSpread()?2:1)/(S.size*0.47);
   /* Kindle's typesetting falls back to ragged-right when lines get short */
   st.setProperty('--align',S.align==='justify'&&measure<34?'left':S.align);
   st.setProperty('--mx',(isPdf()?6:+S.margin)+'px');
@@ -121,7 +121,7 @@ function layout(){
   const spare=lineH>8?H0-Math.floor(H0/lineH+0.001)*lineH:0;
   root.style.setProperty('--lift',Math.max(0,spare-3).toFixed(2)+'px');
   view.scrollTop=0;W=view.clientWidth;H=view.clientHeight;
-  const spread=S.layout==='spread';perView=spread?2:1;
+  const spread=isSpread();perView=spread?2:1;
   const gap=spread?Math.max(40,+S.margin*2):(+S.margin*3);
   const colw=spread?(W-gap)/2:W;
   root.style.setProperty('--gap',gap+'px');root.style.setProperty('--colw',colw+'px');root.style.setProperty('--colh',H+'px');
@@ -130,21 +130,23 @@ function layout(){
   const endX=($('#endmark')||flow.lastElementChild||flow).getBoundingClientRect().left-left;
   pages=Math.max(1,Math.floor((endX+1)/step)+1);
 }
+/* the exact spot from the last re-layout, reused until you turn a page: rounding it again on every window resize would creep backwards */
+let spot={};
 export function relayout(){
   if(!book)return;applyType();
   if(isPdf()){renderPdf();return}
-  const wasScroll=lastScroll,sf=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight),f=pages>perView?page/Math.max(1,pages-perView):0;
+  const wasScroll=lastScroll,sf=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight),f=spot.book===book&&spot.ch===ch&&spot.page===page&&spot.pages===pages?spot.f:pages>perView?page/Math.max(1,pages-perView):0;
   renderChapter();
   requestAnimationFrame(()=>{layout();lastScroll=scrollish();
     if(scrollish()){const fr=wasScroll?sf:f;view.scrollTop=fr*Math.max(0,view.scrollHeight-view.clientHeight)}
-    else goPage(Math.round((wasScroll?sf:f)*Math.max(0,pages-perView)),true);updateChrome()});
+    else{const fr=wasScroll?sf:f;goPage(Math.round(fr*Math.max(0,pages-perView)),true);spot={book,ch,page,pages,f:fr}}updateChrome()});
 }
 let lastScroll=false;
 let rt;function relayoutSoon(){clearTimeout(rt);rt=setTimeout(relayout,140)}
 /* page turns: one quick, smooth slide on every theme (no e-ink flash or ghosting) */
 const TURN=280;let ghostT;
 function setX(x,anim){curX=x;flow.style.transition=anim?`transform ${anim}ms cubic-bezier(.22,.9,.3,1)`:'none';flow.style.transform=`translate3d(${x}px,0,0)`}
-function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Math.min(maxP,p));if(S.layout==='spread')p-=p%2;page=p;
+function goPage(p,instant){const maxP=Math.max(0,pages-perView);p=Math.max(0,Math.min(maxP,p));if(perView===2)p-=p%2;page=p;
   if(scrollish()){view.scrollTop=p/Math.max(1,pages-1)*(view.scrollHeight-view.clientHeight);return}
   setX(-p*step,instant?0:TURN)}
 
@@ -459,7 +461,7 @@ export function listenSentences(){
 export async function focusSentence(s){
   const range=rangeFor(s.block,s.a,s.b),r=range.getClientRects()[0];if(!r)return;
   if(scrollish()){const vr=view.getBoundingClientRect();if(r.bottom>vr.bottom-20||r.top<vr.top)view.scrollTo({top:view.scrollTop+r.top-vr.top-vr.height*.3,behavior:'smooth'});await wait(350)}
-  else{let p=Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step));if(S.layout==='spread')p-=p%2;
+  else{let p=Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step));if(perView===2)p-=p%2;
     if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon();await wait(TURN+60)}}
   paintSel(rangeFor(s.block,s.a,s.b));
 }

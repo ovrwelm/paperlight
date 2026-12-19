@@ -1,6 +1,6 @@
 /* Paperlight look: settings, the e-paper light model, panel grain, refresh flashes, springs. */
 export const DEF={theme:'cozy',device:'pw',ambient:'auto',light:35,warmth:20,font:'literata',size:18,bold:1,lh:'1.5',align:'justify',
-  layout:'single',feedTheme:'day',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',bars:'page',
+  layout:'auto',feedTheme:'day',chrome:'kindle',margin:'26',refresh:'6',fx:'full',swarm:0,dim:0,progIdx:0,bionic:'off',lookup:'hold',bars:'page',
   voice:'Luna',speed:1,sort:'recent',view:'grid',pdfMode:'ask',sleep:0};
 export const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('paperlight')||'{}'))}catch(e){}
@@ -8,7 +8,10 @@ try{if(!localStorage.getItem('paperlight')&&document.documentElement.dataset.the
 /* the library layout used to share the key S.layout with the reading layout (single / two pages / scroll); now it has its own */
 const LIBL=['cozy','depth','open','riso','ridge','index'];
 if(!S.libLayout)S.libLayout=LIBL.includes(S.layout)?S.layout:'cozy';
-if(LIBL.includes(S.layout))S.layout='single';
+if(LIBL.includes(S.layout))S.layout='auto';
+if(!S.autoPages){S.autoPages=1;if(S.layout==='single')S.layout='auto'} /* once: the old default, One page, becomes Automatic */
+/* two pages side by side: picked, or Automatic in a window wider than any phone held sideways */
+export const isSpread=()=>S.layout==='spread'||S.layout==='auto'&&innerWidth>=1000;
 if(!S.czTheme){S.czTheme=1;S.theme='cozy'} /* once: Cozy becomes the reading theme */
 export const save=()=>{try{localStorage.setItem('paperlight',JSON.stringify(S))}catch(e){}};
 

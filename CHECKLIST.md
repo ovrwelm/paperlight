@@ -61,3 +61,10 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Works offline once loaded (installed to iPhone home screen)
 - [ ] On the iPhone home screen, the app fills the full screen
 - [ ] A new version shows up right away (the app reloads itself)
+
+## Desktop app (Windows)
+The "m-reader" shortcut on the Desktop opens the live site in its own Chrome window. Its books live in `C:\Users\danWAV\m-reader\library`: never delete that folder, and never change the shortcut's web address or folder (the books are tied to both).
+- [ ] The shortcut opens m-reader in its own window (no tabs or address bar) with the m-reader icon
+- [ ] With a mouse: left/right page edges and the arrow keys turn pages, press and hold a word shows its meaning, Add books opens the file picker
+- [ ] Closing and reopening keeps books and place, also with no internet
+- [ ] A wide window shows two pages, a narrow one shows one; a Format picked in Aa → Fine-tune everything (One page / Two pages / Scroll) always wins; phones stay on one page, also sideways

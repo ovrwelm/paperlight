@@ -9,7 +9,7 @@ const OPT={font:[['literata','Literata'],['newyork','New York'],['charter','Char
  lh:[['1.32','Snug'],['1.5','Normal'],['1.72','Airy']],align:[['justify','Justified'],['left','Ragged']],
  theme:[['cozy','Cozy'],['paper','Paper'],['eink','E-ink'],['einkdark','Ink dark'],['sepia','Sepia'],['night','Night']],
  device:[['pw','Paperwhite'],['clara','Clara BW'],['pearl','Classic']],ambient:[['auto','Auto'],['day','Daylight'],['room','Lamp'],['dim','Dim']],
- layout:[['single','One page'],['spread','Two pages'],['scroll','Scroll']],chrome:[['kindle','Kindle'],['kobo','Kobo'],['book','Print'],['none','Clean']],
+ layout:[['auto','Automatic'],['single','One page'],['spread','Two pages'],['scroll','Scroll']],chrome:[['kindle','Kindle'],['kobo','Kobo'],['book','Print'],['none','Clean']],
  margin:[['16','Narrow'],['26','Normal'],['40','Wide']],lookup:[['hold','Press and hold'],['tap','Tap']],fx:[['full','Real'],['soft','Subtle'],['off','Off']]};
 const SLD={light:100,warmth:100,swarm:100,dim:80};
 const LBL={font:'Font',bold:'Boldness',bionic:'Bionic',lh:'Spacing',align:'Alignment',theme:'Theme',device:'Device',ambient:'Room light',layout:'Format',chrome:'Page style',

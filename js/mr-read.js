@@ -1,6 +1,6 @@
 /* m-reader in-book controls: the black Ink Card menu (top-margin tap), LIBRARY / READER / M-GRAM pills, pinch for text size.
    Built from pitches/picked2.html (Ink Card) and picked.html. The page never dims while these are open. */
-import {S,save} from './look.js';
+import {S,save,isSpread} from './look.js';
 import * as R from './reader.js';
 import {stopListen} from './listen.js';
 import {buildAa} from './mr-aa.js';
@@ -10,7 +10,7 @@ import {initMgram} from './mgram.js';
 
 const $=s=>document.querySelector(s),B=document.body,root=document.documentElement;
 let H={},st='';
-if(S.layout==='feed')S.layout='single';   // Feed left the page layouts; m-gram replaces it
+if(S.layout==='feed')S.layout='auto';   // Feed left the page layouts; m-gram replaces it
 
 /* the pitch's mechanical click (and a buzz where the phone allows it) */
 let AC=null,lastT=0;
@@ -53,7 +53,7 @@ export const OPENERS={};   // later cards register what they need when shown
 /* ---------- the menu numbers ---------- */
 /* reader.js paginates per chapter, so book pages are estimated once per text size from the page's area */
 function est(){const I=R.info();if(!I)return null;if(I.pdf)return {...I,np:I.of,pg:I.cur};
-  const v=$('#view'),fs=+S.size||18,lh=+S.lh||1.5,cols=S.layout==='spread'?2:1;
+  const v=$('#view'),fs=+S.size||18,lh=+S.lh||1.5,cols=isSpread()?2:1;
   const lines=Math.max(1,Math.floor(v.clientHeight/(fs*lh))),cpl=Math.max(8,v.clientWidth/cols/(fs*.5));
   const np=Math.max(1,Math.round(I.total/(lines*cpl*cols)));
   return {...I,np,pg:Math.min(np,Math.max(1,Math.ceil(I.f*np-.01)))}}

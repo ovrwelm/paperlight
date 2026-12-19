@@ -282,3 +282,33 @@ test('press and hold a book: the Annotated page lists its actions and CLOSE brin
   await expect(sh).not.toHaveClass(/open/);
   await expect(page.getByRole('button',{name:/^Walden/})).toBeVisible();
 });
+
+test('Automatic format: two pages in a wide window, one in a narrow one or on a phone held sideways; a picked format wins',async({page})=>{
+  const cols=()=>page.evaluate(()=>{const v=document.querySelector('#view').clientWidth,c=parseFloat(document.documentElement.style.getPropertyValue('--colw'));return Math.round(v/c)});
+  const firstWord=()=>page.evaluate(()=>{const v=document.querySelector('#view').getBoundingClientRect(),w=document.createTreeWalker(document.querySelector('#flow'),NodeFilter.SHOW_TEXT);let n=0,t;
+    while(t=w.nextNode()){for(let i=0;i<t.length;i+=5){const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+1);const b=r.getClientRects()[0];if(b&&b.width&&b.left>=v.left-1&&b.top>=v.top-1)return n+i}n+=t.length}return -1});
+  // settings saved by an older version, where One page was simply the default
+  await page.addInitScript(()=>{if(!localStorage.getItem('paperlight'))localStorage.setItem('paperlight',JSON.stringify({layout:'single',czTheme:1,theme:'cozy'}))});
+  await openBook(page);
+  await expect.poll(cols).toBe(1);
+  await page.setViewportSize({width:932,height:430});
+  await page.waitForTimeout(500);expect(await cols()).toBe(1);
+  await page.setViewportSize({width:720,height:780});await page.waitForTimeout(500);
+  for(let i=0;i<5;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(400)}
+  const before=await firstWord();
+  await page.setViewportSize({width:1536,height:780});
+  await expect.poll(cols).toBe(2);
+  for(let i=0;i<3;i++){   // maximise and restore again and again: the place must not wander off
+    await page.setViewportSize({width:720,height:780});await expect.poll(cols).toBe(1);await page.waitForTimeout(400);
+    await page.setViewportSize({width:1536,height:780});await expect.poll(cols).toBe(2);await page.waitForTimeout(400)}
+  await page.setViewportSize({width:720,height:780});await expect.poll(cols).toBe(1);await page.waitForTimeout(400);
+  const after=await firstWord();
+  expect(after).toBe(before);   // the very same page
+  await page.evaluate(async()=>{const {S,save}=await import('/js/look.js');S.layout='single';save()});
+  await page.reload();
+  await page.setViewportSize({width:1536,height:780});
+  await page.getByRole('button',{name:/^The Great Gatsby/}).click();
+  await page.locator('[data-read]').click();
+  await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
+  await expect.poll(cols).toBe(1);
+});
