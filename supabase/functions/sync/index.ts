@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   try {
     if (p.action === "create") {
       const { error } = await db.from("sync_library").insert({ code_sha256 });
-      if (error?.code === "23505") return reply({ error: "Sync is already on with another device. Open Settings, Sync there and copy its code." }, 409);
+      if (error?.code === "23505") return reply({ error: "Sync isn’t open to everyone yet. If this is your own second device, join with the code from your first one." }, 409);
       if (error) throw error;
       return reply({ ok: true });
     }
