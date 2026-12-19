@@ -3,6 +3,7 @@
 import {test,expect} from '@playwright/test';
 import {createRequire} from 'node:module';import http from 'node:http';
 test.describe.configure({timeout:120_000});
+const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
 const JSZip=createRequire(import.meta.url)('../vendor/jszip.min.js');
 
 async function epub(title='Test Voyage'){
@@ -10,7 +11,8 @@ async function epub(title='Test Voyage'){
   z.file('mimetype','application/epub+zip');
   z.file('META-INF/container.xml','<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>');
   const n=[0,1,2,3];
-  z.file('c.opf',`<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>${title}</dc:title><dc:creator>A. Tester</dc:creator></metadata><manifest>${n.map(i=>`<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${n.map(i=>`<itemref idref="c${i}"/>`).join('')}</spine></package>`);
+  z.file('c.opf',`<package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata><dc:title>${title}</dc:title><dc:creator>A. Tester</dc:creator></metadata><manifest><item id="cov" href="cover.png" media-type="image/png" properties="cover-image"/>${n.map(i=>`<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${n.map(i=>`<itemref idref="c${i}"/>`).join('')}</spine></package>`);
+  z.file('cover.png',PNG);
   for(const i of n)z.file(`c${i}.xhtml`,`<html xmlns="${x}"><body><h2>Chapter ${i+1}</h2>${[...Array(40)].map((_,k)=>`<p>Chapter ${i+1}, paragraph ${k+1}. ${'The ship went on over the quiet water. '.repeat(8)}</p>`).join('')}</body></html>`);
   return {name:title+'.epub',mimeType:'application/epub+zip',buffer:await z.generateAsync({type:'nodebuffer'})}}
 
@@ -26,7 +28,7 @@ async function server(){
   await new Promise(r=>web.listen(0,'127.0.0.1',r));web.unref();const base='http://127.0.0.1:'+web.address().port;
   s.attach=async ctx=>{
     await ctx.route('**/functions/v1/sync',async r=>{const q=r.request();if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:cors});
-      s.calls++;ctx.calls=(ctx.calls||0)+1;const p=q.postDataJSON();
+      s.calls++;ctx.calls=(ctx.calls||0)+1;const p=q.postDataJSON();if(ctx.slow)await new Promise(r=>setTimeout(r,ctx.slow));
       if(p.action==='create'){if(s.code)return reply(r,{error:'already on'},409);s.code=p.code;return reply(r,{ok:true})}
       if(p.code!==s.code)return reply(r,{error:'That sync code isn’t right.'},403);
       const row=s.rows.get(p.key);
@@ -78,6 +80,7 @@ test('a book added and read on one device opens at the same place on the other, 
   const placeA=(await find(a))[0].progress;expect(placeA.pct).toBeGreaterThan(0);
   await join(b,code);
   await until(b,a,async()=>(await find(b)).map(x=>[x.progress.ch,x.progress.pct,x.marks.length]),[[placeA.ch,placeA.pct,1]]);
+  for(const d of [a,b])expect((await find(d))[0].hasCover).toBe(true);
   expect((await b.books()).length).toBe(4);   // 3 samples + 1, nothing doubled
   await b.open();expect(await b.page.evaluate(()=>window.__pl.R.position().pct)).toBeCloseTo(placeA.pct,3);
   // the second device reads on without internet, while the first one only opens the book and adds a bookmark
@@ -105,6 +108,23 @@ test('a book left open jumps to the place reached on the other device when you c
   await expect.poll(()=>a.page.evaluate(()=>window.__pl.R.position().pct),{timeout:15_000}).toBeCloseTo(pct,3);
   await expect(a.page.locator('#toast')).toHaveText('Moved to where you left off on your other device');
   await a.close();await a.sync();await b.sync();expect((await find(b))[0].progress.pct).toBeCloseTo(pct,3);
+  clean(a,b)});
+
+test('on a slow connection the newer place still wins when the book is opened with the Read button',async({browser},info)=>{
+  const srv=await server(),a=await device(browser,info,srv),b=await device(browser,info,srv);
+  const code=await turnOn(a);await a.add(await epub());await join(b,code);await until(b,a,async()=>(await find(b)).length,1);
+  await a.open();await a.next(5);await a.close();await a.sync();let pct=(await find(a))[0].progress.pct;
+  await b.page.emulateMedia({reducedMotion:'no-preference'});
+  for(const slow of [900,2500]){
+    /* the old place again on this device, then the answer comes during the Read animation or after the book is open */
+    await b.page.evaluate(async()=>{const {Books,KV}=await import('/js/store.js');const k=(await Books.all()).find(x=>x.title==='Test Voyage');
+      await Books.patch(k.id,c=>({...c,progress:{ch:0,frac:0,pct:0},placeAt:0}),true);await KV.set('sync',null)});
+    b.ctx.slow=slow;await b.page.reload();await b.page.waitForFunction(()=>window.__pl);await expect(b.page.locator('#mrOpen')).toHaveCount(0,{timeout:20_000});
+    await b.page.getByRole('button',{name:/^Test Voyage/}).click();await b.page.locator('[data-read]').click();
+    await expect.poll(()=>b.page.evaluate(()=>window.__pl.R.position()?.pct||0),{timeout:30_000}).toBeCloseTo(pct,3);
+    await expect(b.page.locator('#read article p').first()).toBeVisible({timeout:20_000});await expect(b.page.locator('.mr-enter')).toHaveCount(0,{timeout:20_000});
+    await b.next(1);await b.close();b.ctx.slow=0;await b.sync();
+    const now=(await find(b))[0].progress.pct;expect(now).toBeGreaterThan(pct);expect(now-pct).toBeLessThan(.05);pct=now}   // one page on, not a chapter
   clean(a,b)});
 
 test('two libraries that both hold the book become one, keeping the latest place',async({browser},info)=>{

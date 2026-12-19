@@ -140,14 +140,14 @@ async function loadLib(){books=(await Books.all().catch(()=>[])).filter(b=>!b.hi
   if(!measuring&&books.some(b=>!b.chLens&&(b.kind==='reflow'||b.kind==='epub'))){measuring=true;measure(books).then(ch=>{measuring=false;if(ch)loadLib()}).catch(()=>measuring=false)}}
 
 /* from the Leader Card's Read button: the m-reader transition (js/mr-enter.js); anything else opens straight away */
-let opening=false;
+/* the book is read again at the very last moment: sync may have brought a newer place since the tap, and an old copy must not win */
+const openNewest=async id=>{await fresh();const b=await Books.get(id);if(!b)throw new Error('This book was removed on another device.');return R.openBook(b)};
 async function openBookById(id,btn){
-  if(opening)return;opening=true;await fresh();opening=false;   // a second tap while the newest place is fetched does nothing
   const b=await Books.get(id);if(!b)return;
-  if(btn)return enterBook(b,btn,{show:()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')},open:()=>R.openBook(b),
+  if(btn)return enterBook(b,btn,{show:()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')},open:()=>openNewest(id),
     fail:e=>{console.error(e);toast(e.message||'This book could not be opened.');backToLib()}});
   await swapView(async()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')});
-  try{await R.openBook(b)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
+  try{await openNewest(id)}catch(e){console.error(e);toast(e.message||'This book could not be opened.');backToLib()}
 }
 const showLib=async()=>{$('#read').hidden=true;$('#lib').hidden=false;B.classList.remove('reading','pdf');B.dataset.layout='';await loadLib()};
 async function backToLib(){closeMenus();R.closeBook();clearSel();await swapView(showLib)}

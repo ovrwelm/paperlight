@@ -130,12 +130,12 @@ const skip=(k,why)=>{tried.set(k,{at:Date.now(),why});stuck=why},resting=k=>{con
 function filesSoon(){if(!filing)filing=files().catch(e=>{if(on()){state=e.message;console.warn('sync files',e)}}).finally(()=>{filing=null;show()})}
 const toData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 const MIME={epub:'application/epub+zip',pdf:'application/pdf',reflow:'application/json'};
-const byKey=async k=>(await Books.all()).find(b=>!b.hiddenCopy&&keyOf(b)===k);
+const byKey=async()=>new Map((await Books.all()).filter(b=>!b.hiddenCopy).map(b=>[keyOf(b),b]));
 async function files(){
-  const code=X.S.syncCode,mine=st;let did=false;stuck='';
+  const code=X.S.syncCode,mine=st,here=await byKey();let did=false;stuck='';
   for(const k of Object.keys(mine.rows)){still(code);
     const row=mine.rows[k],d=row.data;if(d.removed)continue;
-    const l=await byKey(k);
+    const l=here.get(k);
     if(d.sample){   /* samples come with the app: nothing to store. Bring one back only if another device uses it */
       if(!l&&(place(d)||d.back)&&!(await gones())[k]){X.S.samplesGone=(X.S.samplesGone||[]).filter(i=>i!==k);X.save();await X.seed();did=true}
       continue}
@@ -154,7 +154,7 @@ async function files(){
       const u=await call('download',{key:k}),r=await fetch(u.url);if(!r.ok)throw new Error('A book could not be fetched. It will be tried again.');
       const bytes=await r.arrayBuffer();
       if(await sha(bytes)!==k){skip(k,'One book arrived damaged and was not added.');continue}
-      still(code);const now=mine.rows[k].data;if(now.removed||await byKey(k)||(await gones())[k])continue;
+      still(code);const now=mine.rows[k].data;if(now.removed||(await byKey()).has(k)||(await gones())[k])continue;
       const id=uid();await Files.put(id,new Blob([bytes],{type:MIME[d.kind]||''}));
       await Books.put({...now,id,sha:k,cover:u.cover?await (await fetch(u.cover)).blob():null,base:baseOf(now,mine.who)});did=true;
       if(!X.reading())await X.loadLib()}}

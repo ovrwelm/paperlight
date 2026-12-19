@@ -284,6 +284,7 @@ test('press and hold a book: the Annotated page lists its actions and CLOSE brin
 });
 
 test('Automatic format: two pages in a wide window, one in a narrow one or on a phone held sideways; a picked format wins',async({page})=>{
+  test.slow();   // many window sizes: more than a minute on a busy computer
   const cols=()=>page.evaluate(()=>{const v=document.querySelector('#view').clientWidth,c=parseFloat(document.documentElement.style.getPropertyValue('--colw'));return Math.round(v/c)});
   const firstWord=()=>page.evaluate(()=>{const v=document.querySelector('#view').getBoundingClientRect(),w=document.createTreeWalker(document.querySelector('#flow'),NodeFilter.SHOW_TEXT);let n=0,t;
     while(t=w.nextNode()){for(let i=0;i<t.length;i+=5){const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+1);const b=r.getClientRects()[0];if(b&&b.width&&b.left>=v.left-1&&b.top>=v.top-1)return n+i}n+=t.length}return -1});
@@ -292,7 +293,7 @@ test('Automatic format: two pages in a wide window, one in a narrow one or on a 
   await openBook(page);
   await expect.poll(cols).toBe(1);
   await page.setViewportSize({width:932,height:430});
-  await page.waitForTimeout(500);expect(await cols()).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>{const v=document.querySelector('#view').clientWidth;return innerWidth===932&&v>600&&parseFloat(document.querySelector('#flow').style.width)===v})).toBe(true);expect(await cols()).toBe(1);   // once the new width is laid out
   await page.setViewportSize({width:720,height:780});await page.waitForTimeout(500);
   for(let i=0;i<5;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(400)}
   const before=await firstWord();

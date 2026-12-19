@@ -62,6 +62,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Reading works offline; when internet is back the latest real page turn wins. Only opening a book (or resizing the window) never counts as reading
 - [ ] Bookmarks, likes and notes made on two devices are all kept; one that is deleted goes away everywhere and does not come back
 - [ ] Coming back to a book left open jumps to the place reached on the other device, with a short message
+- [ ] On a slow connection the newer place still wins when a book is opened, even if it arrives while the book is opening
 - [ ] The same file on two devices becomes one book, not two
 - [ ] Remove says "from all your devices" and does that (samples too); a book read elsewhere after the removal stays; a book that only went missing from one device is fetched again
 - [ ] When the online copy is full (800 MB) or a book is over 50 MB, the book stays on its device, Sync says why, and the reading place still syncs

@@ -36,17 +36,17 @@ const isPdf=()=>book?.kind==='pdf';
 
 /* ---------- opening a book ---------- */
 export async function openBook(b){
-  closeBook(false);book=b;went=hand=false;B.classList.toggle('pdf',isPdf());
+  closeBook(false);book=b;went=hand=false;settling=true;B.classList.toggle('pdf',isPdf());
   const blob=await Files.get(b.id);if(!blob)throw new Error('This book’s file is missing.');
   if(isPdf()){const L=await needPdf();pdf=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;pdfPages=pdf.numPages;
     flow.hidden=true;pdfBox.hidden=false;pdfPage=Math.min(pdfPages,Math.max(1,b.progress?.page||1));chCount=1;sizes=[1];
-    applyType();await(ready=renderPdf());updateChrome();return}
+    applyType();await(ready=settle(renderPdf()));updateChrome();return}
   flow.hidden=false;pdfBox.hidden=true;
   src=b.kind==='epub'?await openEpub(blob):await openReflow(blob);
   chCount=src.count;sizes=src.sizes.map(s=>Math.max(1,s));total=sizes.reduce((a,c)=>a+c,0);
   cum=[0];for(const s of sizes)cum.push(cum[cum.length-1]+s);
   const p=b.progress||{ch:0,frac:0};
-  applyType();await(ready=loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0}));
+  applyType();await(ready=settle(loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0})));
 }
 export function closeBook(persist=true){
   if(persist&&book)savePos();
@@ -188,6 +188,7 @@ async function inkTurn(np){
   busy=false;
 }
 async function turnTo(np){
+  if(settling)return;
   const maxP=Math.max(0,pages-perView);
   if(np>maxP){if(ch<chCount-1)return chapterJump(ch+1,{});return}
   if(np<0){if(ch>0)return chapterJump(ch-1,{last:true});return}
@@ -306,7 +307,8 @@ export function goText(key){if(!book||isPdf()||!key)return;
 /* ---------- saving the reading spot ---------- */
 /* went: you really moved (turned a page, jumped, scrolled). Opening a book or resizing the window is not moving, so it never
    counts as newer than reading done on another device (js/sync.js). hand: you touched the page since opening the book */
-let went=false,hand=false,ready=null;   // ready: the opening book's first page
+let went=false,hand=false,ready=null,settling=false;   // ready: the opening book's first page. settling: the book is still landing on its place, page turns wait
+const settle=p=>p.finally(()=>{settling=false});
 let st;function savePosSoon(real){if(real)went=true;clearTimeout(st);st=setTimeout(savePos,400)}
 async function savePos(){
   if(!book)return;const s=stats();
@@ -322,8 +324,8 @@ export const flush=()=>went?savePos():null;
 export async function jumpTo({progress:p,placeAt}){
   const b=book,set=()=>{b.progress=p;b.placeAt=placeAt;went=false};if(!b)return;
   if(!src&&!pdf)return set();   // still opening: it will open there
-  await ready;if(book!==b||went)return;
-  if(isPdf()){pdfPage=Math.min(pdfPages,Math.max(1,p.page||1));await renderPdf();updateChrome()}else await loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0});
+  await ready;if(book!==b||went)return;settling=true;
+  if(isPdf()){pdfPage=Math.min(pdfPages,Math.max(1,p.page||1));await settle(renderPdf());updateChrome()}else await settle(loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0}));
   if(book===b&&!went)set()}
 export const position=()=>book?.progress;
 /* Feed: a tap on a slide (after the double-tap wait) works like a tap on the Scroll layout */
