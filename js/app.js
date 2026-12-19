@@ -4,11 +4,12 @@ import {S,save,DEF,FONTS,THEMES,DEV,AMB,isInk,ambientKey,applyTheme,initLook,the
 import {Books,Files,KV,uid,persist,usage} from './store.js';
 import {openEpub,pdfInfo,pdfToBook,bookToEpub,makeBackup,readBackup,needPdf} from './books.js';
 import * as R from './reader.js';
-import {toggleListen,stopListen} from './listen.js';
+import {toggleListen,stopListen,listenNow} from './listen.js';
 import {SOUNDS,BINAURAL,setSound,setSleep,playing} from './sounds.js';
 import {downloadAll} from './dict.js';
 import {coverFor,forgetCover} from './covers.js';
 import {initCommunity,openCommunity,shareBook} from './community.js?v=54';
+import {initSync,openSync,syncOn,removing,fresh} from './sync.js';
 import {initLib,renderLib as paintLib,intro,measure,clearSel,holdIn,holdOut} from './mr-lib.js';
 import {playOpening} from './mr-open.js';
 import {enterBook} from './mr-enter.js';
@@ -139,7 +140,9 @@ async function loadLib(){books=(await Books.all().catch(()=>[])).filter(b=>!b.hi
   if(!measuring&&books.some(b=>!b.chLens&&(b.kind==='reflow'||b.kind==='epub'))){measuring=true;measure(books).then(ch=>{measuring=false;if(ch)loadLib()}).catch(()=>measuring=false)}}
 
 /* from the Leader Card's Read button: the m-reader transition (js/mr-enter.js); anything else opens straight away */
+let opening=false;
 async function openBookById(id,btn){
+  if(opening)return;opening=true;await fresh();opening=false;   // a second tap while the newest place is fetched does nothing
   const b=await Books.get(id);if(!b)return;
   if(btn)return enterBook(b,btn,{show:()=>{$('#lib').hidden=true;$('#read').hidden=false;B.classList.add('reading')},open:()=>R.openBook(b),
     fail:e=>{console.error(e);toast(e.message||'This book could not be opened.');backToLib()}});
@@ -164,17 +167,17 @@ function bookMenu(id){
     ${b.kind==='pdf'&&!b.scanned?act('convert','Convert','to a resizable book'):''}
     ${b.kind==='epub'?act('share','Share','to the community shelf'):''}
     ${act('file','Save file',`the original ${b.kind==='epub'?'EPUB':b.fromPdf||b.kind==='pdf'?'PDF':'file'}`)}</div>
-    <button class="hdel" data-act="del"><b>Remove</b><i>from this phone</i></button>`;
+    <button class="hdel" data-act="del"><b>Remove</b><i>${syncOn()?'from all your devices':'from this phone'}</i></button>`;
   openSheet('bookSheet');holdIn(id);
   $('#bookBody').onclick=async e=>{const el=e.target.closest('[data-act]'),a=el?.dataset.act;if(!a)return holdOut(closeSheets);
     if(a==='x')return holdOut(closeSheets);
     if(a==='open'){closeSheets();openBookById(id)}
     if(a==='share'){closeSheets();shareBook(b)}
-    if(a==='finish'){b.finished=!b.finished;if(!b.finished&&b.progress?.pct>=.995)b.progress.pct=.99;await Books.put(b);closeSheets();loadLib()}
-    if(a==='del'){if(el.dataset.sure){if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{el.dataset.sure=1;el.querySelector('b').textContent='Tap again';el.querySelector('i').textContent='to remove it'}}
+    if(a==='finish'){const fin=!b.finished;await Books.patch(id,c=>c&&{...c,finished:fin,...(!fin&&c.progress?.pct>=.995?{progress:{...c.progress,pct:.99},placeAt:Date.now()}:{})});closeSheets();loadLib()}
+    if(a==='del'){if(el.dataset.sure){await removing(b);if(b.sample){S.samplesGone=[...new Set([...(S.samplesGone||[]),id])];save()}await Books.del(id);await Files.del(id+':pdf').catch(()=>{});forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g');closeSheets();loadLib();toast('Removed')}else{el.dataset.sure=1;el.querySelector('b').textContent='Tap again';el.querySelector('i').textContent='to remove it'}}
     if(a==='epub'){const data=JSON.parse(await (await Files.get(id)).text());download(await bookToEpub(b,data),safeName(b.title)+'.epub')}
-    if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id)||await Files.get(id);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
-    if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF was not kept.');const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
+    if(a==='file'){const f=await Files.get(b.fromPdf?id+':pdf':id);if(!f)return toast(b.fromPdf?'The original PDF is only on the device you added it from.':'The original file for this book is missing.',3600);download(f,safeName(b.title)+(b.kind==='epub'?'.epub':b.fromPdf||b.kind==='pdf'?'.pdf':'.json'))}
+    if(a==='orig'){closeSheets();const f=await Files.get(id+':pdf');if(!f)return toast('The original PDF is only on the device you added it from.',3600);const nb={...b,id:id+':orig',kind:'pdf',title:b.title,progress:{page:1}};await Files.put(nb.id,f);await Books.put({...nb,hiddenCopy:true});openBookById(nb.id)}
     if(a==='convert'){const f=await Files.get(id);const {choice,images}=await askPdf(b.title,null);if(choice==='convert')convertPdf(f,b,null,{images});else closeSheets()}
   };
 }
@@ -227,7 +230,8 @@ async function convertPdf(f,rec,pdf,{images=false}={}){
   const data=await pdfToBook(pdf,{title:rec.title,author:rec.author,images,onProgress:p=>{const i=$('#importBody .prog i');if(i)i.style.width=Math.round(p*100)+'%'}});
   const id=rec.kind==='pdf'?uid():rec.id;
   await Files.put(id,new Blob([JSON.stringify(data)],{type:'application/json'}));await Files.put(id+':pdf',f);
-  await Books.put({...rec,id,kind:'reflow',fromPdf:true,progress:{ch:0,frac:0,pct:0}});
+  await Books.put({...rec,id,kind:'reflow',fromPdf:true,sha:undefined,base:undefined,placeAt:undefined,   /* a new file: sync must not take it for the PDF */
+    progress:{ch:0,frac:0,pct:0}});
   closeSheets();toast(`Converted “${rec.title}” · ${data.chapters.length} section${data.chapters.length>1?'s':''}`);loadLib();
 }
 
@@ -238,6 +242,7 @@ async function openLibSettings(){
   const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' MB';
   $('#libBody').innerHTML=`<h2 class="sh">Settings</h2>
     <div class="row"><span class="k">Community shelf</span><button class="sbtn" data-s="comm" style="min-height:40px">${S.shelfCode?'Open':'Join'}</button></div>
+    <div class="row"><span class="k">Sync</span><button class="sbtn" data-s="sync" style="min-height:40px">${syncOn()?'On':'Set up'}</button></div>
     <div class="row"><span class="k">Reading look</span><button class="sbtn" data-s="display" style="min-height:40px">Theme, text, screen</button></div>
     <div class="lab">Dictionary</div>
     <div class="row"><span>Look up words by</span><span class="v">${S.lookup==='tap'?'tapping':'press and hold'}</span></div>
@@ -248,7 +253,7 @@ async function openLibSettings(){
     <div class="row"><span>Space used</span><span class="v">${est?mb(est.usage||0)+' of '+mb(est.quota||0):'unknown'}</span></div>
     <div class="row"><span>Protect the library from automatic clearing</span><button class="sbtn" data-s="persist" style="min-height:40px">${per?'Protected':'Protect'}</button></div>
     <div class="lab">Backup</div>
-    <p class="note" style="margin-top:0">Books live only on this phone. A backup file holds every book, cover, bookmark and reading spot.</p>
+    <p class="note" style="margin-top:0">${syncOn()?'Books live on your synced devices.':'Books live only on this phone.'} A backup file holds every book, cover, bookmark and reading spot.</p>
     <div class="btns two"><button class="sbtn dark" data-s="backup">Make a backup</button><button class="sbtn" data-s="restore">Restore</button></div>
     <div class="lab">About</div>
     <p class="note" style="margin-top:0">m-reader · Literata typeface by TypeTogether (SIL Open Font License) · definitions from WordNet 3.1, © Princeton University · PDF reading by pdf.js · Bodoni Moda, Archivo and Martian Mono typefaces (SIL Open Font License) · sample books from Project Gutenberg: <i>The Great Gatsby</i> (1925), <i>Moby-Dick</i> (1851) and <i>Walden</i> (1854), all public domain in the US.</p>`;
@@ -259,6 +264,7 @@ async function openLibSettings(){
     const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;
     if(s==='display'){closeSheets();MR.open('aa')}
     if(s==='comm'){closeSheets(true);openCommunity()}
+    if(s==='sync'){closeSheets(true);openSync()}
     if(s==='dict'){e.target.textContent='Saving…';await downloadAll(p=>e.target.textContent=`Saving ${Math.round(p*100)}%`);e.target.textContent='Saved';await KV.set('dictSaved',true)}
     if(s==='persist'){const ok=await persist();e.target.textContent=ok?'Protected':'Not allowed';if(!ok)toast('iPhone allows this once m-reader is on your Home Screen.',3600)}
     if(s==='backup'){e.target.textContent='Packing…';const all=await Books.all();const blob=await makeBackup(all.filter(b=>!b.hiddenCopy),async id=>{const a=await Files.get(id);return a});
@@ -267,7 +273,7 @@ async function openLibSettings(){
   };
 }
 $('#restoreIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const items=await readBackup(f);let n=0;for(const it of items){if(it.file)await Files.put(it.rec.id,it.file);delete it.rec.hasCover;await Books.put(it.rec);n++}
+  try{const items=await readBackup(f);let n=0;for(const it of items){if(it.file)await Files.put(it.rec.id,it.file);delete it.rec.hasCover;it.rec.back=Date.now();await Books.put(it.rec);n++}
     closeSheets();await loadLib();toast(`Restored ${n} book${n===1?'':'s'}`)}catch(err){toast('That file is not a Paperlight backup.')}});
 
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus()}});
@@ -308,7 +314,7 @@ async function seedSample(force){
     if(old){let one=false;try{const f=await Files.get(sm.id);one=f&&f.size<60000}catch(e){}if(!one)continue}
     try{const r=await fetch(`books/${sm.file}.json`,{cache:'no-cache'});if(!r.ok)throw new Error('download '+r.status);const data=await r.json();
       await Files.put(sm.id,new Blob([JSON.stringify(data)],{type:'application/json'}));
-      await Books.put(old?{...old,sample:true}:{id:sm.id,kind:'reflow',sample:true,title:sm.title,author:sm.author,cover:null,added:Date.now()-sm.age,opened:0,progress:{ch:0,frac:0,pct:0},marks:[]});
+      await Books.put(old?{...old,sample:true}:{id:sm.id,kind:'reflow',sample:true,title:sm.title,author:sm.author,cover:null,added:Date.now()-sm.age,opened:0,progress:{ch:0,frac:0,pct:0},marks:[],back:force?Date.now():0});
     }catch(e){console.warn('sample',e);toast(`${sm.title} could not be added: `+(e.message||e),4200)}
   }
 }
@@ -337,3 +343,5 @@ await sp;
 if(!S.lookupHold){S.lookup='hold';S.lookupHold=1;save()}
 if(!S.barsV){S.bars='page';S.barsV=1;save()}
 initCommunity({S,save,esc,toast,openSheet,closeSheets,importFile,Books,Files,coverFor,loadLib,uid,$});
+initSync({S,save,toast,openSheet,$,R,loadLib,seed:()=>seedSample(),reading:()=>B.classList.contains('reading'),busy:()=>B.classList.contains('mg-on')||listenNow().on,
+  forget:id=>{forgetCover(id);coverURLs.delete(id+'|a');coverURLs.delete(id+'|g')}});

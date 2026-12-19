@@ -312,3 +312,11 @@ test('Automatic format: two pages in a wide window, one in a narrow one or on a 
   await expect(page.locator('#read article p').first()).toBeVisible({timeout:20_000});
   await expect.poll(cols).toBe(1);
 });
+
+test('in a low, wide computer window the menu words can all be clicked',async({page})=>{
+  await page.setViewportSize({width:1536,height:780});
+  await openApp(page);
+  await page.getByRole('button',{name:'Menu',exact:true}).click();
+  await page.getByRole('navigation',{name:'Menu'}).getByRole('button',{name:/^Settings/}).click();   // the close button used to cover it
+  await expect(page.locator('[data-s=sync]')).toBeVisible();
+});

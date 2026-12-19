@@ -91,7 +91,7 @@ async function closeMg(){
   else spot=cur();
   const moved=spot.ch!==entry.ch||spot.post!==entry.post||spot.slide!==entry.slide;
   if(moved){await R.goFraction(fracOf(spot),true);R.goText(firsts[spot.post]?.[spot.slide])}
-  else if(dirty){book.progress=startProg;Books.put(book)}
+  else if(dirty){book.progress=startProg;book.placeAt=Date.now();Books.put(book)}
   const el=postEls()[spot.post];
   if(el&&Math.abs(topOf(el)-scr.scrollTop)>2){scr.scrollTo({top:topOf(el),behavior:'smooth'});await new Promise(r=>setTimeout(r,320))}
   B.classList.add('mg-tr');await play(false,el);
@@ -169,7 +169,7 @@ function onScroll(){if(!shown)return;clearTimeout(scT);scT=setTimeout(()=>{const
   if(home&&landed?.reached&&(c.ch!==landed.ch||Math.abs(c.post-landed.post)>=3)){home=landed=null;pill(false)}
   if(home)return;if(c.ch===spot.ch&&c.post===spot.post&&c.slide===spot.slide)return;spot=c;
   const I=R.info(),f=fracOf(c),pf=(f*I.total-I.cum[c.ch])/(I.cum[c.ch+1]-I.cum[c.ch]);
-  book.progress={...book.progress,ch:c.ch,frac:Math.max(0,Math.min(1,pf)),pct:f};dirty=true;Books.put(book)},180)}
+  book.progress={...book.progress,ch:c.ch,frac:Math.max(0,Math.min(1,pf)),pct:f};book.placeAt=Date.now();dirty=true;Books.put(book)},180)}
 
 /* ---------- layers ---------- */
 const closeLiked=()=>root.classList.remove('lk');

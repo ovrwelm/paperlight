@@ -35,7 +35,7 @@ export async function measure(books){let changed=false;
   for(const b of books){if(b.chLens||b.hiddenCopy)continue;
     try{if(b.kind==='reflow'){const d=JSON.parse(await (await Files.get(b.id)).text());b.chLens=d.chapters.map(c=>(c.html.replace(/<[^>]+>/g,' ').match(/\S+/g)||[]).length);b.words=b.chLens.reduce((a,c)=>a+c,0)}
       else if(b.kind==='epub'){const src=await openEpub(await Files.get(b.id));b.chLens=src.sizes.slice();b.words=Math.round(src.sizes.reduce((a,c)=>a+c,0)/7.5);src.dispose()}
-      else continue;await Books.put(b);changed=true}catch(e){}}
+      else continue;await Books.patch(b.id,c=>c&&{...c,chLens:b.chLens,words:b.words},true);changed=true}catch(e){}}
   return changed}
 
 /* ---------- the hovering 3D book (one shared WebGL renderer, as in the pitches) ---------- */

@@ -17,10 +17,14 @@ const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=
 /* Safari can refuse to store Blobs in IndexedDB in some modes, so files are stored as plain bytes */
 async function pack(b){if(!b?.cover||!(b.cover instanceof Blob))return b;return {...b,cover:{__bytes:await b.cover.arrayBuffer(),type:b.cover.type}}}
 function unpack(b){if(b?.cover?.__bytes)return {...b,cover:new Blob([b.cover.__bytes],{type:b.cover.type})};return b}
+const changed=()=>dispatchEvent(new Event('mr:books'));   // js/sync.js listens
 export const Books={
   all:()=>tx('books','readonly',s=>req(s.getAll())).then(a=>a.map(unpack)),
   get:id=>tx('books','readonly',s=>req(s.get(id))).then(unpack),
-  put:async b=>{const p=await pack(b);return tx('books','readwrite',s=>req(s.put(p)))},
+  put:async b=>{const p=await pack(b);const r=await tx('books','readwrite',s=>req(s.put(p)));changed();return r},
+  /* change a stored book in one step, so nothing written meanwhile is lost: fn gets the stored record and returns the new one
+     (undefined: leave it, null: delete it). The cover inside is in its stored form. quiet: not a change made by the reader (sync.js) */
+  patch:async(id,fn,quiet)=>{await tx('books','readwrite',async s=>{const n=fn(await req(s.get(id)));if(n===null)await req(s.delete(id));else if(n)await req(s.put(n))});if(!quiet)changed()},
   del:id=>Promise.all([tx('books','readwrite',s=>req(s.delete(id))),tx('files','readwrite',s=>req(s.delete(id)))]),
 };
 export const Files={

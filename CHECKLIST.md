@@ -1,6 +1,6 @@
 # m-reader checklist
 
-Automatic tests: in this folder run `npm test` (about 30 s). They click through the app on a phone-sized Chrome and an iPhone-style Safari (WebKit) and check the main items below. Run them after every change; things they cannot check (real iPhone sound, haptics, Home Screen install) still need a look by hand.
+Automatic tests: in this folder run `npm test` (about 3 to 4 minutes). They click through the app on a phone-sized Chrome and an iPhone-style Safari (WebKit) and check the main items below. Run them after every change; things they cannot check (real iPhone sound, haptics, Home Screen install) still need a look by hand.
 
 What "working right" looks like. Check these (at phone size) before calling a change done.
 Add a line whenever a note gets repeated or a bug comes back.
@@ -15,6 +15,7 @@ Add a line whenever a note gets repeated or a bug comes back.
 - [ ] Tap a book: page scanner settles on its page, outermost frame brackets + readouts appear, Leader Card beside it (title, author, page, chapter, time left, black circle Read button), other books fade
 - [ ] Read: the button glides into the progress dot, the line draws, then the page appears top to bottom (dot and line fade)
 - [ ] Menu blob wobbles; tap throws five drops up in arcs that land as a short bar under each centred word: Library, Sounds, Add books, Search, Settings; CLOSE ✕ sends them back into the blob
+- [ ] In a low, wide computer window every menu word can be clicked in its middle (the close button once covered Settings)
 - [ ] Library and Settings open as a roller blind: the word glides up to be the title, its bar widens to both edges, then a black page unrolls smoothly (no bounce); choices are plain words with a small bar under the picked one; tapping the title rolls it back up to the menu
 - [ ] Any screen opened from inside Library or Settings (Community shelf, sharing, adding a book) stays on the same black page
 - [ ] Press and hold a book: the page fills, the book lifts from its cell to the left, corner marks and thin leader lines draw out to each action (Open, Mark finished, Share for EPUBs, Save file; PDFs get Convert / Save as EPUB / Original pages), each with a small line under it; Remove sits apart at the bottom and needs a second tap; CLOSE × flies the book back into its cell; works in night mode
@@ -54,6 +55,19 @@ Add a line whenever a note gets repeated or a bug comes back.
 ## Sharing
 - [ ] Community shelf: joining with an invite code works, and an EPUB can be shared with friends
 - [ ] A book added from the community shelf opens without an error
+
+## Sync (Settings → Sync)
+- [ ] Off until you turn it on: nothing is sent before that. The first device makes the code (6 groups of 5), the others join with it; a wrong code is refused; only one library can exist online
+- [ ] A book added on one device appears on the others with its cover, at the same place, with the same bookmarks and m-gram likes and notes
+- [ ] Reading works offline; when internet is back the latest real page turn wins. Only opening a book (or resizing the window) never counts as reading
+- [ ] Bookmarks, likes and notes made on two devices are all kept; one that is deleted goes away everywhere and does not come back
+- [ ] Coming back to a book left open jumps to the place reached on the other device, with a short message
+- [ ] The same file on two devices becomes one book, not two
+- [ ] Remove says "from all your devices" and does that (samples too); a book read elsewhere after the removal stays; a book that only went missing from one device is fetched again
+- [ ] When the online copy is full (800 MB) or a book is over 50 MB, the book stays on its device, Sync says why, and the reading place still syncs
+- [ ] Nobody without the code can read the books: not community shelf members, not with the page's public key
+- [ ] Not synced on purpose: theme and text settings, the original PDF of a converted book
+- [ ] On real devices by hand: iPhone Home Screen app, iPad and the Windows app show the same library
 
 ## Saving
 - [ ] Closing and reopening keeps my place and my books

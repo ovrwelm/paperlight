@@ -20,7 +20,8 @@ export function initReader(hooks){
   wireFeed(flow,{book:()=>book,save:()=>Books.put(book),chapter:d=>chapterJump(ch+d,{}),tap:feedTap,mark:feedMark,
     share:async(t,title)=>{const txt=`“${t}”
 — ${title}`;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);ui.toast?.('Copied to your clipboard')}}catch(e){}}});
-  view.addEventListener('scroll',()=>{if(!scrollish()||isPdf())return;updateChrome();savePosSoon()},{passive:true});
+  for(const t of ['pointerdown','wheel','keydown'])addEventListener(t,()=>{hand=true},{passive:true,capture:true});
+  view.addEventListener('scroll',()=>{if(!scrollish()||isPdf())return;updateChrome();savePosSoon(hand)},{passive:true});
   addEventListener('keydown',e=>{if(!active()||document.querySelector('.sheet.open'))return;
     if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();next()}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}});
   /* a phone's toolbar sliding away while you scroll changes only the height: that must not rebuild a scrolling layout (Feed went blank) */
@@ -35,17 +36,17 @@ const isPdf=()=>book?.kind==='pdf';
 
 /* ---------- opening a book ---------- */
 export async function openBook(b){
-  closeBook(false);book=b;B.classList.toggle('pdf',isPdf());
+  closeBook(false);book=b;went=hand=false;B.classList.toggle('pdf',isPdf());
   const blob=await Files.get(b.id);if(!blob)throw new Error('This book’s file is missing.');
   if(isPdf()){const L=await needPdf();pdf=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;pdfPages=pdf.numPages;
     flow.hidden=true;pdfBox.hidden=false;pdfPage=Math.min(pdfPages,Math.max(1,b.progress?.page||1));chCount=1;sizes=[1];
-    applyType();await renderPdf();updateChrome();return}
+    applyType();await(ready=renderPdf());updateChrome();return}
   flow.hidden=false;pdfBox.hidden=true;
   src=b.kind==='epub'?await openEpub(blob):await openReflow(blob);
   chCount=src.count;sizes=src.sizes.map(s=>Math.max(1,s));total=sizes.reduce((a,c)=>a+c,0);
   cum=[0];for(const s of sizes)cum.push(cum[cum.length-1]+s);
   const p=b.progress||{ch:0,frac:0};
-  applyType();await loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0});
+  applyType();await(ready=loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0}));
 }
 export function closeBook(persist=true){
   if(persist&&book)savePos();
@@ -201,9 +202,10 @@ async function turnTo(np){
     const base=DEV[S.device].ghost*(S.fx==='full'?1:0.5);
     requestAnimationFrame(()=>[...ghosts.querySelectorAll('.ghost')].reverse().forEach((e,i)=>e.style.opacity=(base*(1-i*0.3)).toFixed(3)))},TURN)}
   else ghosts.innerHTML='';
-  savePosSoon();
+  savePosSoon(true);
 }
 async function chapterJump(i,opts){
+  went=true;
   partials=0;
   const go=async()=>{ghosts.innerHTML='';await loadChapter(i,opts)};
   if(isInk())await fullFlash(go);
@@ -216,12 +218,12 @@ export async function goFraction(f,quiet){
   if(isPdf())return pdfTurn(Math.max(1,Math.round(f*(pdfPages-1))+1));
   const target=f*total;let i=0;while(i<chCount-1&&cum[i+1]<=target)i++;
   const fr=(target-cum[i])/sizes[i];
-  if(i===ch){goPage(Math.round(fr*Math.max(0,pages-perView)),true);updateChrome();savePosSoon()}
-  else if(quiet){partials=0;ghosts.innerHTML='';await loadChapter(i,{frac:fr})}   // m-gram: no flash or fade, the page is hidden
+  if(i===ch){goPage(Math.round(fr*Math.max(0,pages-perView)),true);updateChrome();savePosSoon(true)}
+  else if(quiet){went=true;partials=0;ghosts.innerHTML='';await loadChapter(i,{frac:fr})}   // m-gram: no flash or fade, the page is hidden
   else await chapterJump(i,{frac:fr});
 }
 const toEl=el=>{if(isFeed())view.scrollTop+=el.getBoundingClientRect().top-view.getBoundingClientRect().top-8;else goPage(pageOf(el),true)};
-export async function goTo(i,anchor){if(i===ch&&anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el){toEl(el);updateChrome();return}}
+export async function goTo(i,anchor){if(i===ch&&anchor){const el=flow.querySelector('#'+CSS.escape(`c${i}-${anchor}`));if(el){toEl(el);updateChrome();savePosSoon(true);return}}
   await chapterJump(i,{anchor})}
 
 /* ---------- PDF pages ---------- */
@@ -257,7 +259,7 @@ async function pdfTurn(n){
   /* real e-readers flash on every PDF page; that keeps pictures clean */
   const go=async()=>{pdfPage=n;await renderPdf();updateChrome()};
   if(isInk())await fullFlash(go);else await go();
-  savePosSoon();
+  savePosSoon(true);
 }
 
 /* ---------- reading progress ---------- */
@@ -299,18 +301,30 @@ export function goText(key){if(!book||isPdf()||!key)return;
   for(const b of flow.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption')){const m=re.exec(b.textContent);if(!m)continue;
     const r=rangeFor(b,m.index,m.index+1).getClientRects()[0];if(!r)continue;const d=scrollish()?Math.abs(r.top-vr.top):Math.abs(r.left-vr.left);if(d<bd){bd=d;best=r}}
   if(!best)return;if(scrollish())view.scrollTop+=best.top-vr.top-8;else goPage(Math.floor((best.left-flow.getBoundingClientRect().left+2)/step),true);
-  updateChrome();savePosSoon()}
+  updateChrome();savePosSoon(true)}
 
 /* ---------- saving the reading spot ---------- */
-let st;function savePosSoon(){clearTimeout(st);st=setTimeout(savePos,400)}
+/* went: you really moved (turned a page, jumped, scrolled). Opening a book or resizing the window is not moving, so it never
+   counts as newer than reading done on another device (js/sync.js). hand: you touched the page since opening the book */
+let went=false,hand=false,ready=null;   // ready: the opening book's first page
+let st;function savePosSoon(real){if(real)went=true;clearTimeout(st);st=setTimeout(savePos,400)}
 async function savePos(){
   if(!book)return;const s=stats();
   const frac=isPdf()?0:(scrollish()?view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight):pages>perView?page/(pages-perView):0);
   let excerpt=book.progress?.excerpt||'';if(!isPdf()){try{excerpt=pageText().slice(0,180)}catch(e){}}
+  if(went){book.placeAt=Date.now();went=false}else book.placeAt??=(book.progress?.pct||0)>0?book.opened||0:0;
   book.progress={ch,frac,page:pdfPage,pct:s.f,excerpt};book.opened=Date.now();
   if(s.f>=0.995&&!book.finished)book.finished=true;
   try{await Books.put(book)}catch(e){}
 }
+export const flush=()=>went?savePos():null;
+/* sync: go to the place reached on another device */
+export async function jumpTo({progress:p,placeAt}){
+  const b=book,set=()=>{b.progress=p;b.placeAt=placeAt;went=false};if(!b)return;
+  if(!src&&!pdf)return set();   // still opening: it will open there
+  await ready;if(book!==b||went)return;
+  if(isPdf()){pdfPage=Math.min(pdfPages,Math.max(1,p.page||1));await renderPdf();updateChrome()}else await loadChapter(Math.min(chCount-1,p.ch||0),{frac:p.frac||0});
+  if(book===b&&!went)set()}
 export const position=()=>book?.progress;
 /* Feed: a tap on a slide (after the double-tap wait) works like a tap on the Scroll layout */
 function feedTap(e){if(ui.isMenuOpen()){ui.closeMenus();return}if(ui.dictOpen()){ui.closeDict();return}
@@ -462,7 +476,7 @@ export async function focusSentence(s){
   const range=rangeFor(s.block,s.a,s.b),r=range.getClientRects()[0];if(!r)return;
   if(scrollish()){const vr=view.getBoundingClientRect();if(r.bottom>vr.bottom-20||r.top<vr.top)view.scrollTo({top:view.scrollTop+r.top-vr.top-vr.height*.3,behavior:'smooth'});await wait(350)}
   else{let p=Math.max(0,Math.floor((r.left-flow.getBoundingClientRect().left+2)/step));if(perView===2)p-=p%2;
-    if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon();await wait(TURN+60)}}
+    if(p!==page){page=p;setX(-p*step,TURN);updateChrome();savePosSoon(true);await wait(TURN+60)}}
   paintSel(rangeFor(s.block,s.a,s.b));
 }
 /* no flash or fade between chapters while reading aloud: the next chapter swaps in as fast as a page turn */
